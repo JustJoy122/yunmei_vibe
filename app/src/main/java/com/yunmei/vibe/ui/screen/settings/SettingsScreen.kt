@@ -39,6 +39,8 @@ fun SettingPager(
         checkUpdate = uiState.checkUpdate,
 
         settings = functionalState.settings,
+        enableHaptics = uiState.enableHaptics,
+        hapticIntensity = uiState.hapticIntensity,
     )
 
     val removeAccountTitle = stringResource(R.string.settings_remove_account)
@@ -57,6 +59,8 @@ fun SettingPager(
         onOpenCodeAndSignSettings = { navigator.push(Route.CodeAndSignSettings) },
         onSetHideSign = viewModel::setHideSign,
         onSetHideCode = viewModel::setHideCode,
+        onSetEnableHaptics = viewModel::setEnableHaptics,
+        onSetHapticIntensity = viewModel::setHapticIntensity,
         )
     }
 

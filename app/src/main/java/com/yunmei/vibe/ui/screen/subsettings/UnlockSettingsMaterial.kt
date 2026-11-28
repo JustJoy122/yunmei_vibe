@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
+import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 
@@ -82,6 +83,7 @@ fun UnlockSettingsMaterial(
                             title = stringResource(id = R.string.unlock_quick_connect),
                             summary = stringResource(id = R.string.unlock_quick_connect_summary),
                             checked = state.settings.quickConnect,
+                            hapticScene = HapticScene.TOGGLE,
                             onCheckedChange = actions.onSetQuickConnect
                         )
                     },

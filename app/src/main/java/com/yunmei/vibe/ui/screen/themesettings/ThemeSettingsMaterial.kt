@@ -88,11 +88,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -102,6 +100,8 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.R
+import com.yunmei.vibe.core.HapticScene
+import com.yunmei.vibe.core.Haptics
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.component.bottombar.BottomBarDestinationMaterial
@@ -186,7 +186,7 @@ fun ThemeSettingsMaterial(
     val currentKeyColor = uiState.keyColor
     val colorStyle = state.currentPaletteStyle
     val colorSpec = state.currentColorSpec
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
@@ -292,7 +292,7 @@ fun ThemeSettingsMaterial(
                             checked = baseColorMode == mode,
                             onCheckedChange = {
                                 if (it) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                    Haptics.play(context, HapticScene.TAP)
                                     actions.onSetColorMode(mode)
                                 }
                             },
@@ -717,7 +717,6 @@ private fun ColorButtonMaterial(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
 
     // 色板格统一异步：平台取色（「跟随系统」档）与 material-kolor 推导都放到 Default 线程 + 进程级缓存，
     // 进入页面时主线程不再跑任何色板推导（与上游 ColorPalatteCard 的 ColorSwatchPreview 同一思路）。
@@ -776,7 +775,7 @@ private fun ColorButtonMaterial(
 
     Surface(
         onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+            Haptics.play(context, HapticScene.TAP)
             onClick()
         },
         shape = RoundedCornerShape(20.dp),

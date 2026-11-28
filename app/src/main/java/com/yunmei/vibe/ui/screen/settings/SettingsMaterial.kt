@@ -22,6 +22,8 @@ import androidx.compose.material.icons.twotone.KeyOff
 import androidx.compose.material.icons.twotone.LocationOff
 import androidx.compose.material.icons.twotone.Palette
 import androidx.compose.material.icons.twotone.Update
+import androidx.compose.material.icons.twotone.Vibration
+import androidx.compose.material.icons.twotone.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -41,14 +43,17 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.yunmei.vibe.R
+import kotlin.math.roundToInt
 import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
+import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
 import com.yunmei.vibe.ui.component.material.SendLogBottomSheet
+import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.ui.component.material.SnackBarHost
 
 /**
@@ -140,6 +145,32 @@ fun SettingPagerMaterial(
                             checked = state.settings.hideCode,
                             onCheckedChange = actions.onSetHideCode,
                         )
+                    }
+                    add {
+                        SegmentedSwitchItem(
+                            icon = Icons.TwoTone.Vibration,
+                            title = stringResource(R.string.settings_enable_haptics),
+                            summary = stringResource(R.string.settings_enable_haptics_summary),
+                            checked = state.enableHaptics,
+                            hapticScene = HapticScene.TOGGLE,
+                            onCheckedChange = actions.onSetEnableHaptics,
+                        )
+                    }
+                    // 强度只在总开关开启时出现：关掉后滑条没有意义，也不该占位。
+                    if (state.enableHaptics) {
+                        add {
+                            SegmentedSliderItem(
+                                icon = Icons.TwoTone.GraphicEq,
+                                title = stringResource(R.string.settings_haptic_intensity),
+                                summary = stringResource(R.string.settings_haptic_intensity_summary),
+                                value = state.hapticIntensity.toFloat(),
+                                valueRange = 0f..100f,
+                                // 连续滑条，松手时四舍五入成整数百分比。
+                                steps = 0,
+                                valueText = "${state.hapticIntensity}%",
+                                onValueChangeFinished = { actions.onSetHapticIntensity(it.roundToInt()) },
+                            )
+                        }
                     }
                 }
             )

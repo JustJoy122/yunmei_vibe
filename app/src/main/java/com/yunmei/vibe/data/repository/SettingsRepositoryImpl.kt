@@ -109,4 +109,14 @@ class SettingsRepositoryImpl : SettingsRepository {
     override var enableRecordUpload: Boolean
         get() = prefs.getBoolean(SettingsPrefs.ENABLE_RECORD_UPLOAD, true)
         set(value) = prefs.edit { putBoolean(SettingsPrefs.ENABLE_RECORD_UPLOAD, value) }
+
+    /** 触感反馈总开关；默认开启，与官方客户端的默认行为一致。 */
+    override var enableHaptics: Boolean
+        get() = prefs.getBoolean(SettingsPrefs.ENABLE_HAPTICS, true)
+        set(value) = prefs.edit { putBoolean(SettingsPrefs.ENABLE_HAPTICS, value) }
+
+    /** 触感反馈强度 0~100；读取侧再做一次夹取，越界写入不会让振幅算成负数。 */
+    override var hapticIntensity: Int
+        get() = prefs.getInt(SettingsPrefs.HAPTIC_INTENSITY, 50).coerceIn(0, 100)
+        set(value) = prefs.edit { putInt(SettingsPrefs.HAPTIC_INTENSITY, value.coerceIn(0, 100)) }
 }

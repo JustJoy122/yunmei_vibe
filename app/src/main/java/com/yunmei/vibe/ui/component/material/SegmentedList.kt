@@ -4,10 +4,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
@@ -29,6 +32,7 @@ import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -37,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -48,13 +53,14 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.yunmei.vibe.core.HapticScene
+import com.yunmei.vibe.core.Haptics
 import kotlinx.coroutines.launch
 
 val LocalListItemShapes = compositionLocalOf<ListItemShapes?> { null }
@@ -248,14 +254,15 @@ fun SegmentedSwitchItem(
     colors: ListItemColors = defaultSegmentedColors(),
     checked: Boolean,
     enabled: Boolean = true,
+    hapticScene: HapticScene = HapticScene.TAP,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
 
     SegmentedListItem(
         onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+            Haptics.play(context, hapticScene)
             onCheckedChange(!checked)
         },
         enabled = enabled,
@@ -288,7 +295,7 @@ fun SegmentedDropdownItem(
     selectedIndex: Int,
     onItemSelected: (Int) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
 
     val hasItems = items.isNotEmpty()
@@ -302,7 +309,7 @@ fun SegmentedDropdownItem(
         onClick = if (enabled) {
             {
                 onClick?.invoke()
-                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                Haptics.play(context, HapticScene.TAP)
                 expanded = true
             }
         } else null,
@@ -330,7 +337,7 @@ fun SegmentedDropdownItem(
                                 selected = index == safeIndex,
                                 onClick = {
                                     if (index in items.indices) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                        Haptics.play(context, HapticScene.TAP)
                                         onItemSelected(index)
                                     }
                                     expanded = false
@@ -363,13 +370,13 @@ fun SegmentedCheckboxItem(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
 
     SegmentedListItem(
         checked = checked,
         onCheckedChange = {
-            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+            Haptics.play(context, HapticScene.TAP)
             onCheckedChange(it)
         },
         enabled = enabled,
@@ -479,4 +486,64 @@ fun SegmentedTextField(
             }
         }
     )
+}
+
+/**
+ * 带数值显示的滑条行，与 SegmentedSwitchItem 同形：左侧图标 + 标题/说明，右侧显示当前值，下方是滑条。
+ *
+ * 拖动期间只更新本地状态，松手才回调 onValueChangeFinished，避免每一帧都写偏好并触发整屏重组。
+ */
+@Composable
+fun SegmentedSliderItem(
+    icon: ImageVector? = null,
+    title: String,
+    summary: String? = null,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    valueText: String,
+    enabled: Boolean = true,
+    onValueChangeFinished: (Float) -> Unit,
+) {
+    // 外部值变化（例如恢复默认）时同步本地拖动态；拖动期间外部值不变，所以不会被覆盖。
+    var sliderValue by remember(value) {
+        mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, contentDescription = title, tint = LocalContentColor.current)
+                Spacer(modifier = Modifier.width(16.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                if (summary != null) {
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant,
+            )
+        }
+        Slider(
+            value = sliderValue,
+            onValueChange = { sliderValue = it },
+            onValueChangeFinished = { onValueChangeFinished(sliderValue) },
+            valueRange = valueRange,
+            steps = steps,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }

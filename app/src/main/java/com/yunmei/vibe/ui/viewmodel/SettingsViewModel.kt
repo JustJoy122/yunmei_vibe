@@ -78,6 +78,8 @@ class SettingsViewModel(
                     enableFloatingBottomBar = repo.enableFloatingBottomBar,
                     enableFloatingBottomBarBlur = repo.enableFloatingBottomBarBlur,
                     pageScale = repo.pageScale,
+                    enableHaptics = repo.enableHaptics,
+                    hapticIntensity = repo.hapticIntensity,
                     secureStoreAvailable = container.secureStoreAvailable,
                 )
             }
@@ -203,6 +205,19 @@ class SettingsViewModel(
     fun setPageScale(scale: Float) {
         repo.pageScale = scale
         _uiState.update { it.copy(pageScale = scale) }
+    }
+
+    /** 触感反馈总开关；关闭后 Haptics.play 直接返回，不需要在每个调用点判断。 */
+    fun setEnableHaptics(enabled: Boolean) {
+        repo.enableHaptics = enabled
+        _uiState.update { it.copy(enableHaptics = enabled) }
+    }
+
+    /** 触感反馈强度 0~100；写入前夹取，避免滑条浮点误差传出越界值。 */
+    fun setHapticIntensity(intensity: Int) {
+        val clamped = intensity.coerceIn(0, 100)
+        repo.hapticIntensity = clamped
+        _uiState.update { it.copy(hapticIntensity = clamped) }
     }
 
     fun setEnableBlur(enabled: Boolean) {

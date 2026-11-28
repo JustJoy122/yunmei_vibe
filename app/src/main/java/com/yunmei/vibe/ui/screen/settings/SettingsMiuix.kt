@@ -25,15 +25,24 @@ import androidx.compose.material.icons.rounded.KeyOff
 import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.yunmei.vibe.R
+import com.yunmei.vibe.core.HapticScene
+import com.yunmei.vibe.core.Haptics
 import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.component.dialog.rememberLoadingDialog
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
@@ -51,10 +60,12 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import kotlin.math.roundToInt
 
 /**
  * 主设置页：与模板 KernelSU-Style-UI-Kit 一致的精简布局。
@@ -66,6 +77,8 @@ fun SettingPagerMiuix(
     bottomInnerPadding: Dp,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
+    // 触感开关切换时自己播一次 TOGGLE，避免和 SwitchPreference 内部的点击反馈叠在一起。
+    val context = LocalContext.current
     val enableBlur = LocalEnableBlur.current
     val backdrop = rememberBlurBackdrop(enableBlur)
     val blurActive = backdrop != null
@@ -183,6 +196,50 @@ fun SettingPagerMiuix(
                             checked = state.settings.hideCode,
                             onCheckedChange = actions.onSetHideCode,
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.settings_enable_haptics),
+                            summary = stringResource(R.string.settings_enable_haptics_summary),
+                            startAction = {
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.VolumeUp,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = stringResource(R.string.settings_enable_haptics),
+                                    tint = colorScheme.onBackground
+                                )
+                            },
+                            checked = state.enableHaptics,
+                            onCheckedChange = {
+                                actions.onSetEnableHaptics(it)
+                                Haptics.play(context, HapticScene.TOGGLE)
+                            },
+                        )
+                        // 强度只在总开关开启时出现。
+                        if (state.enableHaptics) {
+                            // 拖动期间只改本地值，松手才写偏好：避免每帧写盘 + 整屏重组。
+                            var sliderValue by remember(state.hapticIntensity) {
+                                mutableFloatStateOf(state.hapticIntensity.toFloat())
+                            }
+                            SliderPreference(
+                                title = stringResource(R.string.settings_haptic_intensity),
+                                summary = stringResource(R.string.settings_haptic_intensity_summary),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Tune,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.settings_haptic_intensity),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                value = sliderValue,
+                                valueRange = 0f..100f,
+                                steps = 0,
+                                valueText = "${sliderValue.roundToInt()}%",
+                                onValueChange = { sliderValue = it },
+                                onValueChangeFinished = {
+                                    actions.onSetHapticIntensity(sliderValue.roundToInt())
+                                },
+                            )
+                        }
                     }
 
                     // 开锁（二级页入口）

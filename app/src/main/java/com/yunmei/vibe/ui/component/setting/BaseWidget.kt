@@ -34,13 +34,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import com.yunmei.vibe.core.HapticScene
+import com.yunmei.vibe.core.Haptics
 
 /** InstallerX `ui/theme/Shape.kt` 中的 CornerRadius 等值常量。 */
 private val CornerRadius = 16.dp
@@ -71,12 +72,12 @@ fun BaseWidget(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     onTrailingClick: (() -> Unit)? = null,
-    clickHaptic: HapticFeedbackType? = HapticFeedbackType.VirtualKey,
+    hapticEnabled: Boolean = true,
     trailingDivider: Boolean = false,
     foreContent: @Composable BoxScope.() -> Unit = {},
     trailingContent: @Composable BoxScope.(interactionSource: MutableInteractionSource) -> Unit = {},
 ) {
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val alpha = if (enabled) 1f else 0.38f
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -86,7 +87,7 @@ fun BaseWidget(
 
     val handleTrailingClick = onTrailingClick?.let { callback ->
         {
-            clickHaptic?.let { haptic.performHapticFeedback(it) }
+            if (hapticEnabled) Haptics.play(context, HapticScene.TAP)
             callback()
         }
     }
@@ -240,7 +241,7 @@ fun BaseWidget(
             selected = selected,
             modifier = itemModifier,
             onClick = {
-                clickHaptic?.let { haptic.performHapticFeedback(it) }
+                if (hapticEnabled) Haptics.play(context, HapticScene.TAP)
                 onClick()
             },
             enabled = enabled,

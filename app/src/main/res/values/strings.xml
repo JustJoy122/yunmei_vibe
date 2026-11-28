@@ -12,6 +12,10 @@
 <string name="send_log_direct">直接分享</string>
     <string name="send_log">发送日志</string>
     <string name="settings_page_scale">页面缩放</string>
+    <string name="settings_enable_haptics">触感反馈</string>
+    <string name="settings_enable_haptics_summary">点击、开关与开门结果使用振动提示</string>
+    <string name="settings_haptic_intensity">震动强度</string>
+    <string name="settings_haptic_intensity_summary">只影响振幅，强度越低手感越轻</string>
 
     <!-- 底部导航 -->
     <string name="home">首页</string>

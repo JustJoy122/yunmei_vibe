@@ -30,6 +30,10 @@ data class SettingsUiState(
     val enableFloatingBottomBar: Boolean = true,
     val enableFloatingBottomBarBlur: Boolean = true,
     val pageScale: Float = 1.0f,
+    /** 触感反馈总开关。 */
+    val enableHaptics: Boolean = true,
+    /** 触感反馈强度 0~100。 */
+    val hapticIntensity: Int = 50,
     /** 加密存储是否可用（设置页内联提示用，避免 Composable 直接读 AppContainer）。 */
     val secureStoreAvailable: Boolean = true,
 )
@@ -44,6 +48,10 @@ data class SettingsScreenState(
     val checkUpdate: Boolean = true,
 
     val settings: AppSettings = AppSettings(),
+    /** 触感反馈总开关。 */
+    val enableHaptics: Boolean = true,
+    /** 触感反馈强度 0~100。 */
+    val hapticIntensity: Int = 50,
     /** 加密存储是否可用：由 SettingsViewModel 提供，页面只消费该字段。 */
     val secureStoreAvailable: Boolean = true,
 )
@@ -60,4 +68,7 @@ data class SettingsScreenActions(
     // 仍留在设置页一级页的「外观与个性化」开关
     val onSetHideSign: (Boolean) -> Unit,
     val onSetHideCode: (Boolean) -> Unit,
+    // 触感反馈：总开关 + 强度（强度只在总开关开启时显示）
+    val onSetEnableHaptics: (Boolean) -> Unit,
+    val onSetHapticIntensity: (Int) -> Unit,
 )

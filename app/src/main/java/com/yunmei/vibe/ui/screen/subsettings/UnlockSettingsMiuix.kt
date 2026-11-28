@@ -24,8 +24,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
+import com.yunmei.vibe.core.HapticScene
+import com.yunmei.vibe.core.Haptics
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -41,6 +44,7 @@ fun UnlockSettingsMiuix(
     state: UnlockSettingsUiState,
     actions: UnlockSettingsActions,
 ) {
+    val context = LocalContext.current
     val scrollBehavior = MiuixScrollBehavior()
 
     Scaffold(
@@ -92,7 +96,10 @@ fun UnlockSettingsMiuix(
                                         )
                                     },
                                     checked = state.settings.quickConnect,
-                                    onCheckedChange = actions.onSetQuickConnect
+                                    onCheckedChange = {
+                                        Haptics.play(context, HapticScene.TOGGLE)
+                                        actions.onSetQuickConnect(it)
+                                    }
                                 )
                                 SwitchPreference(
                                     title = stringResource(id = R.string.settings_auto_connect),

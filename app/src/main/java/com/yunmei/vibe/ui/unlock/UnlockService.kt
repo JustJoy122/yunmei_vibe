@@ -9,6 +9,8 @@ import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import com.yunmei.vibe.R
 import com.yunmei.vibe.YunMeiApp
+import com.yunmei.vibe.core.HapticScene
+import com.yunmei.vibe.core.Haptics
 import com.yunmei.vibe.data.repository.UnlockBlocker
 import com.yunmei.vibe.data.ble.UnlockManager
 import com.yunmei.vibe.data.repository.UnlockPreparation
@@ -169,6 +171,7 @@ class UnlockService : Service() {
 
     private fun finishWithSuccess() {
         if (!finished.compareAndSet(false, true)) return
+        Haptics.play(this, HapticScene.SUCCESS)
         val text = getString(R.string.unlock_progress_done)
         // 先以常驻形态更新「同一条」通知：解除前台服务身份后系统会把实况回落，
         // 但通知本身不删除，避免出现「删掉再重建」的闪断。
@@ -189,6 +192,7 @@ class UnlockService : Service() {
 
     private fun finishWithFailure(message: String) {
         if (!finished.compareAndSet(false, true)) return
+        Haptics.play(this, HapticScene.ERROR)
         // 严格对齐 InstallerX：失败不退回传统通知，保留实况与进度条，失败分段变红、进度停在失败处，
         // 通知常驻（ongoing，不 autoCancel），由用户通过「重试 / 完成」结束。
         val stage = UnlockNotifications.stageOf(lastPercent)

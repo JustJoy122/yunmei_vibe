@@ -207,4 +207,11 @@ dependencies {
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+
+    // androidx.concurrent:concurrent-futures 统一到 1.2.0：
+    // uiautomator 2.4.1 传递引入 androidx.test:core:1.7.0，后者要求 concurrent-futures 1.2.0；
+    // 而主运行时类路径解析出的是 1.1.0，AGP 会把它作为严格约束注入 androidTest 变体，
+    // 于是 :app:debugAndroidTestRuntimeClasspath 报「Conflicting requirements: 1.1.0 vs 1.2.0」。
+    // 在主依赖里显式声明 1.2.0，两边的约束才会一致。
+    implementation("androidx.concurrent:concurrent-futures:1.2.0")
 }

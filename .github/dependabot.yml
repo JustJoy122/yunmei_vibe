@@ -54,3 +54,6 @@ updates:
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
       - dependency-name: "top.yukonga.miuix.kmp:*"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Compose BOM：需先把 compileSdk 升到 37.1，并适配 DropdownMenuItem 改名与 TextField/Slider 废弃 API，
+      # 暂不自动追随（技术债记录见 docs/DEVELOPMENT.md 的「技术债」一节）。
+      - dependency-name: "androidx.compose:compose-bom"

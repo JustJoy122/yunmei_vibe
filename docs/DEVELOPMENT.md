@@ -290,6 +290,7 @@ app/src/main/java/com/yunmei/vibe/
 - ~~占位通知写法重复~~ **已完成**：`ui/sign/SignService` 与 `ui/unlock/UnlockService` 已共用 `ui/util/ForegroundNotification.kt` 的 `ForegroundPlaceholder.startThenRemove(...)`（占位通知 → startForeground → 移除前台通知；`stopSelf` 仍在调用方，时序不变）。
 - **备份格式版本**：`CURRENT_SCHEMA_VERSION` 为 2；备份功能尚未上线，暂不提供版本迁移逻辑。
 - **孤儿偏好键**：旧版本写入的 `record_object` 键可能仍残留在 DataStore 中（代码已无引用），无害但未清理。
+- **Compose BOM 升级待办（已评估，暂不升级）**：当前 `gradle/libs.versions.toml` 的 `composeBom = "2026.08.00"`；升级到 `2026.11.01+` 的前置条件有两条——①`app/build.gradle.kts` 的 `compileSdk` 需从 37（`compileSdkMinor = 0`）升到 37.1，否则 `:app:checkDebugAarMetadata` 会因 compose 1.13.0 系列（`foundation` / `animation` / `foundation-layout` / `ui` / `ui-tooling*(-data)` 六个库）报 `requires ... compile against version 37.1 or later` 而失败；②Material3 从 `1.5.0-alpha26` 升到 `1.5.0` 后 `DropdownMenuItem` 的 `selected` / `shapes` 参数移入新组件 `SelectableDropdownMenuItem`，需改 `ui/component/material/SegmentedList.kt`（import + 调用处，共 2 行）；同时新增一批 `TextField` / `Slider` 的废弃 API 警告（`VisualTransformation`、`BasicTextField(value=…)`、`Slider(value=…)`），分布在 `SegmentedList.kt`、`ui/component/miuix/EditText.kt`、`ui/screen/login/{LoginMaterial,LoginMiuix}.kt`、`ui/screen/resetpassword/{ResetPasswordMaterial,ResetPasswordMiuix}.kt`、`ui/screen/themesettings/ThemeSettingsMaterial.kt` 等 8 个文件，可另行迁移。
 
 ## 说明
 

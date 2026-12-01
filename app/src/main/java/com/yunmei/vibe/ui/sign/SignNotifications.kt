@@ -12,6 +12,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.notify.LiveCard
+import com.yunmei.vibe.ui.notify.VivoIslandExtras
 import com.yunmei.vibe.ui.MainActivity
 import com.yunmei.vibe.ui.theme.ThemeColors
 import com.yunmei.vibe.ui.unlock.MiIslandNotification
@@ -172,6 +174,17 @@ object SignNotifications {
                 builder.setShortCriticalText(context.getString(R.string.notification_short_text_pending))
             }
             val notification = builder.build()
+            // vivo 原子岛：小米机型走上面的超级岛参数，这里只在非小米设备上加 superx。
+            if (!MiIslandNotification.isSupported(context)) {
+                attachVivoIsland(
+                    notification = notification,
+                    context = context,
+                    text = text,
+                    percent = percent,
+                    ongoing = failedStage == null && !completed,
+                    success = if (failedStage != null) false else null,
+                )
+            }
             notification.requestPromotedOngoing()
             return notification
         }
@@ -204,9 +217,60 @@ object SignNotifications {
         for (action in actions) {
             builder.addAction(0, action.title, action.actionIntent)
         }
-        return builder.build()
+        val notification = builder.build()
+        if (!MiIslandNotification.isSupported(context)) {
+            attachVivoIsland(
+                notification = notification,
+                context = context,
+                text = text,
+                percent = percent,
+                ongoing = failedStage == null && !completed,
+                success = if (failedStage != null) false else null,
+            )
+        }
+        return notification
     }
 
+    /** vivo 原子岛内是否已经发出过「创建」，决定下一次是创建还是更新。 */
+    private var vivoIslandCreated = false
+
+    /**
+     * vivo 原子岛：把实况卡片翻译成 `notification.superx.*` extras 挂到已构建的通知上。
+     *
+     * 只在 [VivoIslandExtras.isSupported] 确证是 vivo 设备时写入，其余机型零改动；
+     * 写入异常静默忽略，普通通知照常展示（vivo 侧 `showNotify = true` 也会回退普通通知）。
+     */
+    private fun attachVivoIsland(
+        notification: Notification,
+        context: Context,
+        text: String,
+        percent: Int?,
+        ongoing: Boolean,
+        success: Boolean? = null,
+    ) {
+        if (!VivoIslandExtras.isSupported(context)) return
+        val operation = when {
+            !ongoing -> VivoIslandExtras.OP_END
+            vivoIslandCreated -> VivoIslandExtras.OP_UPDATE
+            else -> VivoIslandExtras.OP_CREATE
+        }
+        runCatching {
+            notification.extras.putAll(
+                VivoIslandExtras.extras(
+                    context = context,
+                    card = LiveCard(
+                        title = context.getString(R.string.unlock_sign),
+                        content = text,
+                        percent = percent,
+                        inProgress = ongoing,
+                        success = success,
+                    ),
+                    operation = operation,
+                )
+            )
+            vivoIslandCreated = ongoing
+        }
+    }
     /** 结果通知（使用上次位置 / 重新定位并保存两种静默模式，以及进行中模式的最终结果）。 */
     fun result(context: Context, success: Boolean, text: String): Notification {
         val accent = ThemeColors.accent(context)
@@ -231,6 +295,17 @@ object SignNotifications {
         // androidx 的 NotificationCompat.Builder 在本项目解析不到 setRequestPromotedOngoing，
         // 因此沿用本项目既有等价写法：直接写 EXTRA_REQUEST_PROMOTED_ONGOING。
         // 仍保持 setOngoing(false) + setAutoCancel(true)，让用户可手动清除终态通知。
+        // vivo 原子岛：结束态发 operation=结束；小米机型仍走超级岛自己的结束态。
+        if (!MiIslandNotification.isSupported(context)) {
+            attachVivoIsland(
+                notification = notification,
+                context = context,
+                text = text,
+                percent = null,
+                ongoing = false,
+                success = success,
+            )
+        }
         notification.requestPromotedOngoing()
         return notification
     }

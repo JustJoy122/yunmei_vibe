@@ -13,6 +13,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.MainActivity
+import com.yunmei.vibe.ui.notify.LiveCard
+import com.yunmei.vibe.ui.notify.VivoIslandExtras
 import com.yunmei.vibe.ui.theme.ThemeColors
 import com.yunmei.vibe.ui.util.NotificationDowngrade
 import com.yunmei.vibe.ui.util.requestPromotedOngoing
@@ -116,12 +118,26 @@ object UnlockNotifications {
      *
      * [percent] 为 null 表示进度未知（不确定进度），否则为 0..100 的确定进度。
      */
-    fun progress(context: Context, text: String, percent: Int?, promptAction: Boolean = false): Notification =
-        when {
-            MiIslandNotification.isSupported(context) -> miIslandProgress(context, text, percent, promptAction)
+    fun progress(context: Context, text: String, percent: Int?, promptAction: Boolean = false): Notification {
+        val miIsland = MiIslandNotification.isSupported(context)
+        val notification = when {
+            miIsland -> miIslandProgress(context, text, percent, promptAction)
             isModernEligible() -> modernProgress(context, text, percent, promptAction)
             else -> legacyProgress(context, text, percent)
         }
+        // vivo 原子岛：小米机型已经走超级岛参数，不再叠加 superx，避免两条链路互相干扰。
+        if (!miIsland) {
+            attachVivoIsland(
+                notification = notification,
+                context = context,
+                title = context.getString(R.string.unlock_open),
+                text = text,
+                percent = percent,
+                ongoing = true,
+            )
+        }
+        return notification
+    }
 
     /** 小米超级岛：标准通知 + 岛参数，固定实况渠道，进度用经典进度字段并以主题色着色。 */
     private fun miIslandProgress(
@@ -272,10 +288,65 @@ object UnlockNotifications {
             )
         }
         val notification = builder.build()
+        // vivo 原子岛：结束态发 operation=结束，普通机型零改动。
+        attachVivoIsland(
+            notification = notification,
+            context = context,
+            title = title,
+            text = text,
+            percent = null,
+            ongoing = false,
+            success = success,
+        )
         // 结束态同样请求"保持实况提升"，避免从流体云回落为普通通知（对齐 InstallerX createBaseBuilder）
         notification.requestPromotedOngoing()
         return notification
     }
+
+    /**
+     * vivo 原子岛：把实况卡片翻译成 `notification.superx.*` extras 挂到已构建的通知上。
+     *
+     * 只有在 [VivoIslandExtras.isSupported] 确证是 vivo 设备时才写入，其余机型零改动。
+     * 写入过程整体 `runCatching`：厂商字段不被接受时静默忽略，普通通知照常展示
+     * （vivo 侧 `showNotify = true` 本身也声明了岛失败回退普通通知）。
+     *
+     * [ongoing] 为 true 时先发「创建」、之后发「更新」（由 [vivoIslandCreated] 决定），
+     * 为 false 时发「结束」并复位。
+     */
+    private fun attachVivoIsland(
+        notification: Notification,
+        context: Context,
+        title: String,
+        text: String,
+        percent: Int?,
+        ongoing: Boolean,
+        success: Boolean? = null,
+    ) {
+        if (!VivoIslandExtras.isSupported(context)) return
+        val operation = when {
+            !ongoing -> VivoIslandExtras.OP_END
+            vivoIslandCreated -> VivoIslandExtras.OP_UPDATE
+            else -> VivoIslandExtras.OP_CREATE
+        }
+        runCatching {
+            notification.extras.putAll(
+                VivoIslandExtras.extras(
+                    context = context,
+                    card = LiveCard(
+                        title = title,
+                        content = text,
+                        percent = percent,
+                        inProgress = ongoing,
+                        success = success,
+                    ),
+                    operation = operation,
+                )
+            )
+            vivoIslandCreated = ongoing
+        }
+    }
+    /** vivo 原子岛内是否已经发出过「创建」，决定下一次是创建还是更新。 */
+    private var vivoIslandCreated = false
 
     /** 用固定 ID 更新同一条通知；通知被系统关闭时静默跳过。 */
     /**

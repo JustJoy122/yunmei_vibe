@@ -22,7 +22,7 @@ import androidx.compose.material.icons.twotone.KeyOff
 import androidx.compose.material.icons.twotone.LocationOff
 import androidx.compose.material.icons.twotone.Palette
 import androidx.compose.material.icons.twotone.Update
-import androidx.compose.material.icons.twotone.Vibration
+import androidx.compose.material.icons.twotone.Gesture
 import androidx.compose.material.icons.twotone.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -130,7 +130,7 @@ fun SettingPagerMaterial(
                             supportingContent = { Text(stringResource(id = R.string.settings_open_interaction_gestures_summary)) },
                             leadingContent = {
                                 Icon(
-                                    Icons.TwoTone.Vibration,
+                                    Icons.TwoTone.Gesture,
                                     stringResource(id = R.string.settings_open_interaction_gestures)
                                 )
                             },

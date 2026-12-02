@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.component.material
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
@@ -33,6 +35,9 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -42,11 +47,13 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -62,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.core.Haptics
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 val LocalListItemShapes = compositionLocalOf<ListItemShapes?> { null }
 
@@ -118,7 +126,8 @@ fun SegmentedColumn(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 color = colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+                // 统一间距：上方 16、下方 8（不受上方卡片条件渲染影响，因为间距挂在标题自身上）。
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -254,7 +263,7 @@ fun SegmentedSwitchItem(
     colors: ListItemColors = defaultSegmentedColors(),
     checked: Boolean,
     enabled: Boolean = true,
-    hapticScene: HapticScene = HapticScene.TAP,
+    hapticScene: HapticScene = HapticScene.TOGGLE,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -323,7 +332,10 @@ fun SegmentedDropdownItem(
                 Text(
                     text = if (hasItems && safeIndex >= 0) items[safeIndex] else "",
                     textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth(0.3f),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 168.dp),
                     color = if (enabled) colorScheme.primary else colorScheme.onSurfaceVariant
                 )
                 DropdownMenuPopup(
@@ -502,17 +514,36 @@ fun SegmentedSliderItem(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     valueText: String,
+    colors: ListItemColors = defaultSegmentedColors(),
     enabled: Boolean = true,
+    /** 非空时右侧数值与箭头可点，通常用于打开精确输入弹窗。 */
+    onClickValue: (() -> Unit)? = null,
     onValueChangeFinished: (Float) -> Unit,
 ) {
     // 外部值变化（例如恢复默认）时同步本地拖动态；拖动期间外部值不变，所以不会被覆盖。
+    val context = LocalContext.current
+
     var sliderValue by remember(value) {
         mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
     }
+
+    // 跨过步进值时补一次轻震；松手时再补一次，避免拖动过程完全没有反馈。
+    val stepCount = if (steps > 0) steps + 1 else 0
+    var lastStepIndex by remember { mutableIntStateOf(-1) }
+    fun stepIndexOf(v: Float): Int {
+        if (stepCount <= 1) return 0
+        val fraction = ((v - valueRange.start) / (valueRange.endInclusive - valueRange.start))
+        return (fraction * (stepCount - 1)).roundToInt().coerceIn(0, stepCount - 1)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = colors.containerColor,
+    ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
@@ -530,20 +561,61 @@ fun SegmentedSliderItem(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colorScheme.onSurfaceVariant,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = if (onClickValue != null) {
+                    Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable {
+                            hapticTap(context)
+                            onClickValue()
+                        }
+                } else {
+                    Modifier
+                },
+            ) {
+                Text(
+                    text = valueText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant,
+                )
+                if (onClickValue != null) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = title,
+                        tint = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
         }
         Slider(
             value = sliderValue,
-            onValueChange = { sliderValue = it },
-            onValueChangeFinished = { onValueChangeFinished(sliderValue) },
+            onValueChange = { newValue ->
+                sliderValue = newValue
+                if (stepCount > 1) {
+                    val index = stepIndexOf(newValue)
+                    if (index != lastStepIndex) {
+                        lastStepIndex = index
+                        hapticTap(context)
+                    }
+                }
+            },
+            onValueChangeFinished = {
+                hapticTap(context)
+                onValueChangeFinished(sliderValue)
+            },
             valueRange = valueRange,
             steps = steps,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
         )
     }
+    }
+}
+
+
+/** 轻点反馈：滑块跨步/松手与数值区域点击统一走这里。 */
+private fun hapticTap(context: android.content.Context) {
+    com.yunmei.vibe.core.Haptics.play(context, com.yunmei.vibe.core.HapticScene.TAP)
 }

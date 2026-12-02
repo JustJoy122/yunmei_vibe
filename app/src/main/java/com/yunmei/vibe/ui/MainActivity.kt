@@ -409,8 +409,14 @@ class MainActivity : ComponentActivity() {
                     }
 
                     when (uiMode) {
-                        UiMode.Material -> androidx.compose.material3.Scaffold { navDisplay() }
-                        UiMode.Miuix -> Scaffold { navDisplay() }
+                        // 外层 Scaffold 只负责铺底色：不应用它的 paddingValues、也不消费窗口 insets，
+                        // 否则内层二级页的 Scaffold 拿到的 safeDrawing 会被扣成 0，标题栏会钻到状态栏下面。
+                        UiMode.Material -> androidx.compose.material3.Scaffold(
+                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        ) { navDisplay() }
+                        UiMode.Miuix -> Scaffold(
+                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        ) { navDisplay() }
                     }
                 }
             }

@@ -473,7 +473,7 @@ private fun SignStatusBadge(
             text = stringResource(
                 if (signed) R.string.unlock_sign_badge_signed else R.string.unlock_sign_badge_unsigned
             ),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
@@ -505,7 +505,7 @@ private fun SignMetaGroup(
         Spacer(Modifier.width(4.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

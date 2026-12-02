@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuOpen
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyOff
@@ -30,6 +29,7 @@ import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,6 +63,13 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.yunmei.vibe.ui.component.miuix.ScaleDialog
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.SliderDefaults
+import androidx.compose.runtime.mutableStateOf
+import top.yukonga.miuix.kmp.basic.Text
 
 /** 通知保留时长下拉的可选档位（秒），0 表示不自动清除。 */
 private val NOTIFICATION_CLEAR_DELAYS = listOf(0, 5, 10, 20, 30)
@@ -118,7 +125,7 @@ fun InteractionAndGesturesMiuix(
                     SectionTitle(stringResource(R.string.settings_interaction_haptics))
                     Card(
                         modifier = Modifier
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth()
                             .animateContentSize(),
                     ) {
@@ -127,7 +134,7 @@ fun InteractionAndGesturesMiuix(
                             summary = stringResource(R.string.settings_enable_haptics_summary),
                             startAction = {
                                 Icon(
-                                    Icons.AutoMirrored.Rounded.VolumeUp,
+                                    Icons.Rounded.Vibration,
                                     modifier = Modifier.padding(end = 6.dp),
                                     contentDescription = stringResource(R.string.settings_enable_haptics),
                                     tint = colorScheme.onBackground,
@@ -145,7 +152,8 @@ fun InteractionAndGesturesMiuix(
                             var sliderValue by remember(uiState.hapticIntensity) {
                                 mutableFloatStateOf(uiState.hapticIntensity.toFloat())
                             }
-                            SliderPreference(
+                            var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
+                            ArrowPreference(
                                 title = stringResource(R.string.settings_haptic_intensity),
                                 summary = stringResource(R.string.settings_haptic_intensity_summary),
                                 startAction = {
@@ -156,14 +164,35 @@ fun InteractionAndGesturesMiuix(
                                         tint = colorScheme.onBackground,
                                     )
                                 },
-                                value = sliderValue,
-                                valueRange = 0f..100f,
-                                steps = 0,
-                                valueText = "${sliderValue.roundToInt()}%",
-                                onValueChange = { sliderValue = it },
-                                onValueChangeFinished = {
-                                    actions.onSetHapticIntensity(sliderValue.roundToInt())
+                                endActions = {
+                                    Text(
+                                        text = "${sliderValue.roundToInt()}%",
+                                        color = colorScheme.onSurfaceVariantActions,
+                                    )
                                 },
+                                onClick = { showIntensityDialog = !showIntensityDialog },
+                                holdDownState = showIntensityDialog,
+                                bottomAction = {
+                                    Slider(
+                                        value = sliderValue,
+                                        onValueChange = { sliderValue = it },
+                                        onValueChangeFinished = {
+                                            Haptics.play(context, HapticScene.TAP)
+                                            actions.onSetHapticIntensity(sliderValue.roundToInt())
+                                        },
+                                        valueRange = 0f..100f,
+                                        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+                                    )
+                                },
+                            )
+                            ScaleDialog(
+                                show = showIntensityDialog,
+                                onDismissRequest = { showIntensityDialog = false },
+                                volumeState = { uiState.hapticIntensity / 100f },
+                                onVolumeChange = { actions.onSetHapticIntensity((it * 100).roundToInt()) },
+                                title = stringResource(R.string.settings_haptic_intensity),
+                                minPercent = 0,
+                                maxPercent = 100,
                             )
                         }
 
@@ -189,6 +218,7 @@ fun InteractionAndGesturesMiuix(
                                 .indexOf(uiState.notificationClearDelaySec)
                                 .coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
+                            Haptics.play(context, HapticScene.TAP)
                                 actions.onSetNotificationClearDelaySec(NOTIFICATION_CLEAR_DELAYS[index])
                             },
                         )
@@ -204,7 +234,10 @@ fun InteractionAndGesturesMiuix(
                                 )
                             },
                             checked = uiState.autoClearOnSuccess,
-                            onCheckedChange = actions.onSetAutoClearOnSuccess,
+                            onCheckedChange = { value ->
+                                Haptics.play(context, HapticScene.TOGGLE)
+                                actions.onSetAutoClearOnSuccess(value)
+                            },
                         )
                     }
 
@@ -212,7 +245,7 @@ fun InteractionAndGesturesMiuix(
                     SectionTitle(stringResource(R.string.settings_interaction_gestures))
                     Card(
                         modifier = Modifier
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth()
                             .animateContentSize(),
                     ) {
@@ -235,7 +268,10 @@ fun InteractionAndGesturesMiuix(
                                 )
                             },
                             checked = uiState.enablePredictiveBack,
-                            onCheckedChange = actions.onSetEnablePredictiveBack,
+                            onCheckedChange = { value ->
+                                Haptics.play(context, HapticScene.TOGGLE)
+                                actions.onSetEnablePredictiveBack(value)
+                            },
                         )
                         // 开关 + 菜单联动：开关关闭即不启用返回动画，两条菜单整组收起。
                         AnimatedVisibility(visible = uiState.enablePredictiveBack) {
@@ -270,6 +306,7 @@ fun InteractionAndGesturesMiuix(
                                     },
                                     selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
                                     onSelectedIndexChange = { index ->
+                                    Haptics.play(context, HapticScene.TAP)
                                         actions.onSetPredictiveBackAnimation(animations[index].value)
                                     },
                                 )
@@ -287,6 +324,7 @@ fun InteractionAndGesturesMiuix(
                                         },
                                         selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
                                         onSelectedIndexChange = { index ->
+                                        Haptics.play(context, HapticScene.TAP)
                                             actions.onSetPredictiveBackExitDirection(directions[index].value)
                                         },
                                     )
@@ -306,7 +344,10 @@ fun InteractionAndGesturesMiuix(
                                 )
                             },
                             checked = uiState.enableSwipeDismiss,
-                            onCheckedChange = actions.onSetEnableSwipeDismiss,
+                            onCheckedChange = { value ->
+                                Haptics.play(context, HapticScene.TOGGLE)
+                                actions.onSetEnableSwipeDismiss(value)
+                            },
                         )
                         OverlayDropdownPreference(
                             title = stringResource(id = R.string.settings_pager_gesture_mode),
@@ -324,7 +365,10 @@ fun InteractionAndGesturesMiuix(
                                 )
                             },
                             selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
-                            onSelectedIndexChange = actions.onSetPagerInterceptionMode,
+                            onSelectedIndexChange = { index ->
+Haptics.play(context, HapticScene.TAP)
+ actions.onSetPagerInterceptionMode(index)
+},
                         )
                     }
 
@@ -332,7 +376,7 @@ fun InteractionAndGesturesMiuix(
                     SectionTitle(stringResource(R.string.settings_interaction_home))
                     Card(
                         modifier = Modifier
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth()
                             .animateContentSize(),
                     ) {
@@ -347,7 +391,10 @@ fun InteractionAndGesturesMiuix(
                                 )
                             },
                             checked = state.hideSign,
-                            onCheckedChange = actions.onSetHideSign,
+                            onCheckedChange = { value ->
+                                Haptics.play(context, HapticScene.TOGGLE)
+                                actions.onSetHideSign(value)
+                            },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.settings_hide_code),
@@ -360,7 +407,10 @@ fun InteractionAndGesturesMiuix(
                                 )
                             },
                             checked = state.hideCode,
-                            onCheckedChange = actions.onSetHideCode,
+                            onCheckedChange = { value ->
+                                Haptics.play(context, HapticScene.TOGGLE)
+                                actions.onSetHideCode(value)
+                            },
                         )
                     }
 
@@ -376,6 +426,7 @@ fun InteractionAndGesturesMiuix(
 private fun SectionTitle(title: String) {
     SmallTitle(
         text = title,
-        insideMargin = PaddingValues(start = 16.dp, top = 0.dp, end = 28.dp, bottom = 12.dp),
+        // 统一间距（全 App 唯一口径）：上方 12，下方 0 由卡片自身的 12dp 顶距补齐 → 视觉 12/12。
+        insideMargin = PaddingValues(start = 16.dp, top = 20.dp, end = 28.dp, bottom = 0.dp),
     )
 }

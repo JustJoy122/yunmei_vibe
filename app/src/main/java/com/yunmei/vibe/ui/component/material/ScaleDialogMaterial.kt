@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
 /**
@@ -35,19 +36,22 @@ fun ScaleDialogMaterial(
     onDismissRequest: () -> Unit,
     volumeState: () -> Float,
     onVolumeChange: (Float) -> Unit,
+    title: String = stringResource(R.string.settings_page_scale),
+    minPercent: Int = 80,
+    maxPercent: Int = 110,
 ) {
     if (!show) return
 
-    var text by remember(show) { mutableStateOf((volumeState() * 100).toInt().toString()) }
+    var text by remember(show) { mutableStateOf((volumeState() * 100).roundToInt().toString()) }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(stringResource(R.string.settings_page_scale)) },
+        title = { Text(title) },
         text = {
             WindowNavigationEventBridge()
             Column {
                 Text(
-                    text = "80% - 110%",
+                    text = "$minPercent% - $maxPercent%",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(bottom = 12.dp),
@@ -77,7 +81,8 @@ fun ScaleDialogMaterial(
             TextButton(
                 onClick = {
                     val parsed = text.toIntOrNull()
-                    val clamped = parsed?.coerceIn(80, 110) ?: (volumeState() * 100).toInt()
+                    val clamped = parsed?.coerceIn(minPercent, maxPercent)
+                        ?: (volumeState() * 100).roundToInt()
                     onVolumeChange(clamped / 100f)
                     onDismissRequest()
                 }

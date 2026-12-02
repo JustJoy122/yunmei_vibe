@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -27,15 +28,18 @@ fun ScaleDialog(
     onDismissRequest: () -> Unit,
     volumeState: () -> Float,
     onVolumeChange: (Float) -> Unit,
+    title: String = stringResource(R.string.settings_page_scale),
+    minPercent: Int = 80,
+    maxPercent: Int = 110,
 ) {
     OverlayDialog(
         show = show,
-        title = stringResource(R.string.settings_page_scale),
-        summary = "80% - 110%",
+        title = title,
+        summary = "$minPercent% - $maxPercent%",
         onDismissRequest = onDismissRequest,
         content = {
             var text by remember(show) {
-                mutableStateOf((volumeState() * 100).toInt().toString())
+                mutableStateOf((volumeState() * 100).roundToInt().toString())
             }
             TextField(
                 modifier = Modifier.padding(bottom = 16.dp),
@@ -70,7 +74,8 @@ fun ScaleDialog(
                     text = stringResource(android.R.string.ok),
                     onClick = {
                         val parsed = text.toIntOrNull()
-                        val clamped = parsed?.coerceIn(80, 110) ?: (volumeState() * 100).toInt()
+                        val clamped = parsed?.coerceIn(minPercent, maxPercent)
+                            ?: (volumeState() * 100).roundToInt()
                         onVolumeChange(clamped / 100f)
                         onDismissRequest()
                     },

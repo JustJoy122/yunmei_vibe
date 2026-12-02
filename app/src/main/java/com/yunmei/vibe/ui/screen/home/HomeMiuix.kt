@@ -463,7 +463,7 @@ private fun SignStatusBadge(
             text = stringResource(
                 if (signed) R.string.unlock_sign_badge_signed else R.string.unlock_sign_badge_unsigned
             ),
-            style = MiuixTheme.textStyles.footnote2,
+            style = MiuixTheme.textStyles.footnote1,
             color = content,
         )
     }
@@ -495,7 +495,7 @@ private fun SignMetaGroup(
         Spacer(Modifier.width(4.dp))
         Text(
             text = text,
-            style = MiuixTheme.textStyles.footnote2,
+            style = MiuixTheme.textStyles.body2,
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

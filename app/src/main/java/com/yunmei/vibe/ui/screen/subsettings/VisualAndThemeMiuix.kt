@@ -112,12 +112,16 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunmei.vibe.core.HapticScene
+import com.yunmei.vibe.core.Haptics
 
 @Composable
 fun VisualAndThemeMiuix(
     state: VisualAndThemeUiState,
     actions: VisualAndThemeActions,
 ) {
+    val context = LocalContext.current
+
     val scrollBehavior = MiuixScrollBehavior()
     val enableBlurState = LocalEnableBlur.current
     val backdrop = rememberBlurBackdrop(enableBlurState)
@@ -169,8 +173,7 @@ fun VisualAndThemeMiuix(
                 overscrollEffect = null,
             ) {
                 item {
-                    SectionTitle2(stringResource(R.string.settings_visual_theme_color))
-                    Spacer(modifier = Modifier.height(32.dp))
+                    // 预览图不加卡片容器，直接浮在页面底色上；标题放在它下面。
                     ThemePreviewCardMiuix(
                         keyColor = uiState.keyColor,
                         isDark = isDark,
@@ -180,25 +183,32 @@ fun VisualAndThemeMiuix(
                         paletteStyle = state.currentPaletteStyle,
                         colorSpec = state.currentColorSpec,
                     )
-                    Spacer(modifier = Modifier.height(72.dp))
-
+                    // 深色模式：裸行，不套卡片背景，排在卡组之前。
                     val themeItems = listOf(
                         stringResource(id = R.string.settings_theme_mode_system),
                         stringResource(id = R.string.settings_theme_mode_light),
                         stringResource(id = R.string.settings_theme_mode_dark),
                     )
-                    TabRow(
-                        tabs = themeItems,
-                        selectedTabIndex = (if (uiState.themeMode >= 3) uiState.themeMode - 3 else uiState.themeMode).coerceIn(0, 2),
-                        onTabSelected = { index ->
-                            actions.onSetThemeMode(index)
-                        },
-                        height = 48.dp,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp, start = 16.dp, end = 16.dp, bottom = 4.dp),
+                    ) {
+                        TabRow(
+                            tabs = themeItems,
+                            selectedTabIndex = (if (uiState.themeMode >= 3) uiState.themeMode - 3 else uiState.themeMode).coerceIn(0, 2),
+                            onTabSelected = { index ->
+                                actions.onSetThemeMode(index)
+                            },
+                            height = 48.dp,
+                        )
+                    }
+
+                    SectionTitle2(stringResource(R.string.settings_visual_theme_color))
 
                     Card(
                         modifier = Modifier
-                            .padding(top = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth()
                             .animateContentSize(),
                     ) {
@@ -214,7 +224,10 @@ fun VisualAndThemeMiuix(
                                 )
                             },
                             selectedIndex = if (uiState.uiMode == "material") 1 else 0,
-                            onSelectedIndexChange = actions.onSetUiModeIndex,
+                            onSelectedIndexChange = { index ->
+Haptics.play(context, HapticScene.TAP)
+actions.onSetUiModeIndex(index)
+},
                         )
 
                         // AMOLED 纯黑：与 Material 侧的开关同一个偏好，深色下把页面底色、卡片、
@@ -232,6 +245,7 @@ fun VisualAndThemeMiuix(
                             },
                             checked = uiState.amoled,
                             onCheckedChange = {
+                            Haptics.play(context, HapticScene.TOGGLE)
                                 actions.onSetAmoled(it)
                             }
                         )
@@ -250,6 +264,7 @@ fun VisualAndThemeMiuix(
                                 },
                                 checked = uiState.miuixMonet,
                                 onCheckedChange = {
+                                Haptics.play(context, HapticScene.TOGGLE)
                                     actions.onSetMiuixMonet(it)
                                 }
                             )
@@ -289,6 +304,7 @@ fun VisualAndThemeMiuix(
                             },
                             selectedIndex = colorValues.indexOf(uiState.keyColor).takeIf { it >= 0 } ?: 0,
                             onSelectedIndexChange = { index ->
+                            Haptics.play(context, HapticScene.TAP)
                                 actions.onSetKeyColor(colorValues[index])
                             }
                         )
@@ -311,6 +327,7 @@ fun VisualAndThemeMiuix(
                                     items = styles.map { it.name },
                                     selectedIndex = styles.indexOfFirst { it.name == uiState.colorStyle }.coerceAtLeast(0),
                                     onSelectedIndexChange = { index ->
+                                    Haptics.play(context, HapticScene.TAP)
                                         actions.onSetColorStyle(styles[index].name)
                                     }
                                 )
@@ -329,6 +346,7 @@ fun VisualAndThemeMiuix(
                                     items = specs.map { it.name },
                                     selectedIndex = specs.indexOfFirst { it.name == uiState.colorSpec }.coerceAtLeast(0),
                                     onSelectedIndexChange = { index ->
+                                    Haptics.play(context, HapticScene.TAP)
                                         actions.onSetColorSpec(specs[index].name)
                                     }
                                 )
@@ -343,7 +361,7 @@ fun VisualAndThemeMiuix(
 
                     Card(
                         modifier = Modifier
-                            .padding(top = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth()
                             .animateContentSize(),
                     ) {
@@ -361,6 +379,7 @@ fun VisualAndThemeMiuix(
                                 },
                                 checked = uiState.enableBlur,
                                 onCheckedChange = {
+                                Haptics.play(context, HapticScene.TOGGLE)
                                     actions.onSetEnableBlur(it)
                                 }
                             )
@@ -384,6 +403,7 @@ fun VisualAndThemeMiuix(
                                 },
                                 selectedIndex = if (uiState.blurStyle == SettingsRepository.BLUR_STYLE_PROGRESSIVE) 1 else 0,
                                 onSelectedIndexChange = { index ->
+                                Haptics.play(context, HapticScene.TAP)
                                     actions.onSetBlurStyle(
                                         if (index == 1) SettingsRepository.BLUR_STYLE_PROGRESSIVE
                                         else SettingsRepository.BLUR_STYLE_GAUSSIAN
@@ -404,6 +424,7 @@ fun VisualAndThemeMiuix(
                             },
                             checked = uiState.enableFloatingBottomBar,
                             onCheckedChange = {
+                            Haptics.play(context, HapticScene.TOGGLE)
                                 actions.onSetEnableFloatingBottomBar(it)
                             }
                         )
@@ -421,6 +442,7 @@ fun VisualAndThemeMiuix(
                                 },
                                 checked = uiState.enableFloatingBottomBarBlur,
                                 onCheckedChange = {
+                                Haptics.play(context, HapticScene.TOGGLE)
                                     actions.onSetEnableFloatingBottomBarBlur(it)
                                 }
                             )
@@ -430,7 +452,7 @@ fun VisualAndThemeMiuix(
                     // 返回动画选项（顺序必须与枚举 entries 一致，避免 selectedIndex 错位）
                     Card(
                         modifier = Modifier
-                            .padding(top = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth()
                             .animateContentSize(),
                     ) {
@@ -710,6 +732,7 @@ private fun PreviewBlockMiuix(
 private fun SectionTitle2(title: String) {
     SmallTitle(
         text = title,
-        insideMargin = PaddingValues(start = 16.dp, top = 0.dp, end = 28.dp, bottom = 12.dp),
+        // 统一间距（全 App 唯一口径）：上方 12，下方 0 由卡片自身的 12dp 顶距补齐 → 视觉 12/12。
+        insideMargin = PaddingValues(start = 16.dp, top = 20.dp, end = 28.dp, bottom = 0.dp),
     )
 }

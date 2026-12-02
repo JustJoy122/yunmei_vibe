@@ -26,7 +26,7 @@ import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -117,7 +117,7 @@ fun SettingPagerMiuix(
                     SectionTitle(stringResource(R.string.settings_group_general))
                     Card(
                         modifier = Modifier
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth(),
                     ) {
                         SwitchPreference(
@@ -140,7 +140,7 @@ fun SettingPagerMiuix(
                     SectionTitle(stringResource(R.string.settings_group_personal))
                     Card(
                         modifier = Modifier
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth(),
                     ) {
                         ArrowPreference(
@@ -161,7 +161,7 @@ fun SettingPagerMiuix(
                             summary = stringResource(id = R.string.settings_open_interaction_gestures_summary),
                             startAction = {
                                 Icon(
-                                    Icons.AutoMirrored.Rounded.VolumeUp,
+                                    Icons.Rounded.Gesture,
                                     modifier = Modifier.padding(end = 6.dp),
                                     contentDescription = stringResource(id = R.string.settings_open_interaction_gestures),
                                     tint = colorScheme.onBackground
@@ -176,7 +176,7 @@ fun SettingPagerMiuix(
                     SectionTitle(stringResource(R.string.settings_group_lock_behavior))
                     Card(
                         modifier = Modifier
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth(),
                     ) {
                         ArrowPreference(
@@ -209,7 +209,7 @@ fun SettingPagerMiuix(
                     SectionTitle(stringResource(R.string.settings_group_other))
                     Card(
                         modifier = Modifier
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .fillMaxWidth(),
                     ) {
                         ArrowPreference(
@@ -264,6 +264,7 @@ private fun SectionTitle(title: String) {
     // 与 InstallerX（页面无外边距 + SmallTitle 默认 28dp）视觉完全一致。
     SmallTitle(
         text = title,
-        insideMargin = PaddingValues(start = 16.dp, top = 0.dp, end = 28.dp, bottom = 12.dp),
+        // 统一间距（全 App 唯一口径）：上方 12，下方 0 由卡片自身的 12dp 顶距补齐 → 视觉 12/12。
+        insideMargin = PaddingValues(start = 16.dp, top = 20.dp, end = 28.dp, bottom = 0.dp),
     )
 }

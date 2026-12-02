@@ -107,6 +107,7 @@ import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.component.bottombar.BottomBarDestinationMaterial
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
+import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 import com.yunmei.vibe.ui.component.material.TonalCard
@@ -115,6 +116,7 @@ import com.yunmei.vibe.ui.theme.keyColorOptions
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /**
  * 固定色色板的进程级缓存（与上游 InstallerX `ColorPalatteCard.kt` 的 colorSchemeCache 同款做法）：
@@ -189,10 +191,6 @@ fun VisualAndThemeMaterial(
     val colorSpec = state.currentColorSpec
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
-    }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
@@ -224,23 +222,6 @@ fun VisualAndThemeMaterial(
                 .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            GroupHeader(text = stringResource(R.string.settings_visual_theme_color))
-
-            SegmentedColumn(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                content = listOf(
-                    {
-                        SegmentedDropdownItem(
-                            icon = Icons.TwoTone.Style,
-                            title = stringResource(R.string.settings_ui_mode),
-                            items = listOf("Miuix", "Material"),
-                            selectedIndex = if (uiState.uiMode == "material") 1 else 0,
-                            onItemSelected = actions.onSetUiModeIndex,
-                        )
-                    },
-                ),
-            )
-
             val isDark = currentColorMode.isDark || currentColorMode.isSystem && isSystemInDarkTheme()
             ThemePreviewCard(
                 keyColor = currentKeyColor,
@@ -249,8 +230,7 @@ fun VisualAndThemeMaterial(
                 colorSpec = colorSpec,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
+            // 取色横排与深色模式三按钮：裸行，不套卡片背景，排在所有卡组之前。
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -263,9 +243,7 @@ fun VisualAndThemeMaterial(
                         isDark = isDark,
                         paletteStyle = colorStyle,
                         colorSpec = colorSpec,
-                        onClick = {
-                            actions.onSetKeyColor(0)
-                        }
+                        onClick = { actions.onSetKeyColor(0) }
                     )
                 }
 
@@ -276,9 +254,7 @@ fun VisualAndThemeMaterial(
                         isDark = isDark,
                         paletteStyle = colorStyle,
                         colorSpec = colorSpec,
-                        onClick = {
-                            actions.onSetKeyColor(color)
-                        }
+                        onClick = { actions.onSetKeyColor(color) }
                     )
                 }
             }
@@ -289,7 +265,6 @@ fun VisualAndThemeMaterial(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // 深色模式：横排图标选择栏（跟随系统 / 浅色 / 深色），AMOLED 已拆为独立开关。
                 val options = listOf(
                     ColorMode.SYSTEM to stringResource(R.string.settings_theme_mode_system),
                     ColorMode.LIGHT to stringResource(R.string.settings_theme_mode_light),
@@ -336,110 +311,86 @@ fun VisualAndThemeMaterial(
                         }
                     }
                 }
+            }
 
-                SegmentedColumn(
-                    modifier = Modifier.padding(top = 4.dp),
-                    content = listOf(
-                        {
-                            SegmentedSwitchItem(
-                                icon = Icons.TwoTone.DarkMode,
-                                title = stringResource(R.string.settings_amoled),
-                                summary = stringResource(R.string.settings_amoled_summary),
-                                checked = uiState.amoled,
-                                onCheckedChange = actions.onSetAmoled,
-                            )
-                        },
-                    )
-                )
+            GroupHeader(text = stringResource(R.string.settings_visual_theme_color))
 
-                SegmentedColumn(
-                    modifier = Modifier.padding(top = 4.dp),
-                    content = listOf(
-                        {
-                            val styles = PaletteStyle.entries
-                            SegmentedDropdownItem(
-                                icon = Icons.TwoTone.Style,
-                                title = stringResource(R.string.settings_color_style),
-                                items = styles.map { it.name },
-                                selectedIndex = styles.indexOf(colorStyle),
-                                onItemSelected = { index ->
-                                    actions.onSetColorStyle(styles[index].name)
-                                }
-                            )
-                        },
-                        {
-                            val specs = ColorSpec.SpecVersion.entries
-                            SegmentedDropdownItem(
-                                icon = Icons.TwoTone.DesignServices,
-                                title = stringResource(R.string.settings_color_spec),
-                                items = specs.map { it.name },
-                                selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
-                                onItemSelected = { index ->
-                                    actions.onSetColorSpec(specs[index].name)
-                                }
-                            )
-                        }
-                    )
-                )
-
-                // 按模板逻辑：模糊/悬浮底栏/液态玻璃为 Miuix 主题独占（Material 底栏不使用
-                // FloatingBottomBar，Material 页面不使用 BlurredBar），Material 模式下不显示。
-
-                GroupHeader(text = stringResource(R.string.settings_visual_theme_material))
-
-                TonalCard(modifier = Modifier.padding(top = 4.dp)) {
-                    var sliderValue by remember(uiState.pageScale) { mutableFloatStateOf(uiState.pageScale) }
-                    var showScaleDialog by rememberSaveable { mutableStateOf(false) }
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showScaleDialog = true },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.TwoTone.AspectRatio,
-                                contentDescription = stringResource(id = R.string.settings_page_scale),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.settings_page_scale),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            Text(
-                                text = "${(sliderValue * 100).toInt()}%",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Slider(
-                            value = sliderValue,
-                            onValueChange = { sliderValue = it },
-                            onValueChangeFinished = { actions.onSetPageScale(sliderValue) },
-                            valueRange = 0.8f..1.1f,
-                            modifier = Modifier.fillMaxWidth()
+            // 界面风格挪到列表卡片的第一行，四行共用一张卡。
+            SegmentedColumn(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                content = listOf(
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.TwoTone.Style,
+                            title = stringResource(R.string.settings_ui_mode),
+                            items = listOf("Miuix", "Material"),
+                            selectedIndex = if (uiState.uiMode == "material") 1 else 0,
+                            onItemSelected = actions.onSetUiModeIndex,
                         )
+                    },
+                    {
+                        SegmentedSwitchItem(
+                            icon = Icons.TwoTone.DarkMode,
+                            title = stringResource(R.string.settings_amoled),
+                            summary = stringResource(R.string.settings_amoled_summary),
+                            checked = uiState.amoled,
+                            onCheckedChange = actions.onSetAmoled,
+                        )
+                    },
+                    {
+                        val styles = PaletteStyle.entries
+                        SegmentedDropdownItem(
+                            icon = Icons.TwoTone.Style,
+                            title = stringResource(R.string.settings_color_style),
+                            items = styles.map { it.name },
+                            selectedIndex = styles.indexOf(colorStyle),
+                            onItemSelected = { index ->
+                                actions.onSetColorStyle(styles[index].name)
+                            }
+                        )
+                    },
+                    {
+                        val specs = ColorSpec.SpecVersion.entries
+                        SegmentedDropdownItem(
+                            icon = Icons.TwoTone.DesignServices,
+                            title = stringResource(R.string.settings_color_spec),
+                            items = specs.map { it.name },
+                            selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
+                            onItemSelected = { index ->
+                                actions.onSetColorSpec(specs[index].name)
+                            }
+                        )
+                    },
+                )
+            )
 
-                        // 滑块之外的自定义输入（与 Miuix 侧同一交互：数字校验 / 80-110 夹取 / 确定回写）。
+            // 模糊与材质效果为 Miuix 及 miuix-blur 专属，Material 3 无此原生规范：
+            // 本组只保留「页面缩放」，其余四项仅出现在 VisualAndThemeMiuix。
+            GroupHeader(text = stringResource(R.string.settings_visual_theme_material))
+
+            SegmentedColumn(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                content = listOf(
+                    {
+                        var showScaleDialog by rememberSaveable { mutableStateOf(false) }
+                        SegmentedSliderItem(
+                            icon = Icons.TwoTone.AspectRatio,
+                            title = stringResource(R.string.settings_page_scale),
+                            value = uiState.pageScale,
+                            valueRange = 0.8f..1.1f,
+                            valueText = "${(uiState.pageScale * 100).roundToInt()}%",
+                            onClickValue = { showScaleDialog = true },
+                            onValueChangeFinished = { actions.onSetPageScale(it) },
+                        )
                         ScaleDialogMaterial(
                             show = showScaleDialog,
                             onDismissRequest = { showScaleDialog = false },
                             volumeState = { uiState.pageScale },
-                            onVolumeChange = { actions.onSetPageScale(it) }
+                            onVolumeChange = { actions.onSetPageScale(it) },
                         )
-                    }
-                }
-            }
+                    },
+                ),
+            )
 
             Spacer(modifier = Modifier.height(16.dp + navBars.calculateBottomPadding() + captionBar.calculateBottomPadding()))
         }
@@ -589,7 +540,7 @@ private fun ThemePreviewCard(
                                     imageVector = destination.icon,
                                     contentDescription = null,
                                     tint = if (index == 0) {
-                                        colorScheme.primary
+                                        MaterialTheme.colorScheme.primary
                                     } else {
                                         colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                                     },
@@ -762,12 +713,11 @@ private fun ColorButtonMaterial(
 /** 分组小标题：小字 + 主色，与一级设置页的 分组标题保持一致。 */
 @Composable
 private fun GroupHeader(text: String) {
+    // 统一间距（全 App 唯一口径）：上方 12 + 外层 spacedBy(8) = 20，下方 0 + spacedBy(8) = 8，总距 28 保持不变。
     Text(
         text = text,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, top = 8.dp, bottom = 4.dp),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 0.dp),
     )
 }

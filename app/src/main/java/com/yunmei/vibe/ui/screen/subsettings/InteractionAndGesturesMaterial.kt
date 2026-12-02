@@ -50,10 +50,15 @@ import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
+import com.yunmei.vibe.ui.component.material.ScaleDialogMaterial
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 import kotlin.math.roundToInt
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /** 通知保留时长下拉的可选档位（秒），0 表示不自动清除。 */
 private val NOTIFICATION_CLEAR_DELAYS = listOf(0, 5, 10, 20, 30)
@@ -65,10 +70,6 @@ fun InteractionAndGesturesMaterial(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val uiState = state.uiState
-
-    LaunchedEffect(Unit) {
-        scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
-    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -122,6 +123,7 @@ fun InteractionAndGesturesMaterial(
                 // 强度只在总开关开启时出现；用 AnimatedVisibility 保证展开/收起有过渡，
                 // 而不是瞬间插入一行导致下方内容跳变。
                 AnimatedVisibility(visible = uiState.enableHaptics) {
+                    var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
                     SegmentedColumn(
                         modifier = Modifier.padding(top = 8.dp),
                         content = listOf(
@@ -134,9 +136,21 @@ fun InteractionAndGesturesMaterial(
                                     valueRange = 0f..100f,
                                     steps = 0,
                                     valueText = "${uiState.hapticIntensity}%",
+                                    onClickValue = { showIntensityDialog = true },
                                     onValueChangeFinished = {
                                         actions.onSetHapticIntensity(it.roundToInt())
                                     },
+                                )
+                                ScaleDialogMaterial(
+                                    show = showIntensityDialog,
+                                    onDismissRequest = { showIntensityDialog = false },
+                                    volumeState = { uiState.hapticIntensity / 100f },
+                                    onVolumeChange = {
+                                        actions.onSetHapticIntensity((it * 100).roundToInt())
+                                    },
+                                    title = stringResource(R.string.settings_haptic_intensity),
+                                    minPercent = 0,
+                                    maxPercent = 100,
                                 )
                             },
                         )
@@ -319,12 +333,11 @@ fun InteractionAndGesturesMaterial(
 /** 分组小标题：与一级设置页的小标题同一视觉语言。 */
 @Composable
 private fun GroupHeader(text: String) {
+    // 统一间距（全 App 唯一口径）：上方 12 + 外层 spacedBy(8) = 20，下方 0 + spacedBy(8) = 8，总距 28 保持不变。
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, top = 8.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 0.dp),
     )
 }

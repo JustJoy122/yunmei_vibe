@@ -427,7 +427,7 @@ private fun AboutContent(
                     Card(
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .then(
                                 if (enableBlur) {
                                     Modifier.textureBlur(
@@ -463,7 +463,7 @@ private fun AboutContent(
                     Card(
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
+                            .padding(top = 8.dp)
                             .then(
                                 if (enableBlur) {
                                     Modifier.textureBlur(
@@ -523,6 +523,6 @@ private fun SectionTitle(title: String, color: Color) {
     SmallTitle(
         text = title,
         textColor = color,
-        insideMargin = PaddingValues(start = 16.dp, top = 0.dp, end = 28.dp, bottom = 12.dp),
+        insideMargin = PaddingValues(start = 16.dp, top = 20.dp, end = 28.dp, bottom = 0.dp),
     )
 }

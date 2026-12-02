@@ -92,8 +92,9 @@ import com.yunmei.vibe.ui.screen.unlockrecords.UnlockRecordsScreen
 import com.yunmei.vibe.ui.screen.settings.SettingPager
 import com.yunmei.vibe.ui.screen.subsettings.CodeAndSignSettingsScreen
 import com.yunmei.vibe.ui.screen.subsettings.UnlockSettingsScreen
-import com.yunmei.vibe.ui.screen.themesettings.ThemeSettingsScreen
-import com.yunmei.vibe.ui.screen.themesettings.prewarmThemePaletteCache
+import com.yunmei.vibe.ui.screen.subsettings.InteractionAndGesturesScreen
+import com.yunmei.vibe.ui.screen.subsettings.VisualAndThemeScreen
+import com.yunmei.vibe.ui.screen.subsettings.prewarmThemePaletteCache
 import com.yunmei.vibe.ui.theme.LocalColorMode
 import com.yunmei.vibe.ui.theme.LocalEnableBlur
 import com.yunmei.vibe.ui.theme.LocalUseProgressiveBlur
@@ -344,8 +345,11 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Login>(swipeDismiss = swipeBackDirection) {
                                 InstallerNavEntry(interceptPredictiveBack, navOnBack) { LoginScreen() }
                             }
-                            entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
-                                InstallerNavEntry(interceptPredictiveBack, navOnBack) { ThemeSettingsScreen() }
+                            entry<Route.VisualAndTheme>(swipeDismiss = swipeBackDirection) {
+                                InstallerNavEntry(interceptPredictiveBack, navOnBack) { VisualAndThemeScreen() }
+                            }
+                            entry<Route.InteractionAndGestures>(swipeDismiss = swipeBackDirection) {
+                                InstallerNavEntry(interceptPredictiveBack, navOnBack) { InteractionAndGesturesScreen() }
                             }
                             entry<Route.UnlockSettings>(swipeDismiss = swipeBackDirection) {
                                 InstallerNavEntry(interceptPredictiveBack, navOnBack) { UnlockSettingsScreen() }

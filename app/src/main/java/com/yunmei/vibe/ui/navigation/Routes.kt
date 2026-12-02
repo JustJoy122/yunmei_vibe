@@ -30,7 +30,12 @@ sealed interface Route : NavKey, Parcelable {
     /** 主题设置二级页（模板 ColorPalette 同款）。 */
     @Parcelize
     @Serializable
-    data object ThemeSettings : Route
+    data object VisualAndTheme : Route
+
+    /** 交互与手势二级页（触感与通知 / 手势与返回 / 首页元素）。 */
+    @Parcelize
+    @Serializable
+    data object InteractionAndGestures : Route
 
     /** 开锁设置二级页（快速连接 / 自动开门 / 开门后自动退出）。 */
     @Parcelize

@@ -1,4 +1,4 @@
-package com.yunmei.vibe.ui.screen.themesettings
+package com.yunmei.vibe.ui.screen.subsettings
 
 import androidx.compose.runtime.Immutable
 import com.materialkolor.PaletteStyle
@@ -6,9 +6,9 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.ui.screen.settings.SettingsUiState
 import com.yunmei.vibe.ui.theme.ColorMode
 
-/** 主题设置二级页状态：只包含主题、颜色与界面外观相关设置。 */
+/** 「视觉与主题」二级页状态：主题、取色与界面材质/尺寸。 */
 @Immutable
-data class ThemeSettingsUiState(
+data class VisualAndThemeUiState(
     val uiState: SettingsUiState,
     val currentColorMode: ColorMode,
     val currentPaletteStyle: PaletteStyle,
@@ -16,8 +16,9 @@ data class ThemeSettingsUiState(
 )
 
 @Immutable
-data class ThemeSettingsActions(
+data class VisualAndThemeActions(
     val onBack: () -> Unit,
+    val onSetUiModeIndex: (Int) -> Unit,
     val onSetThemeMode: (Int) -> Unit,
     val onSetColorMode: (ColorMode) -> Unit,
     val onSetMiuixMonet: (Boolean) -> Unit,
@@ -29,10 +30,5 @@ data class ThemeSettingsActions(
     val onSetBlurStyle: (String) -> Unit,
     val onSetEnableFloatingBottomBar: (Boolean) -> Unit,
     val onSetEnableFloatingBottomBarBlur: (Boolean) -> Unit,
-    val onSetEnablePredictiveBack: (Boolean) -> Unit,
-    val onSetEnableSwipeDismiss: (Boolean) -> Unit,
-    val onSetPagerInterceptionMode: (Int) -> Unit,
-    val onSetPredictiveBackAnimation: (String) -> Unit,
-    val onSetPredictiveBackExitDirection: (String) -> Unit,
     val onSetPageScale: (Float) -> Unit,
 )

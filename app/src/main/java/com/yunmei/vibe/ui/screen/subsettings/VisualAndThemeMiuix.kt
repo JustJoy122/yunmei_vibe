@@ -1,5 +1,7 @@
-package com.yunmei.vibe.ui.screen.themesettings
+package com.yunmei.vibe.ui.screen.subsettings
 
+import androidx.compose.material.icons.rounded.DisplaySettings
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.Swipe
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -89,6 +92,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.TabRow
@@ -110,9 +114,9 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
-fun ThemeSettingsMiuix(
-    state: ThemeSettingsUiState,
-    actions: ThemeSettingsActions,
+fun VisualAndThemeMiuix(
+    state: VisualAndThemeUiState,
+    actions: VisualAndThemeActions,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val enableBlurState = LocalEnableBlur.current
@@ -128,7 +132,7 @@ fun ThemeSettingsMiuix(
             BlurredBar(backdrop) {
                 TopAppBar(
                     color = barColor,
-                    title = stringResource(R.string.settings_theme),
+                    title = stringResource(R.string.settings_open_visual_theme),
                     navigationIcon = {
                         IconButton(
                             onClick = actions.onBack
@@ -165,6 +169,7 @@ fun ThemeSettingsMiuix(
                 overscrollEffect = null,
             ) {
                 item {
+                    SectionTitle2(stringResource(R.string.settings_visual_theme_color))
                     Spacer(modifier = Modifier.height(32.dp))
                     ThemePreviewCardMiuix(
                         keyColor = uiState.keyColor,
@@ -194,8 +199,24 @@ fun ThemeSettingsMiuix(
                     Card(
                         modifier = Modifier
                             .padding(top = 12.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .animateContentSize(),
                     ) {
+                        OverlayDropdownPreference(
+                            title = stringResource(R.string.settings_ui_mode),
+                            items = listOf("Miuix", "Material"),
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.DisplaySettings,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = stringResource(R.string.settings_ui_mode),
+                                    tint = colorScheme.onBackground
+                                )
+                            },
+                            selectedIndex = if (uiState.uiMode == "material") 1 else 0,
+                            onSelectedIndexChange = actions.onSetUiModeIndex,
+                        )
+
                         // AMOLED 纯黑：与 Material 侧的开关同一个偏好，深色下把页面底色、卡片、
                         // 设置项容器压成纯黑（见 MiuixTemplateTheme 的 amoledMode）。
                         SwitchPreference(
@@ -315,6 +336,7 @@ fun ThemeSettingsMiuix(
                         }
                     }
 
+                    SectionTitle2(stringResource(R.string.settings_visual_theme_material))
                     // 按模板逻辑：仅在当前主题下可用的选项才显示。
                     // 模糊/悬浮底栏/液态玻璃为 Miuix 主题独占（Material 版不显示）；
                     // AMOLED 开关两套主题都有入口（Miuix 在「颜色」卡片顶部），共同读取 settings_amoled 偏好。
@@ -322,7 +344,8 @@ fun ThemeSettingsMiuix(
                     Card(
                         modifier = Modifier
                             .padding(top = 12.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .animateContentSize(),
                     ) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             SwitchPreference(
@@ -405,127 +428,12 @@ fun ThemeSettingsMiuix(
                     }
 
                     // 返回动画选项（顺序必须与枚举 entries 一致，避免 selectedIndex 错位）
-                    val animations = PredictiveBackAnimation.entries
-                    val directions = PredictiveBackExitDirection.entries
-                    val currentAnimation = PredictiveBackAnimation.fromValueOrDefault(uiState.predictiveBackAnimation)
-                    val currentDirection = PredictiveBackExitDirection.fromValueOrDefault(uiState.predictiveBackExitDirection)
-                    val animationItems = listOf(
-                        stringResource(R.string.settings_predictive_back_animation_aosp),
-                        stringResource(R.string.settings_predictive_back_animation_miuix),
-                        stringResource(R.string.settings_predictive_back_animation_scale),
-                        stringResource(R.string.settings_predictive_back_animation_classic),
-                    )
-                    val directionItems = listOf(
-                        stringResource(R.string.settings_predictive_back_direction_follow_gesture),
-                        stringResource(R.string.settings_predictive_back_direction_always_right),
-                        stringResource(R.string.settings_predictive_back_direction_always_left),
-                    )
-
                     Card(
                         modifier = Modifier
                             .padding(top = 12.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .animateContentSize(),
                     ) {
-                        // 预测性返回：全版本显示。Android 14 以下没有系统跟手预览，summary 里说明差异。
-                        SwitchPreference(
-                            title = stringResource(id = R.string.settings_enable_predictive_back),
-                            summary = stringResource(
-                                id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                    R.string.settings_enable_predictive_back_summary
-                                } else {
-                                    R.string.settings_enable_predictive_back_summary_legacy
-                                }
-                            ),
-                            startAction = {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.MenuOpen,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_enable_predictive_back),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            checked = uiState.enablePredictiveBack,
-                            onCheckedChange = {
-                                actions.onSetEnablePredictiveBack(it)
-                            }
-                        )
-                        // 开关 + 菜单联动（与上方「莫奈取色 → 强调色」完全同款结构）：
-                        // 开关关闭即不启用返回动画，两条菜单整组收起。
-                        AnimatedVisibility(visible = uiState.enablePredictiveBack) {
-                            Column {
-                                OverlayDropdownPreference(
-                                    title = stringResource(R.string.settings_predictive_back_animation),
-                                    items = animationItems,
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.Description,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(R.string.settings_predictive_back_animation),
-                                            tint = colorScheme.onBackground
-                                        )
-                                    },
-                                    selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
-                                    onSelectedIndexChange = { index ->
-                                        actions.onSetPredictiveBackAnimation(animations[index].value)
-                                    }
-                                )
-                                // 返回方向仅对「缩放」档生效，与上游 InstallerX 的显示逻辑一致。
-                                AnimatedVisibility(visible = currentAnimation == PredictiveBackAnimation.SCALE) {
-                                    OverlayDropdownPreference(
-                                        title = stringResource(R.string.settings_predictive_back_direction),
-                                        items = directionItems,
-                                        startAction = {
-                                            Icon(
-                                                Icons.Rounded.SwapHoriz,
-                                                modifier = Modifier.padding(end = 6.dp),
-                                                contentDescription = stringResource(R.string.settings_predictive_back_direction),
-                                                tint = colorScheme.onBackground
-                                            )
-                                        },
-                                        selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
-                                        onSelectedIndexChange = { index ->
-                                            actions.onSetPredictiveBackExitDirection(directions[index].value)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        // 横移返回 / 页面切换手势与系统版本无关：分别由 miuix-nav 与 pager 自己处理，低版本同样可用。
-                        SwitchPreference(
-                            title = stringResource(id = R.string.settings_enable_swipe_dismiss),
-                            summary = stringResource(id = R.string.settings_enable_swipe_dismiss_summary),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.Swipe,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_enable_swipe_dismiss),
-                                    tint = colorScheme.onBackground,
-                                )
-                            },
-                            checked = uiState.enableSwipeDismiss,
-                            onCheckedChange = actions.onSetEnableSwipeDismiss,
-                        )
-
-                        OverlayDropdownPreference(
-                            title = stringResource(id = R.string.settings_pager_gesture_mode),
-                            items = listOf(
-                                stringResource(id = R.string.settings_pager_gesture_native),
-                                stringResource(id = R.string.settings_pager_gesture_cross_axis),
-                                stringResource(id = R.string.settings_pager_gesture_ios_like),
-                            ),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.ViewCarousel,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_pager_gesture_mode),
-                                    tint = colorScheme.onBackground,
-                                )
-                            },
-                            selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
-                            onSelectedIndexChange = actions.onSetPagerInterceptionMode,
-                        )
-
                         var sliderValue by remember(uiState.pageScale) { mutableFloatStateOf(uiState.pageScale) }
                         ArrowPreference(
                             title = stringResource(id = R.string.settings_page_scale),
@@ -794,5 +702,14 @@ private fun PreviewBlockMiuix(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(color)
+    )
+}
+
+/** 分组小标题：与一级设置页同一视觉语言（miuix SmallTitle）。 */
+@Composable
+private fun SectionTitle2(title: String) {
+    SmallTitle(
+        text = title,
+        insideMargin = PaddingValues(start = 16.dp, top = 0.dp, end = 28.dp, bottom = 12.dp),
     )
 }

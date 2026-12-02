@@ -196,8 +196,7 @@
     <string name="settings_group_other">其他</string>
     <string name="settings_check_update">检查更新</string>
     <string name="settings_check_update_summary">启动后自动检查新版本</string>
-    <string name="settings_theme">主题设置</string>
-    <string name="settings_amoled">AMOLED 纯黑背景</string>
+      <string name="settings_amoled">AMOLED 纯黑背景</string>
     <string name="settings_amoled_summary">深色模式下使用纯黑背景</string>
     <string name="settings_enable_predictive_back">预测性返回手势</string>
     <string name="settings_enable_predictive_back_summary">返回时跟手预览页面内容</string>
@@ -359,7 +358,26 @@
     <string name="settings_pager_gesture_native">默认</string>
     <string name="settings_pager_gesture_cross_axis">跨轴拦截</string>
     <string name="settings_pager_gesture_ios_like">iOS 风格</string>
-    <string name="settings_group_appearance">外观与个性化</string>
+  
+    <!-- 设置页重构：一级「个性化」+ 两个二级页 -->
+    <string name="settings_group_personal">个性化</string>
+    <string name="settings_open_visual_theme">视觉与主题</string>
+    <string name="settings_open_visual_theme_summary">配色、界面风格与模糊、玻璃等材质效果</string>
+    <string name="settings_open_interaction_gestures">交互与手势</string>
+    <string name="settings_open_interaction_gestures_summary">触感、通知保留时长、返回手势与首页元素</string>
+    <string name="settings_visual_theme_color">主题配色</string>
+    <string name="settings_visual_theme_material">界面材质与尺寸</string>
+    <string name="settings_interaction_haptics">触感与通知</string>
+    <string name="settings_interaction_gestures">手势与返回</string>
+    <string name="settings_interaction_home">首页元素</string>
+    <string name="settings_notification_clear_delay">通知保留时长</string>
+      <string name="settings_notification_clear_never">不自动清除</string>
+    <string name="settings_notification_clear_5s">5 秒</string>
+    <string name="settings_notification_clear_10s">10 秒</string>
+    <string name="settings_notification_clear_20s">20 秒</string>
+    <string name="settings_notification_clear_30s">30 秒</string>
+    <string name="settings_auto_clear_on_success">成功后自动清除</string>
+    <string name="settings_auto_clear_on_success_summary">关闭后成功的通知也一直保留，直到你手动清除</string>
     <string name="settings_group_unlock">开锁</string>
     <string name="settings_group_code_sign">取码与打卡</string>
     <string name="settings_group_lock_behavior">门锁行为</string>

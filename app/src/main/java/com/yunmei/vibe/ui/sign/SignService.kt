@@ -239,7 +239,7 @@ class SignService : Service() {
                             completed = true,
                             ongoing = false,
                         ),
-                        autoClearOnSuccess = true,
+                        isSuccess = true,
                     )
                     complete()
                 }.onFailure { error ->

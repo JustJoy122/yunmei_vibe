@@ -53,14 +53,13 @@ fun SettingPager(
         onSetUiModeIndex = { index ->
             viewModel.setUiMode(if (index == 0) UiMode.Miuix.value else UiMode.Material.value)
         },
-        onOpenTheme = { navigator.push(Route.ThemeSettings) },
+        onOpenVisualAndTheme = { navigator.push(Route.VisualAndTheme) },
+        onOpenInteractionAndGestures = { navigator.push(Route.InteractionAndGestures) },
         onOpenAbout = { navigator.push(Route.About) },
         onOpenUnlockSettings = { navigator.push(Route.UnlockSettings) },
         onOpenCodeAndSignSettings = { navigator.push(Route.CodeAndSignSettings) },
         onSetHideSign = viewModel::setHideSign,
         onSetHideCode = viewModel::setHideCode,
-        onSetEnableHaptics = viewModel::setEnableHaptics,
-        onSetHapticIntensity = viewModel::setHapticIntensity,
         )
     }
 

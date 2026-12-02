@@ -60,7 +60,6 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -137,109 +136,39 @@ fun SettingPagerMiuix(
                         )
                     }
 
-                    // 外观与个性化（界面风格 / 主题设置 / 两个隐藏入口开关）
-                    SectionTitle(stringResource(R.string.settings_group_appearance))
+                    // 个性化（两个二级页入口：视觉与主题 / 交互与手势）
+                    SectionTitle(stringResource(R.string.settings_group_personal))
                     Card(
                         modifier = Modifier
                             .padding(bottom = 12.dp)
                             .fillMaxWidth(),
                     ) {
-                        OverlayDropdownPreference(
-                            title = stringResource(id = R.string.settings_ui_mode),
-                            items = listOf("Miuix", "Material"),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.DisplaySettings,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_ui_mode),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            selectedIndex = if (state.uiMode == "material") 1 else 0,
-                            onSelectedIndexChange = actions.onSetUiModeIndex
-                        )
                         ArrowPreference(
-                            title = stringResource(id = R.string.settings_theme),
+                            title = stringResource(id = R.string.settings_open_visual_theme),
+                            summary = stringResource(id = R.string.settings_open_visual_theme_summary),
                             startAction = {
                                 Icon(
                                     Icons.Rounded.Palette,
                                     modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_theme),
+                                    contentDescription = stringResource(id = R.string.settings_open_visual_theme),
                                     tint = colorScheme.onBackground
                                 )
                             },
-                            onClick = actions.onOpenTheme
+                            onClick = actions.onOpenVisualAndTheme
                         )
-                        SwitchPreference(
-                            title = stringResource(R.string.settings_hide_sign),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.LocationOff,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(R.string.settings_hide_sign),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            checked = state.settings.hideSign,
-                            onCheckedChange = actions.onSetHideSign,
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.settings_hide_code),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.KeyOff,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(R.string.settings_hide_code),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            checked = state.settings.hideCode,
-                            onCheckedChange = actions.onSetHideCode,
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.settings_enable_haptics),
-                            summary = stringResource(R.string.settings_enable_haptics_summary),
+                        ArrowPreference(
+                            title = stringResource(id = R.string.settings_open_interaction_gestures),
+                            summary = stringResource(id = R.string.settings_open_interaction_gestures_summary),
                             startAction = {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.VolumeUp,
                                     modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(R.string.settings_enable_haptics),
+                                    contentDescription = stringResource(id = R.string.settings_open_interaction_gestures),
                                     tint = colorScheme.onBackground
                                 )
                             },
-                            checked = state.enableHaptics,
-                            onCheckedChange = {
-                                actions.onSetEnableHaptics(it)
-                                Haptics.play(context, HapticScene.TOGGLE)
-                            },
+                            onClick = actions.onOpenInteractionAndGestures
                         )
-                        // 强度只在总开关开启时出现。
-                        if (state.enableHaptics) {
-                            // 拖动期间只改本地值，松手才写偏好：避免每帧写盘 + 整屏重组。
-                            var sliderValue by remember(state.hapticIntensity) {
-                                mutableFloatStateOf(state.hapticIntensity.toFloat())
-                            }
-                            SliderPreference(
-                                title = stringResource(R.string.settings_haptic_intensity),
-                                summary = stringResource(R.string.settings_haptic_intensity_summary),
-                                startAction = {
-                                    Icon(
-                                        Icons.Rounded.Tune,
-                                        modifier = Modifier.padding(end = 6.dp),
-                                        contentDescription = stringResource(R.string.settings_haptic_intensity),
-                                        tint = colorScheme.onBackground
-                                    )
-                                },
-                                value = sliderValue,
-                                valueRange = 0f..100f,
-                                steps = 0,
-                                valueText = "${sliderValue.roundToInt()}%",
-                                onValueChange = { sliderValue = it },
-                                onValueChangeFinished = {
-                                    actions.onSetHapticIntensity(sliderValue.roundToInt())
-                                },
-                            )
-                        }
                     }
 
                     // 开锁（二级页入口）

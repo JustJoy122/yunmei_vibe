@@ -119,4 +119,14 @@ class SettingsRepositoryImpl : SettingsRepository {
     override var hapticIntensity: Int
         get() = prefs.getInt(SettingsPrefs.HAPTIC_INTENSITY, 50).coerceIn(0, 100)
         set(value) = prefs.edit { putInt(SettingsPrefs.HAPTIC_INTENSITY, value.coerceIn(0, 100)) }
+
+    /** 结束态通知保留时长（秒）；读取侧夹到 0~60，0 视为「不自动清除」。 */
+    override var notificationClearDelaySec: Int
+        get() = prefs.getInt(SettingsPrefs.NOTIFICATION_CLEAR_DELAY_SEC, 10).coerceIn(0, 60)
+        set(value) = prefs.edit { putInt(SettingsPrefs.NOTIFICATION_CLEAR_DELAY_SEC, value.coerceIn(0, 60)) }
+
+    /** 成功后是否自动清除通知；默认开启，失败路径不读这个值。 */
+    override var autoClearOnSuccess: Boolean
+        get() = prefs.getBoolean(SettingsPrefs.AUTO_CLEAR_ON_SUCCESS, true)
+        set(value) = prefs.edit { putBoolean(SettingsPrefs.AUTO_CLEAR_ON_SUCCESS, value) }
 }

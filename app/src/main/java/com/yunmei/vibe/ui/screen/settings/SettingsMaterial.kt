@@ -48,7 +48,6 @@ import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
-import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
@@ -103,76 +102,44 @@ fun SettingPagerMaterial(
                 }
             )
 
-            // 外观与个性化（界面风格 / 主题设置 / 两个隐藏入口开关）
+            // 个性化（两个二级页入口：视觉与主题 / 交互与手势）
             SegmentedColumn(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                title = stringResource(R.string.settings_group_appearance),
-                content = buildList {
-                    add {
-                        SegmentedDropdownItem(
-                            icon = Icons.TwoTone.DisplaySettings,
-                            title = stringResource(id = R.string.settings_ui_mode),
-                            items = listOf("Miuix", "Material"),
-                            selectedIndex = if (state.uiMode == "material") 1 else 0,
-                            onItemSelected = actions.onSetUiModeIndex
-                        )
-                    }
-                    add {
+                title = stringResource(R.string.settings_group_personal),
+                content = listOf(
+                    {
                         SegmentedListItem(
-                            onClick = actions.onOpenTheme,
-                            headlineContent = { Text(stringResource(id = R.string.settings_theme)) },
-                            leadingContent = { Icon(Icons.TwoTone.Palette, stringResource(id = R.string.settings_theme)) },
-                            trailingContent = {
+                            onClick = actions.onOpenVisualAndTheme,
+                            headlineContent = { Text(stringResource(id = R.string.settings_open_visual_theme)) },
+                            supportingContent = { Text(stringResource(id = R.string.settings_open_visual_theme_summary)) },
+                            leadingContent = {
                                 Icon(
-                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    null
+                                    Icons.TwoTone.Palette,
+                                    stringResource(id = R.string.settings_open_visual_theme)
                                 )
+                            },
+                            trailingContent = {
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
                             }
                         )
-                    }
-                    add {
-                        SegmentedSwitchItem(
-                            icon = Icons.TwoTone.LocationOff,
-                            title = stringResource(R.string.settings_hide_sign),
-                            checked = state.settings.hideSign,
-                            onCheckedChange = actions.onSetHideSign,
+                    },
+                    {
+                        SegmentedListItem(
+                            onClick = actions.onOpenInteractionAndGestures,
+                            headlineContent = { Text(stringResource(id = R.string.settings_open_interaction_gestures)) },
+                            supportingContent = { Text(stringResource(id = R.string.settings_open_interaction_gestures_summary)) },
+                            leadingContent = {
+                                Icon(
+                                    Icons.TwoTone.Vibration,
+                                    stringResource(id = R.string.settings_open_interaction_gestures)
+                                )
+                            },
+                            trailingContent = {
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                            }
                         )
-                    }
-                    add {
-                        SegmentedSwitchItem(
-                            icon = Icons.TwoTone.KeyOff,
-                            title = stringResource(R.string.settings_hide_code),
-                            checked = state.settings.hideCode,
-                            onCheckedChange = actions.onSetHideCode,
-                        )
-                    }
-                    add {
-                        SegmentedSwitchItem(
-                            icon = Icons.TwoTone.Vibration,
-                            title = stringResource(R.string.settings_enable_haptics),
-                            summary = stringResource(R.string.settings_enable_haptics_summary),
-                            checked = state.enableHaptics,
-                            hapticScene = HapticScene.TOGGLE,
-                            onCheckedChange = actions.onSetEnableHaptics,
-                        )
-                    }
-                    // 强度只在总开关开启时出现：关掉后滑条没有意义，也不该占位。
-                    if (state.enableHaptics) {
-                        add {
-                            SegmentedSliderItem(
-                                icon = Icons.TwoTone.GraphicEq,
-                                title = stringResource(R.string.settings_haptic_intensity),
-                                summary = stringResource(R.string.settings_haptic_intensity_summary),
-                                value = state.hapticIntensity.toFloat(),
-                                valueRange = 0f..100f,
-                                // 连续滑条，松手时四舍五入成整数百分比。
-                                steps = 0,
-                                valueText = "${state.hapticIntensity}%",
-                                onValueChangeFinished = { actions.onSetHapticIntensity(it.roundToInt()) },
-                            )
-                        }
-                    }
-                }
+                    },
+                )
             )
 
             // 开锁（二级页入口）

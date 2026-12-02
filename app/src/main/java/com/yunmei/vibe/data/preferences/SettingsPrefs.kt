@@ -41,6 +41,12 @@ object SettingsPrefs {
 
     /** 触感反馈强度 0~100（默认 50），只缩放振幅。 */
     const val HAPTIC_INTENSITY = "haptic_intensity"
+
+    /** 任务结束并降级为普通通知后的自动清除延时（秒，0 表示不自动清除）。 */
+    const val NOTIFICATION_CLEAR_DELAY_SEC = "notification_clear_delay_sec"
+
+    /** 成功结束后是否自动清除通知（默认开启；失败一律保留）。 */
+    const val AUTO_CLEAR_ON_SUCCESS = "auto_clear_on_success"
     /** 「开门」快捷方式 Intent 的校验令牌（仅本应用可写，用于拒绝第三方直接启动入口）。 */
     const val SHORTCUT_TOKEN = "shortcut_token"
 

@@ -30,6 +30,12 @@ interface SettingsRepository {
     /** 触感反馈强度 0~100（默认 50），只影响振幅、不改时长。 */
     var hapticIntensity: Int
 
+    /** 结束态通知降级后可滑动保留的秒数（默认 10；0 表示不自动清除）。 */
+    var notificationClearDelaySec: Int
+
+    /** 成功结束后是否自动清除通知（默认 true）；失败结果永远保留。 */
+    var autoClearOnSuccess: Boolean
+
     companion object {
         /** 顶栏模糊样式取值：均匀高斯。 */
         const val BLUR_STYLE_GAUSSIAN = "gaussian"

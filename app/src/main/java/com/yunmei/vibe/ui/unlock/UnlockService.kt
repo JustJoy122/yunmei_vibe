@@ -185,7 +185,7 @@ class UnlockService : Service() {
             this,
             UnlockNotifications.UNLOCK_NOTIFICATION_ID,
             UnlockNotifications.result(this, true, text, ongoing = false),
-            autoClearOnSuccess = true,
+            isSuccess = true,
         )
         stopSelfSafely()
     }

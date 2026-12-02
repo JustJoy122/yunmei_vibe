@@ -80,6 +80,8 @@ class SettingsViewModel(
                     pageScale = repo.pageScale,
                     enableHaptics = repo.enableHaptics,
                     hapticIntensity = repo.hapticIntensity,
+                    notificationClearDelaySec = repo.notificationClearDelaySec,
+                    autoClearOnSuccess = repo.autoClearOnSuccess,
                     secureStoreAvailable = container.secureStoreAvailable,
                 )
             }
@@ -218,6 +220,19 @@ class SettingsViewModel(
         val clamped = intensity.coerceIn(0, 100)
         repo.hapticIntensity = clamped
         _uiState.update { it.copy(hapticIntensity = clamped) }
+    }
+
+    /** 结束态通知保留秒数；0 表示不自动清除，写入前夹到 0~60。 */
+    fun setNotificationClearDelaySec(seconds: Int) {
+        val clamped = seconds.coerceIn(0, 60)
+        repo.notificationClearDelaySec = clamped
+        _uiState.update { it.copy(notificationClearDelaySec = clamped) }
+    }
+
+    /** 成功后是否自动清除通知；失败结果不受这个开关影响。 */
+    fun setAutoClearOnSuccess(enabled: Boolean) {
+        repo.autoClearOnSuccess = enabled
+        _uiState.update { it.copy(autoClearOnSuccess = enabled) }
     }
 
     fun setEnableBlur(enabled: Boolean) {

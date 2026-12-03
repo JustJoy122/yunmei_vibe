@@ -84,21 +84,28 @@ jobs:
             index($0, "## [" ver "]") == 1 { found = 1; next }
             found && index($0, "## [") == 1 { exit }
             found { print }
-          ' CHANGELOG.md > "$RUNNER_TEMP/release_notes.md"
-          if [ ! -s "$RUNNER_TEMP/release_notes.md" ]; then
-            echo "本次发布未在 CHANGELOG.md 中找到 [$VERSION] 条目，请补充。" > "$RUNNER_TEMP/release_notes.md"
+          ' CHANGELOG.md > "$RUNNER_TEMP/section.md"
+          if [ ! -s "$RUNNER_TEMP/section.md" ]; then
+            echo "本次发布未在 CHANGELOG.md 中找到 [$VERSION] 条目，请补充。" > "$RUNNER_TEMP/section.md"
           fi
-          # 在说明内容前加入北京时间（GMT+8）的发布时间
+
+          # 正文与「Full changelog」链接拆开：正文在前、链接在后，符合阅读顺序。
+          # 两者都用 grep -v/-e 时可能无匹配（退出码 1），bash -e 下会中断，故统一 || true。
+          grep -v '^\*\*Full changelog\*\*' "$RUNNER_TEMP/section.md" | sed '/./,$!d' > "$RUNNER_TEMP/changelog_body.md" || true
+          grep '^\*\*Full changelog\*\*' "$RUNNER_TEMP/section.md" > "$RUNNER_TEMP/changelog_link.md" || true
+
           RELEASE_TIME=$(TZ='Asia/Shanghai' date +'%Y-%m-%d %H:%M:%S')
           {
-            echo "发布时间：$RELEASE_TIME（GMT+8）"
+            cat "$RUNNER_TEMP/changelog_body.md"
             echo
+            if [ -s "$RUNNER_TEMP/changelog_link.md" ]; then
+              cat "$RUNNER_TEMP/changelog_link.md"
+              echo
+            fi
             # App 端更新检查从这里读 versionCode（UpdateChecker 的正则要求「versionCode 数字」）
             echo "- 版本：$VERSION (versionCode $VERSION_CODE)"
-            echo
-            cat "$RUNNER_TEMP/release_notes.md"
-          } > "$RUNNER_TEMP/release_notes.final.md"
-          mv "$RUNNER_TEMP/release_notes.final.md" "$RUNNER_TEMP/release_notes.md"
+            echo "发布时间：$RELEASE_TIME（GMT+8）"
+          } > "$RUNNER_TEMP/release_notes.md"
 
           echo "--- release notes ---"
           cat "$RUNNER_TEMP/release_notes.md"

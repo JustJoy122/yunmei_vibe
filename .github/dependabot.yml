@@ -38,6 +38,9 @@ updates:
       - dependency-name: "org.apache.httpcomponents:*"
       - dependency-name: "org.jdom:*"
       - dependency-name: "org.bitbucket.b_c:jose4j"
+      # Guava 同样来自 AGP / 构建工具链的传递依赖（builder、r8、bundletool、utp 等），
+      # 只在构建脚本 classpath 上，不会打进 APK。
+      - dependency-name: "com.google.guava:*"
       # Android 构建工具的其它传递依赖（不含 AGP 本体）
       - dependency-name: "com.android.tools:*"
       - dependency-name: "com.android.tools.analytics-library:*"

@@ -4,7 +4,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.navigation.PendingLockImport
 import com.yunmei.vibe.ui.util.NotificationDowngrade
-import com.yunmei.vibe.ui.util.openUrlWithCustomTab
+import com.yunmei.vibe.ui.util.UpdateDownloadState
 import top.yukonga.miuix.kmp.utils.PagerFlingTrackerConnection
 import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
 import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
@@ -51,13 +51,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -71,7 +70,7 @@ import com.yunmei.vibe.ui.component.bottombar.BottomBar
 import com.yunmei.vibe.ui.component.bottombar.MainPagerState
 import com.yunmei.vibe.ui.component.bottombar.SideRail
 import com.yunmei.vibe.ui.component.bottombar.rememberMainPagerState
-import com.yunmei.vibe.ui.component.dialog.rememberConfirmDialog
+import com.yunmei.vibe.ui.component.dialog.UpdateDialog
 import com.yunmei.vibe.ui.component.message.GlobalMessageHost
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Navigator
@@ -238,29 +237,26 @@ class MainActivity : ComponentActivity() {
                     // 应用启动自检更新：check_update 开启且存在更高的正式 Release 时弹窗提示。
                     // Debug 包不会产生结果（见 ui/util/UpdateChecker.kt 的 BuildConfig.DEBUG 判断）。
                     val latestVersion by viewModel.latestVersion.collectAsStateWithLifecycle()
-                    val context = LocalContext.current
-                    val updateDialog = rememberConfirmDialog(
-                        onConfirm = {
-                            latestVersion?.downloadUrl
-                                ?.takeIf { it.isNotBlank() }
-                                ?.let { url -> openUrlWithCustomTab(context, url) }
-                            viewModel.dismissUpdate()
-                        },
-                        onDismiss = { viewModel.dismissUpdate() },
-                    )
-                    val updateTitle = stringResource(R.string.update_available_title)
-                    val updateMessageFormat = stringResource(R.string.update_available_message)
-                    val updateConfirmLabel = stringResource(R.string.update_confirm)
-                    val updateCancelLabel = stringResource(R.string.cancel)
-                    LaunchedEffect(latestVersion) {
-                        latestVersion?.let { info ->
-                            updateDialog.showConfirm(
-                                title = updateTitle,
-                                content = updateMessageFormat.format(info.versionName),
-                                confirm = updateConfirmLabel,
-                                dismiss = updateCancelLabel,
-                            )
-                        }
+                    val updateDownloadState by viewModel.updateDownloadState.collectAsStateWithLifecycle()
+                    // 从「安装未知应用」授权页返回时补装：已授权则继续，未授权则静默等待。
+                    LifecycleResumeEffect(Unit) {
+                        viewModel.retryPendingInstall()
+                        onPauseOrDispose { }
+                    }
+                    latestVersion?.let { info ->
+                        UpdateDialog(
+                            info = info,
+                            state = updateDownloadState,
+                            onSkip = viewModel::skipCurrentVersion,
+                            onLater = viewModel::dismissUpdate,
+                            onPrimary = {
+                                if (updateDownloadState is UpdateDownloadState.Ready) {
+                                    viewModel.installReadyUpdate()
+                                } else {
+                                    viewModel.startUpdateDownload()
+                                }
+                            },
+                        )
                     }
                     // 稳定化 NavDisplay 参数：主题热切换（莫奈开关等）时参数引用保持不变，
                     // NavDisplay 被 strong skipping 跳过，避免导航场景/手势状态 churn

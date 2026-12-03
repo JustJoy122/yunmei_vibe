@@ -1,4 +1,5 @@
 package com.yunmei.vibe.ui.viewmodel
+import androidx.core.content.edit
 import com.yunmei.vibe.data.preferences.SettingsPrefs
 
 import android.content.SharedPreferences
@@ -11,15 +12,20 @@ import com.yunmei.vibe.YunMeiApp
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.theme.ThemeController
+import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.util.ApkDownloader
 import com.yunmei.vibe.ui.util.LatestVersionInfo
+import com.yunmei.vibe.ui.util.UpdateDownloadState
 import com.yunmei.vibe.ui.util.checkNewVersion
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class MainActivityViewModel(
     private val savedStateHandle: SavedStateHandle,
@@ -49,6 +55,13 @@ class MainActivityViewModel(
     val latestVersion: StateFlow<LatestVersionInfo?> = _latestVersion.asStateFlow()
     private var updateCheckStarted = false
 
+    /** 应用内更新：下载 / 校验 / 安装状态，弹窗直接消费。 */
+    private val _updateDownloadState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
+    val updateDownloadState: StateFlow<UpdateDownloadState> = _updateDownloadState.asStateFlow()
+    private var updateDownloadJob: Job? = null
+    private var readyUpdateFile: File? = null
+    private var pendingInstallFile: File? = null
+
     init {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
@@ -73,7 +86,7 @@ class MainActivityViewModel(
         viewModelScope.launch {
             if (!settingRepo.checkUpdate) return@launch
             val info = withContext(Dispatchers.IO) { checkNewVersion() }
-            if (info.hasUpdate) {
+            if (info.hasUpdate && !isSkippedVersion(info)) {
                 _latestVersion.value = info
             }
         }
@@ -81,6 +94,76 @@ class MainActivityViewModel(
 
     fun dismissUpdate() {
         _latestVersion.value = null
+    }
+
+    /** 下载并安装；进度通过 [updateDownloadState] 回传，成功后自动拉起系统安装器。 */
+    fun startUpdateDownload() {
+        val info = _latestVersion.value ?: return
+        if (updateDownloadJob?.isActive == true) return
+        _updateDownloadState.value = UpdateDownloadState.Downloading(0L, info.size)
+        updateDownloadJob = viewModelScope.launch {
+            ApkDownloader.download(YunMeiApp.app, info).collect { state ->
+                _updateDownloadState.value = state
+                if (state is UpdateDownloadState.Ready) {
+                    readyUpdateFile = state.file
+                    installOrRequestPermission(state.file)
+                }
+            }
+        }
+    }
+
+    /** 已下载完成时手动再装一次（例如从授权页返回后点「立即安装」）。 */
+    fun installReadyUpdate() {
+        val file = readyUpdateFile ?: return
+        installOrRequestPermission(file)
+    }
+
+    /** 从「安装未知应用」授权页返回时调用；已授权则继续安装。 */
+    fun retryPendingInstall() {
+        val file = pendingInstallFile ?: return
+        if (!ApkDownloader.canInstall(YunMeiApp.app)) return
+        pendingInstallFile = null
+        ApkDownloader.install(YunMeiApp.app, file)
+    }
+
+    /** 跳过当前远端版本：记住 code 与 name，下次启动不再提示同一版本。 */
+    fun skipCurrentVersion() {
+        val info = _latestVersion.value ?: return
+        prefs.edit {
+            putInt(SettingsPrefs.SKIPPED_UPDATE_CODE, info.versionCode)
+            putString(SettingsPrefs.SKIPPED_UPDATE_NAME, info.versionName)
+        }
+        dismissUpdate()
+    }
+
+    private fun installOrRequestPermission(file: File) {
+        val context = YunMeiApp.app
+        if (!ApkDownloader.canInstall(context)) {
+            pendingInstallFile = file
+            _updateDownloadState.value = UpdateDownloadState.Failed(
+                context.getString(R.string.update_install_blocked),
+            )
+            ApkDownloader.openUnknownSourcesSettings(context)
+            return
+        }
+        if (ApkDownloader.install(context, file)) {
+            readyUpdateFile = null
+            _latestVersion.value = null
+        } else {
+            _updateDownloadState.value = UpdateDownloadState.Failed(
+                context.getString(R.string.update_verify_failed, "无法启动系统安装器"),
+            )
+        }
+    }
+
+    private fun isSkippedVersion(info: LatestVersionInfo): Boolean {
+        val skippedCode = prefs.getInt(SettingsPrefs.SKIPPED_UPDATE_CODE, 0)
+        val skippedName = prefs.getString(SettingsPrefs.SKIPPED_UPDATE_NAME, "").orEmpty()
+        return if (info.versionCode > 0) {
+            info.versionCode == skippedCode
+        } else {
+            info.versionName.isNotBlank() && info.versionName == skippedName
+        }
     }
 
     fun requestAutoOpen() {

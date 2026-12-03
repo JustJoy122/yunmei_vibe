@@ -36,6 +36,9 @@ interface SettingsRepository {
     /** 成功结束后是否自动清除通知（默认 true）；失败结果永远保留。 */
     var autoClearOnSuccess: Boolean
 
+    /** 更新包下载镜像偏好，见 GithubMirror.PREF_*。 */
+    var githubMirror: String
+
     companion object {
         /** 顶栏模糊样式取值：均匀高斯。 */
         const val BLUR_STYLE_GAUSSIAN = "gaussian"

@@ -1,0 +1,83 @@
+package com.yunmei.vibe.ui.util
+
+import java.net.URI
+
+/**
+ * GitHub 下载镜像。
+ *
+ * 只改写「下载」用的 URL，不改写 API：`api.github.com` 不在白名单里，
+ * 更新检查永远直连（镜像站普遍不代理 API）。
+ *
+ * 镜像站是第三方，存在返回被替换文件的可能性，所以下载完成后必须用
+ * SHA-256 对官方记录做校验，见 [ApkDownloader]。
+ */
+object GithubMirror {
+    /** 自动：用测速里最快的一条（云析）。 */
+    const val PREF_AUTO = "auto"
+
+    /** 官方直连，不使用任何镜像。 */
+    const val PREF_DIRECT = "direct"
+
+    /** 其它镜像：用列表里最后一条作为备选。 */
+    const val PREF_OTHER = "other"
+
+    data class Mirror(val key: String, val prefix: String, val label: String)
+
+    /**
+     * 前缀镜像列表，拼法是「前缀 + 原 URL」，顺序即备用顺序。
+     *
+     * 前 9 条来自 githup 项目的已验证列表（`DownloadChannels.java`），
+     * 最后一条是同一项目里的候选通道，只在前面几条都不通时才有意义。
+     */
+    val MIRRORS: List<Mirror> = listOf(
+        Mirror("cdn_gh_proxy_org", "https://cdn.gh-proxy.org/", "云析"),
+        Mirror("gh_proxy_com", "https://gh-proxy.com/", "gh-proxy.com"),
+        Mirror("gh_llkk_cc", "https://gh.llkk.cc/", "gh.llkk.cc"),
+        Mirror("cors_isteed_cc", "https://cors.isteed.cc/", "cors.isteed.cc"),
+        Mirror("gh_proxy_at9_net", "https://gh-proxy.at9.net/", "gh-proxy.at9.net"),
+        Mirror("gh_noki_icu", "https://gh.noki.icu/", "gh.noki.icu"),
+        Mirror("ghfile_geekertao_top", "https://ghfile.geekertao.top/", "ghfile.geekertao.top"),
+        Mirror("ghproxy_net", "https://ghproxy.net/", "ghproxy.net"),
+        Mirror("ghfast_top", "https://ghfast.top/", "ghfast.top"),
+        Mirror("gh_ddlc_top", "https://gh.ddlc.top/", "gh.ddlc.top（候选）"),
+    )
+
+    /** 允许被镜像改写的 host；`api.github.com` 永远不在其中。 */
+    private val ALLOWED_HOSTS = setOf(
+        "github.com",
+        "objects.githubusercontent.com",
+        "raw.githubusercontent.com",
+        "codeload.github.com",
+    )
+
+    /** 下拉框顺序：自动 / 官方直连 / 其它镜像。 */
+    val PREF_KEYS: List<String> = listOf(PREF_AUTO, PREF_DIRECT, PREF_OTHER)
+
+    fun indexOf(pref: String): Int = PREF_KEYS.indexOf(pref).coerceAtLeast(0)
+
+    fun prefAt(index: Int): String = PREF_KEYS.getOrElse(index) { PREF_AUTO }
+
+    /** 偏好值 -> 镜像；[PREF_DIRECT] 返回 null。 */
+    fun mirrorOf(pref: String): Mirror? = when (pref) {
+        PREF_DIRECT -> null
+        PREF_OTHER -> MIRRORS.last()
+        PREF_AUTO -> MIRRORS.first()
+        else -> MIRRORS.firstOrNull { it.key == pref } ?: MIRRORS.first()
+    }
+
+    /**
+     * 给下载地址套上镜像前缀。
+     *
+     * - 非白名单 host（例如已经拼好前缀的地址、`api.github.com`）原样返回；
+     * - [PREF_DIRECT] 原样返回；
+     * - 其它情况返回「前缀 + 原 URL」，不做任何路径改写。
+     */
+    fun resolve(url: String, pref: String = PREF_AUTO): String {
+        if (url.isBlank()) return url
+        val host = runCatching { URI(url).host?.lowercase() }.getOrNull() ?: return url
+        val mirror = mirrorOf(pref) ?: return url
+        if (host !in ALLOWED_HOSTS) return url
+        if (url.startsWith(mirror.prefix)) return url
+        return mirror.prefix + url
+    }
+}

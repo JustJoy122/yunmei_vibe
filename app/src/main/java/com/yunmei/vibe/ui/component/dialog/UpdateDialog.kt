@@ -1,0 +1,35 @@
+package com.yunmei.vibe.ui.component.dialog
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.LocalUiMode
+import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.util.LatestVersionInfo
+import com.yunmei.vibe.ui.util.UpdateDownloadState
+
+/**
+ * 更新弹窗：下载进度、跳过此版本、稍后、下载并安装。
+ *
+ * 两套主题各有一份实现，这里按 [LocalUiMode] 分派。
+ */
+@Composable
+fun UpdateDialog(
+    info: LatestVersionInfo,
+    state: UpdateDownloadState,
+    onSkip: () -> Unit,
+    onLater: () -> Unit,
+    onPrimary: () -> Unit,
+) {
+    when (LocalUiMode.current) {
+        UiMode.Miuix -> UpdateDialogMiuix(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary)
+        UiMode.Material -> UpdateDialogMaterial(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary)
+    }
+}
+
+/** 主按钮文案：可下载 / 重试 / 立即安装。 */
+internal fun updatePrimaryLabel(state: UpdateDownloadState): Int = when (state) {
+    is UpdateDownloadState.Ready -> R.string.update_install_now
+    is UpdateDownloadState.Failed -> R.string.update_retry
+    else -> R.string.update_download_install
+}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// 正式渠道逻辑对齐 KernelSU-Style-UI-Kit `ui/util/Downloader.kt` 的 checkNewVersion()。
 package com.yunmei.vibe.ui.util
 
+import android.util.Log
 import com.yunmei.vibe.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -17,14 +17,32 @@ private const val LATEST_RELEASE_API =
 private const val RELEASES_API =
     "https://api.github.com/repos/JustJoy122/yunmei_vibe/releases?per_page=100"
 
-/** CI 渠道 tag 前缀，格式为 `ci-YYYYMMDD-<run_number>`（如 `ci-20260912-14`）。 */
+/** CI 渠道 tag 前缀，格式为 `ci-YYYYMMDD-<run_number>`。 */
 private const val CI_TAG_PREFIX = "ci-"
 
 /** 从 `ci-YYYYMMDD-<run_number>` 中解析 run_number。 */
 private val CI_TAG_REGEX = Regex("^ci-\\d{8}-(\\d+)$")
 
-/** 从资产名（如 `YunmeiVibe-v0.4.2-debug-ci20260912-14.apk`）中解析版本名。 */
+/** 从资产名（如 `YunmeiVibe-v0.5.0-release.apk`）中解析版本名。 */
 private val APK_VERSION_REGEX = Regex("v(\\d+(?:\\.\\d+)+)")
+
+/**
+ * 从发版正文解析 versionCode：兼容 `versionCode 33`、`versionCode: 33`、
+ * `versionCode=33` 与全角冒号 `versionCode：33`，大小写不敏感。
+ * 大小写不敏感，允许冒号/等号之间出现空格。
+ */
+private val BODY_VERSION_CODE_REGEX = Regex("(?i)versioncode\\s*[:：=]?\\s*(\\d+)")
+
+/** SHA256SUMS.txt 的体积上限：正常只有几百字节，超过就当异常。 */
+private const val MAX_SHA256SUMS_BYTES = 64L * 1024
+
+/** 从资产文件名解析 versionCode：约定写法 `-vc34` / `_versionCode-34`。 */
+private val ASSET_VERSION_CODE_REGEX = Regex("(?i)(?:versioncode|vc)[-_]?(\\d+)")
+
+/** `.apk.sha256` 资产里的十六进制摘要。 */
+private val SHA256_REGEX = Regex("([a-fA-F0-9]{64})")
+
+private const val TAG = "YunMeiUpdate"
 
 private val updateHttpClient: OkHttpClient by lazy {
     OkHttpClient.Builder()
@@ -36,8 +54,7 @@ private val updateHttpClient: OkHttpClient by lazy {
 /**
  * 检查是否存在更新的构建版本。
  *
- * - **Release 构建**：走 [checkReleaseChannel]（GitHub Releases latest），只认正式 release APK，
- *   与 KernelSU-Style-UI-Kit 的 `checkNewVersion()` 行为一致；
+ * - **Release 构建**：走 [checkReleaseChannel]（GitHub Releases latest），只认正式 release APK；
  * - **Debug 构建**：走 [checkDebugChannel]，比较远端 `ci-*` 标签的 run_number 与本地
  *   `BuildConfig.BUILD_STAMP`（CI 通过 `-PbuildStamp` 注入），远端更大才提示更新。
  */
@@ -45,8 +62,9 @@ fun checkNewVersion(): LatestVersionInfo =
     if (BuildConfig.DEBUG) checkDebugChannel() else checkReleaseChannel()
 
 /**
- * 正式渠道：请求 GitHub Releases latest，遍历 assets，只认正式 release APK（跳过 debug 产物），
- * 解析出版本名并做语义化版本比较。
+ * 正式渠道：请求 GitHub Releases latest，遍历 assets，只认正式 release APK（跳过 debug 产物）。
+ *
+ * 版本比较优先用 versionCode（发版正文或资产名解析），解析不到时退回版本名字符串比较。
  */
 private fun checkReleaseChannel(): LatestVersionInfo {
     val empty = LatestVersionInfo()
@@ -61,21 +79,27 @@ private fun checkReleaseChannel(): LatestVersionInfo {
                 val json = JSONObject(body)
                 val changelog = json.optString("body")
                 val assets = json.optJSONArray("assets") ?: return@use empty
+                val bodyVersionCode = parseVersionCode(body)
 
                 for (i in 0 until assets.length()) {
                     val asset = assets.getJSONObject(i)
                     val name = asset.getString("name")
-                    // 只认正式 Release APK，Debug 产物不作为更新目标。
                     if (!name.endsWith(".apk", ignoreCase = true)) continue
                     if (!name.contains("release", ignoreCase = true)) continue
 
                     val versionName = APK_VERSION_REGEX.find(name)?.groupValues?.getOrNull(1) ?: continue
-                    if (compareVersion(versionName, BuildConfig.VERSION_NAME) <= 0) return@use empty
+                    val versionCode = parseVersionCode(name).takeIf { it > 0 } ?: bodyVersionCode
+
+                    if (!isNewer(versionCode, versionName)) continue
 
                     return@use LatestVersionInfo(
                         versionName = versionName,
                         downloadUrl = asset.getString("browser_download_url"),
                         changelog = changelog,
+                        versionCode = versionCode,
+                        sha256 = fetchSha256(assets, name),
+                        size = asset.optLong("size", 0L),
+                        sha256sums = fetchSha256Sums(assets),
                     )
                 }
                 empty
@@ -84,11 +108,70 @@ private fun checkReleaseChannel(): LatestVersionInfo {
 }
 
 /**
+ * 远端版本是否比本地新：有 versionCode 时只比 versionCode，否则退回版本名比较。
+ */
+private fun isNewer(remoteCode: Int, remoteName: String): Boolean {
+    if (remoteCode > 0) return remoteCode > BuildConfig.VERSION_CODE
+    return compareVersion(remoteName, BuildConfig.VERSION_NAME) > 0
+}
+
+/** 解析 versionCode；解析不到返回 0。 */
+private fun parseVersionCode(text: String): Int =
+    BODY_VERSION_CODE_REGEX.find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        ?: ASSET_VERSION_CODE_REGEX.find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        ?: 0
+
+/**
+ * 拉取同名 `*.apk.sha256` 资产的摘要。发版时不产出该资产就返回空串，
+ * 下载后只做包名与 versionCode 校验。
+ */
+private fun fetchSha256(assets: JSONArray, apkName: String): String {
+    val expected = "$apkName.sha256"
+    for (i in 0 until assets.length()) {
+        val asset = assets.optJSONObject(i) ?: continue
+        if (!asset.optString("name").equals(expected, ignoreCase = true)) continue
+        return runCatching {
+            updateHttpClient.newCall(Request.Builder().url(asset.getString("browser_download_url")).build())
+                .execute()
+                .use { response ->
+                    if (!response.isSuccessful) return@use ""
+                    val text = response.body.string()
+                    SHA256_REGEX.find(text)?.groupValues?.getOrNull(1).orEmpty().lowercase()
+                }
+        }.onFailure { Log.i(TAG, "读取 sha256 资产失败：${it.message}") }.getOrDefault("")
+    }
+    return ""
+}
+
+/**
+ * 拉取发版附带的 `SHA256SUMS.txt` 原文（体积很小，最多读 64 KB）。
+ *
+ * 注意：这份记录必须从官方地址取，不能走镜像，否则「镜像篡改 APK + 篡改摘要」就能自洽。
+ */
+private fun fetchSha256Sums(assets: JSONArray): String {
+    for (i in 0 until assets.length()) {
+        val asset = assets.optJSONObject(i) ?: continue
+        val name = asset.optString("name")
+        val normalized = name.lowercase().replace("-", "").replace("_", "")
+        if (normalized != "sha256sums.txt" && normalized != "sha256sums") continue
+        return runCatching {
+            updateHttpClient.newCall(Request.Builder().url(asset.getString("browser_download_url")).build())
+                .execute()
+                .use { response ->
+                    if (!response.isSuccessful) return@use ""
+                    val body = response.body
+                    // 这个文件只有几百字节：固定读 64 KB 会抛 EOFException，必须整读。
+                    if (body.contentLength() > MAX_SHA256SUMS_BYTES) return@use ""
+                    body.string()
+                }
+        }.onFailure { Log.i(TAG, "读取 SHA256SUMS 失败：${it.message}") }.getOrDefault("")
+    }
+    return ""
+}
+
+/**
  * Debug / CI 渠道：请求 Releases 列表，取 run_number 最大的 `ci-*` Pre-release，
  * 与本地的 `BuildConfig.BUILD_STAMP` 比较，远端 run_number 更大才提示更新。
- *
- * 按 run_number 而非日期比较：同一天可能多次构建（`ci-YYYYMMDD-<run_number>`），
- * run_number 全局严格递增，可正确区分同一天的先后构建，不会漏更新。
  */
 private fun checkDebugChannel(): LatestVersionInfo {
     val empty = LatestVersionInfo()
@@ -134,6 +217,7 @@ private fun checkDebugChannel(): LatestVersionInfo {
                         },
                         downloadUrl = asset.optString("browser_download_url"),
                         changelog = release.optString("body"),
+                        size = asset.optLong("size", 0L),
                     )
                 }
                 best

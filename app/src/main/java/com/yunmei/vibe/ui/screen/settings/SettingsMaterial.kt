@@ -22,6 +22,7 @@ import androidx.compose.material.icons.twotone.KeyOff
 import androidx.compose.material.icons.twotone.LocationOff
 import androidx.compose.material.icons.twotone.Palette
 import androidx.compose.material.icons.twotone.Update
+import androidx.compose.material.icons.twotone.Cloud
 import androidx.compose.material.icons.twotone.Gesture
 import androidx.compose.material.icons.twotone.GraphicEq
 import androidx.compose.material3.Icon
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import com.yunmei.vibe.R
 import kotlin.math.roundToInt
 import com.yunmei.vibe.ui.SignLocationMode
+import com.yunmei.vibe.ui.util.GithubMirror
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
@@ -91,15 +93,33 @@ fun SettingPagerMaterial(
             SegmentedColumn(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_general),
-                content = listOf {
-                    SegmentedSwitchItem(
-                        icon = Icons.TwoTone.Update,
-                        title = stringResource(id = R.string.settings_check_update),
-                        summary = stringResource(id = R.string.settings_check_update_summary),
-                        checked = state.checkUpdate,
-                        onCheckedChange = actions.onSetCheckUpdate
-                    )
-                }
+                content = listOf(
+                    {
+                        SegmentedSwitchItem(
+                            icon = Icons.TwoTone.Update,
+                            title = stringResource(id = R.string.settings_check_update),
+                            summary = stringResource(id = R.string.settings_check_update_summary),
+                            checked = state.checkUpdate,
+                            onCheckedChange = actions.onSetCheckUpdate
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.TwoTone.Cloud,
+                            title = stringResource(id = R.string.settings_github_mirror),
+                            summary = stringResource(id = R.string.settings_github_mirror_summary),
+                            items = listOf(
+                                stringResource(id = R.string.settings_github_mirror_auto),
+                                stringResource(id = R.string.settings_github_mirror_direct),
+                                stringResource(id = R.string.settings_github_mirror_other)
+                            ),
+                            selectedIndex = GithubMirror.indexOf(state.githubMirror),
+                            onItemSelected = { index ->
+                                actions.onSetGithubMirror(GithubMirror.prefAt(index))
+                            }
+                        )
+                    }
+                )
             )
 
             // 个性化（两个二级页入口：视觉与主题 / 交互与手势）

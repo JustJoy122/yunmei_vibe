@@ -186,8 +186,16 @@
 
     <!-- 检查更新 -->
     <string name="update_available_title">发现新版本</string>
-    <string name="update_available_message">检测到新版本 %1$s，是否前往下载？</string>
-    <string name="update_confirm">前往下载</string>
+    <string name="update_available_message">检测到新版本 %1$s，是否下载并安装？</string>
+    <string name="update_skip_version">跳过此版本</string>
+    <string name="update_later">稍后</string>
+    <string name="update_download_install">下载并安装</string>
+    <string name="update_install_now">立即安装</string>
+    <string name="update_retry">重试</string>
+    <string name="update_downloading">正在下载 %1$d%%</string>
+    <string name="update_verifying">正在校验安装包…</string>
+    <string name="update_verify_failed">安装包校验失败：%1$s</string>
+    <string name="update_install_blocked">请允许「云莓氛围」安装应用后返回，会自动继续安装</string>
 
     <!-- 设置 -->
     <string name="settings_group_general">通用</string>
@@ -196,6 +204,11 @@
     <string name="settings_group_other">其他</string>
     <string name="settings_check_update">检查更新</string>
     <string name="settings_check_update_summary">启动后自动检查新版本</string>
+    <string name="settings_github_mirror">下载镜像</string>
+    <string name="settings_github_mirror_summary">国内网络建议用镜像；官方直连在部分网络下会失败</string>
+    <string name="settings_github_mirror_auto">自动 (云析)</string>
+    <string name="settings_github_mirror_direct">官方直连</string>
+    <string name="settings_github_mirror_other">其它镜像</string>
       <string name="settings_amoled">AMOLED 纯黑背景</string>
     <string name="settings_amoled_summary">深色模式下使用纯黑背景</string>
     <string name="settings_enable_predictive_back">预测性返回手势</string>

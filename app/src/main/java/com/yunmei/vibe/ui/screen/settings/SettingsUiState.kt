@@ -6,6 +6,7 @@ import com.materialkolor.dynamiccolor.ColorSpec
 
 import com.yunmei.vibe.data.preferences.AppSettings
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.util.GithubMirror
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 
@@ -38,6 +39,8 @@ data class SettingsUiState(
     val notificationClearDelaySec: Int = 10,
     /** 成功结束后是否自动清除通知。 */
     val autoClearOnSuccess: Boolean = true,
+    /** 更新包下载镜像（auto / direct / other）。 */
+    val githubMirror: String = GithubMirror.PREF_AUTO,
     /** 加密存储是否可用（设置页内联提示用，避免 Composable 直接读 AppContainer）。 */
     val secureStoreAvailable: Boolean = true,
 )
@@ -60,6 +63,8 @@ data class SettingsScreenState(
     val notificationClearDelaySec: Int = 10,
     /** 成功结束后是否自动清除通知。 */
     val autoClearOnSuccess: Boolean = true,
+    /** 更新包下载镜像（auto / direct / other）。 */
+    val githubMirror: String = GithubMirror.PREF_AUTO,
     /** 加密存储是否可用：由 SettingsViewModel 提供，页面只消费该字段。 */
     val secureStoreAvailable: Boolean = true,
 )
@@ -67,6 +72,7 @@ data class SettingsScreenState(
 @Immutable
 data class SettingsScreenActions(
     val onSetCheckUpdate: (Boolean) -> Unit,
+    val onSetGithubMirror: (String) -> Unit,
     val onSetUiModeIndex: (Int) -> Unit,
     val onOpenVisualAndTheme: () -> Unit,
     val onOpenInteractionAndGestures: () -> Unit,

@@ -1,6 +1,7 @@
 package com.yunmei.vibe.data.repository
 import android.os.Build
 import com.yunmei.vibe.data.preferences.SettingsPrefs
+import com.yunmei.vibe.ui.util.GithubMirror
 
 import androidx.core.content.edit
 import com.materialkolor.PaletteStyle
@@ -129,4 +130,13 @@ class SettingsRepositoryImpl : SettingsRepository {
     override var autoClearOnSuccess: Boolean
         get() = prefs.getBoolean(SettingsPrefs.AUTO_CLEAR_ON_SUCCESS, true)
         set(value) = prefs.edit { putBoolean(SettingsPrefs.AUTO_CLEAR_ON_SUCCESS, value) }
+
+    /** 更新包下载镜像；未知值一律回退「自动」。 */
+    override var githubMirror: String
+        get() = prefs.getString(SettingsPrefs.GITHUB_MIRROR, GithubMirror.PREF_AUTO)
+            ?.takeIf { it in GithubMirror.PREF_KEYS }
+            ?: GithubMirror.PREF_AUTO
+        set(value) = prefs.edit {
+            putString(SettingsPrefs.GITHUB_MIRROR, value.takeIf { it in GithubMirror.PREF_KEYS } ?: GithubMirror.PREF_AUTO)
+        }
 }

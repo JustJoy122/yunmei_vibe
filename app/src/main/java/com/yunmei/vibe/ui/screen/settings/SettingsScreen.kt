@@ -41,6 +41,7 @@ fun SettingPager(
         settings = functionalState.settings,
         enableHaptics = uiState.enableHaptics,
         hapticIntensity = uiState.hapticIntensity,
+        githubMirror = uiState.githubMirror,
     )
 
     val removeAccountTitle = stringResource(R.string.settings_remove_account)
@@ -50,6 +51,7 @@ fun SettingPager(
     val actions = remember(viewModel, navigator, scope, removeAccountTitle, confirmText, cancelText) {
         SettingsScreenActions(
         onSetCheckUpdate = viewModel::setCheckUpdate,
+        onSetGithubMirror = viewModel::setGithubMirror,
         onSetUiModeIndex = { index ->
             viewModel.setUiMode(if (index == 0) UiMode.Miuix.value else UiMode.Material.value)
         },

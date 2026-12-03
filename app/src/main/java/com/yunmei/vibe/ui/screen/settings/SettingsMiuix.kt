@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.KeyOff
 import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.core.Haptics
 import com.yunmei.vibe.ui.SignLocationMode
+import com.yunmei.vibe.ui.util.GithubMirror
 import com.yunmei.vibe.ui.component.dialog.rememberLoadingDialog
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
@@ -133,6 +135,27 @@ fun SettingPagerMiuix(
                             },
                             checked = state.checkUpdate,
                             onCheckedChange = actions.onSetCheckUpdate
+                        )
+                        OverlayDropdownPreference(
+                            title = stringResource(id = R.string.settings_github_mirror),
+                            summary = stringResource(id = R.string.settings_github_mirror_summary),
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.CloudUpload,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = stringResource(id = R.string.settings_github_mirror),
+                                    tint = colorScheme.onBackground
+                                )
+                            },
+                            items = listOf(
+                                stringResource(id = R.string.settings_github_mirror_auto),
+                                stringResource(id = R.string.settings_github_mirror_direct),
+                                stringResource(id = R.string.settings_github_mirror_other)
+                            ),
+                            selectedIndex = GithubMirror.indexOf(state.githubMirror),
+                            onSelectedIndexChange = { index ->
+                                actions.onSetGithubMirror(GithubMirror.prefAt(index))
+                            }
                         )
                     }
 

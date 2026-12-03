@@ -9,6 +9,7 @@ import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.screen.subsettings.DANGER_LEVEL_FINAL
 import com.yunmei.vibe.ui.screen.subsettings.DANGER_LEVEL_FIRST
 import com.yunmei.vibe.ui.screen.settings.SettingsUiState
+import com.yunmei.vibe.ui.util.GithubMirror
 import com.yunmei.vibe.ui.theme.ColorMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,6 +83,7 @@ class SettingsViewModel(
                     hapticIntensity = repo.hapticIntensity,
                     notificationClearDelaySec = repo.notificationClearDelaySec,
                     autoClearOnSuccess = repo.autoClearOnSuccess,
+                    githubMirror = repo.githubMirror,
                     secureStoreAvailable = container.secureStoreAvailable,
                 )
             }
@@ -233,6 +235,13 @@ class SettingsViewModel(
     fun setAutoClearOnSuccess(enabled: Boolean) {
         repo.autoClearOnSuccess = enabled
         _uiState.update { it.copy(autoClearOnSuccess = enabled) }
+    }
+
+    /** 更新包下载镜像；下载时由 ApkDownloader 读取同一个偏好。 */
+    fun setGithubMirror(pref: String) {
+        val value = pref.takeIf { it in GithubMirror.PREF_KEYS } ?: GithubMirror.PREF_AUTO
+        repo.githubMirror = value
+        _uiState.update { it.copy(githubMirror = value) }
     }
 
     fun setEnableBlur(enabled: Boolean) {

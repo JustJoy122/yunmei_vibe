@@ -70,11 +70,15 @@ jobs:
         id: version
         run: |
           VERSION=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          VERSION_CODE=$(sed -n 's/.*versionCode *= *\([0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "versionCode=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION versionCode=$VERSION_CODE"
 
       - name: 提取更新日志章节
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.versionCode }}
         run: |
           awk -v ver="$VERSION" '
             index($0, "## [" ver "]") == 1 { found = 1; next }
@@ -88,6 +92,9 @@ jobs:
           RELEASE_TIME=$(TZ='Asia/Shanghai' date +'%Y-%m-%d %H:%M:%S')
           {
             echo "发布时间：$RELEASE_TIME（GMT+8）"
+            echo
+            # App 端更新检查从这里读 versionCode（UpdateChecker 的正则要求「versionCode 数字」）
+            echo "- 版本：$VERSION (versionCode $VERSION_CODE)"
             echo
             cat "$RUNNER_TEMP/release_notes.md"
           } > "$RUNNER_TEMP/release_notes.final.md"

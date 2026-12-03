@@ -53,6 +53,15 @@ object SettingsPrefs {
     /** Miuix 侧莫奈取色开关。注意与 DataStore 中的 `theme_mode`（AppPreferences）语义不同，勿混用。 */
     const val MIUIX_MONET = "miuix_monet"
 
+    /** 用户点「跳过此版本」时记录的 versionCode（0 表示未跳过）。 */
+    const val SKIPPED_UPDATE_CODE = "skipped_update_code"
+
+    /** 跳过记录对应的 versionName，用于远端没有 versionCode 时的回落比较。 */
+    const val SKIPPED_UPDATE_NAME = "skipped_update_name"
+
+    /** 更新包下载镜像：auto（云析）/ direct（官方直连）/ other（其它镜像）。 */
+    const val GITHUB_MIRROR = "github_mirror"
+
     fun of(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 }

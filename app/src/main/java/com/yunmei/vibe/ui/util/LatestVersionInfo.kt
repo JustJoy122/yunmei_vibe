@@ -19,6 +19,8 @@ data class LatestVersionInfo(
     val size: Long = 0,
     /** Release 附带的 `SHA256SUMS.txt` 原文；拿不到时为空，校验按 [sha256] 走。 */
     val sha256sums: String = "",
+    /** Release 的发布时间（ISO 字符串），拿不到时为空。 */
+    val publishedAt: String = "",
 ) {
     /** 是否存在可用更新（版本名或版本码非空即视为有更新）。 */
     val hasUpdate: Boolean get() = versionName.isNotBlank() || versionCode > 0

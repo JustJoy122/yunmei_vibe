@@ -100,6 +100,7 @@ private fun checkReleaseChannel(): LatestVersionInfo {
                         sha256 = fetchSha256(assets, name),
                         size = asset.optLong("size", 0L),
                         sha256sums = fetchSha256Sums(assets),
+            publishedAt = json.optString("published_at"),
                     )
                 }
                 empty

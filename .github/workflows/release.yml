@@ -104,6 +104,7 @@ jobs:
             fi
             # App 端更新检查从这里读 versionCode（UpdateChecker 的正则要求「versionCode 数字」）
             echo "- 版本：$VERSION (versionCode $VERSION_CODE)"
+            echo "- versionCode: $VERSION_CODE"
             echo "发布时间：$RELEASE_TIME（GMT+8）"
           } > "$RUNNER_TEMP/release_notes.md"
 
@@ -117,6 +118,8 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "dist/YunmeiVibe-v${VERSION}-debug.apk"
           cp app/build/outputs/apk/release/app-release.apk "dist/YunmeiVibe-v${VERSION}-release.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          # 单独给正式包写一份「同文件名 + .sha256」，App 端 UpdateChecker 按此命名查找
+          (cd dist && sha256sum "YunmeiVibe-v${VERSION}-release.apk" | awk '{print $1}' > "YunmeiVibe-v${VERSION}-release.apk.sha256")
           ls -la dist
 
       - name: 创建 GitHub Release
@@ -124,6 +127,7 @@ jobs:
         with:
           files: |
             dist/*.apk
+            dist/*.apk.sha256
             dist/SHA256SUMS.txt
           body_path: ${{ runner.temp }}/release_notes.md
         env:

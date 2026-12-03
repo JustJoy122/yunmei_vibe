@@ -86,4 +86,9 @@ sealed interface Route : NavKey, Parcelable {
     @Parcelize
     @Serializable
     data object ChangePhone : Route
+
+    /** 软件更新：版本信息、更新说明、下载源测速与应用内下载安装。 */
+    @Parcelize
+    @Serializable
+    data object SoftwareUpdate : Route
 }

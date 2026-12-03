@@ -2,7 +2,6 @@ package com.yunmei.vibe.ui.screen.settings
 
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.foundation.layout.Box
@@ -21,16 +20,11 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.KeyOff
-import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,10 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.yunmei.vibe.R
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
 import com.yunmei.vibe.ui.SignLocationMode
-import com.yunmei.vibe.ui.util.GithubMirror
 import com.yunmei.vibe.ui.component.dialog.rememberLoadingDialog
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
@@ -61,12 +52,10 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import kotlin.math.roundToInt
 
 /**
  * 主设置页：与模板 KernelSU-Style-UI-Kit 一致的精简布局。
@@ -116,48 +105,6 @@ fun SettingPagerMiuix(
             ) {
                 item {
                     Spacer(Modifier.height(12.dp))
-                    SectionTitle(stringResource(R.string.settings_group_general))
-                    Card(
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .fillMaxWidth(),
-                    ) {
-                        SwitchPreference(
-                            title = stringResource(id = R.string.settings_check_update),
-                            summary = stringResource(id = R.string.settings_check_update_summary),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.Update,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_check_update),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            checked = state.checkUpdate,
-                            onCheckedChange = actions.onSetCheckUpdate
-                        )
-                        OverlayDropdownPreference(
-                            title = stringResource(id = R.string.settings_github_mirror),
-                            summary = stringResource(id = R.string.settings_github_mirror_summary),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.CloudUpload,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_github_mirror),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            items = listOf(
-                                stringResource(id = R.string.settings_github_mirror_auto),
-                                stringResource(id = R.string.settings_github_mirror_direct),
-                                stringResource(id = R.string.settings_github_mirror_other)
-                            ),
-                            selectedIndex = GithubMirror.indexOf(state.githubMirror),
-                            onSelectedIndexChange = { index ->
-                                actions.onSetGithubMirror(GithubMirror.prefAt(index))
-                            }
-                        )
-                    }
 
                     // 个性化（两个二级页入口：视觉与主题 / 交互与手势）
                     SectionTitle(stringResource(R.string.settings_group_personal))
@@ -229,6 +176,40 @@ fun SettingPagerMiuix(
                     }
 
 
+                    // 通用（软件更新 / 关于）
+                    SectionTitle(stringResource(R.string.settings_group_general))
+                    Card(
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .fillMaxWidth(),
+                    ) {
+                        ArrowPreference(
+                            title = stringResource(id = R.string.settings_software_update),
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.Update,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = stringResource(id = R.string.settings_software_update),
+                                    tint = colorScheme.onBackground
+                                )
+                            },
+                            onClick = actions.onOpenSoftwareUpdate,
+                        )
+                        val about = stringResource(id = R.string.settings_about)
+                        ArrowPreference(
+                            title = about,
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.Info,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = about,
+                                    tint = colorScheme.onBackground
+                                )
+                            },
+                            onClick = actions.onOpenAbout,
+                        )
+                    }
+
                     SectionTitle(stringResource(R.string.settings_group_other))
                     Card(
                         modifier = Modifier
@@ -256,19 +237,6 @@ fun SettingPagerMiuix(
                         BackupSecureStoreWarning(show = !state.secureStoreAvailable)
                         // 「备份与还原」入口（含口令输入 / SAF 文件选择 / 覆盖确认）
                         BackupRestoreEntry()
-                        val about = stringResource(id = R.string.settings_about)
-                        ArrowPreference(
-                            title = about,
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.Info,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = about,
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            onClick = actions.onOpenAbout,
-                        )
                     }
                     Spacer(Modifier.height(bottomInnerPadding))
                 }

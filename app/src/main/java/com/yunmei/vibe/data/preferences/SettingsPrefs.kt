@@ -62,6 +62,9 @@ object SettingsPrefs {
     /** 更新包下载镜像：auto（云析）/ direct（官方直连）/ other（其它镜像）。 */
     const val GITHUB_MIRROR = "github_mirror"
 
+    /** 「软件更新」页是否自动选择最快下载源（true 时忽略手动选择的镜像）。 */
+    const val AUTO_MIRROR = "auto_mirror"
+
     fun of(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 }

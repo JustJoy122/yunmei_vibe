@@ -202,13 +202,6 @@
 
 
     <string name="settings_group_other">其他</string>
-    <string name="settings_check_update">检查更新</string>
-    <string name="settings_check_update_summary">启动后自动检查新版本</string>
-    <string name="settings_github_mirror">下载镜像</string>
-    <string name="settings_github_mirror_summary">国内网络建议用镜像；官方直连在部分网络下会失败</string>
-    <string name="settings_github_mirror_auto">自动 (云析)</string>
-    <string name="settings_github_mirror_direct">官方直连</string>
-    <string name="settings_github_mirror_other">其它镜像</string>
       <string name="settings_amoled">AMOLED 纯黑背景</string>
     <string name="settings_amoled_summary">深色模式下使用纯黑背景</string>
     <string name="settings_enable_predictive_back">预测性返回手势</string>
@@ -277,6 +270,7 @@
     <string name="settings_danger_again_msg">警告！您正在执行的操作确实非常危险。您不应该为了图方便而忽视风险，请只在确定不使用本应用其他功能时执行此操作。再次确定，要执行该操作吗？</string>
     <string name="settings_danger_final_title">最后提醒</string>
     <string name="settings_danger_final_msg">确认操作后将同时打开这两项功能。请再次确认。如需恢复，可选择清除软件数据或重新安装。您确定要打开吗？</string>
+    <string name="settings_software_update">软件更新</string>
     <string name="settings_about">关于</string>
 
     <!-- 登录 -->
@@ -496,4 +490,30 @@
     <string name="profile_avatar_change">更换头像</string>
     <string name="profile_avatar_unreadable">无法读取这张图片，换一张试试</string>
     <string name="profile_avatar_upload_failed">头像上传失败：%1$s</string>
+    <string name="software_update_check">检查更新</string>
+    <string name="software_update_checking">正在检查更新…</string>
+    <string name="software_update_latest">当前已是最新版本</string>
+    <string name="software_update_found">发现新版本 %1$s</string>
+    <string name="software_update_size">大小：%1$s</string>
+    <string name="software_update_published">发布日期：%1$s</string>
+    <string name="software_update_changelog_empty">本次更新未提供说明</string>
+    <string name="software_update_auto_mirror">自动选择最快源</string>
+    <string name="software_update_auto_mirror_summary">下载前并发测速，优先使用延迟最低的镜像</string>
+    <string name="software_update_auto_selected">已自动选择：%1$s，延迟 %2$dms</string>
+    <string name="software_update_manual_selected">已手动选择：%1$s</string>
+    <string name="software_update_source_title">下载源</string>
+    <string name="software_update_choose_source">选择下载源</string>
+    <string name="software_update_source_unknown">尚未测速</string>
+    <string name="software_update_source_selected">当前</string>
+    <string name="software_update_probing">正在测速…</string>
+    <string name="software_update_refresh_speed">重新测速</string>
+    <string name="software_update_refresh_speed_summary">重新并发探测全部镜像的响应速度</string>
+    <string name="software_update_download_install">下载并安装</string>
+    <string name="software_update_downloading">正在下载 %1$d%%</string>
+    <string name="software_update_verifying">正在校验…</string>
+    <string name="software_update_install">立即安装</string>
+    <string name="software_update_retry">重试</string>
+    <string name="software_update_current_version">当前版本 %1$s</string>
+    <string name="software_update_status_idle">点击下方按钮检查更新</string>
+    <string name="software_update_install_blocked">请允许本应用安装未知来源应用</string>
 </resources>

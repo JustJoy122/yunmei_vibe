@@ -89,6 +89,7 @@ import com.yunmei.vibe.ui.screen.profile.ProfileScreen
 import com.yunmei.vibe.ui.screen.resetpassword.ResetPasswordScreen
 import com.yunmei.vibe.ui.screen.unlockrecords.UnlockRecordsScreen
 import com.yunmei.vibe.ui.screen.settings.SettingPager
+import com.yunmei.vibe.ui.screen.softwareupdate.SoftwareUpdateScreen
 import com.yunmei.vibe.ui.screen.subsettings.CodeAndSignSettingsScreen
 import com.yunmei.vibe.ui.screen.subsettings.UnlockSettingsScreen
 import com.yunmei.vibe.ui.screen.subsettings.InteractionAndGesturesScreen
@@ -343,6 +344,9 @@ class MainActivity : ComponentActivity() {
                             }
                             entry<Route.VisualAndTheme>(swipeDismiss = swipeBackDirection) {
                                 InstallerNavEntry(interceptPredictiveBack, navOnBack) { VisualAndThemeScreen() }
+                            }
+                            entry<Route.SoftwareUpdate>(swipeDismiss = swipeBackDirection) {
+                                InstallerNavEntry(interceptPredictiveBack, navOnBack) { SoftwareUpdateScreen() }
                             }
                             entry<Route.InteractionAndGestures>(swipeDismiss = swipeBackDirection) {
                                 InstallerNavEntry(interceptPredictiveBack, navOnBack) { InteractionAndGesturesScreen() }

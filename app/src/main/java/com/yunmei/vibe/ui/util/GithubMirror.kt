@@ -1,6 +1,15 @@
 package com.yunmei.vibe.ui.util
 
 import java.net.URI
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 /**
  * GitHub 下载镜像。
@@ -80,4 +89,60 @@ object GithubMirror {
         if (url.startsWith(mirror.prefix)) return url
         return mirror.prefix + url
     }
+
+    /** 测速单条源的最长等待；超过即视为不可用。 */
+    private const val PROBE_TIMEOUT_MS = 1_500L
+
+    /**
+     * 探针客户端：只有测速用它，超时略大于 [PROBE_TIMEOUT_MS]，
+     * 免得协程超时和 OkHttp 超时同时触发、把异常吞在两层里。
+     */
+    private val probeClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(PROBE_TIMEOUT_MS + 300, TimeUnit.MILLISECONDS)
+            .readTimeout(PROBE_TIMEOUT_MS + 300, TimeUnit.MILLISECONDS)
+            .callTimeout(PROBE_TIMEOUT_MS + 300, TimeUnit.MILLISECONDS)
+            .build()
+    }
+
+    /**
+     * 并发探测所有镜像（含官方直连），按耗时升序返回「完整 URL to 毫秒」。
+     *
+     * 请求形态：`HEAD`，失败再退一次 `GET` + `Range: bytes=0-100`——
+     * 有的镜像不实现 HEAD，直接判死会误杀一条能用的源。
+     * 只测「能不能在 1.5 秒内拿到响应头」，不下载正文，也不改写缓存。
+     */
+    suspend fun probeMirrors(originalUrl: String): List<Pair<String, Long>> = withContext(Dispatchers.IO) {
+        if (originalUrl.isBlank()) return@withContext emptyList()
+        val candidates = buildList {
+            add(PREF_DIRECT to originalUrl)
+            MIRRORS.forEach { add(it.key to resolve(originalUrl, it.key)) }
+        }.distinctBy { it.second }
+
+        coroutineScope {
+            candidates.map { (_, url) ->
+                async {
+                    val millis = measure(url)
+                    if (millis == null) null else url to millis
+                }
+            }.awaitAll().filterNotNull().sortedBy { it.second }
+        }
+    }
+
+    /** 单条源的耗时；超时或任何异常都返回 null。 */
+    private suspend fun measure(url: String): Long? = withTimeoutOrNull(PROBE_TIMEOUT_MS) {
+        val started = System.nanoTime()
+        val ok = runCatching {
+            probeClient.newCall(headRequest(url)).execute().use { it.isSuccessful || it.code in 200..399 }
+        }.getOrDefault(false) || runCatching {
+            probeClient.newCall(rangeRequest(url)).execute().use { it.isSuccessful || it.code in 200..399 }
+        }.getOrDefault(false)
+        if (!ok) return@withTimeoutOrNull null
+        ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(1L)
+    }
+
+    private fun headRequest(url: String): Request = Request.Builder().url(url).head().build()
+
+    private fun rangeRequest(url: String): Request =
+        Request.Builder().url(url).header("Range", "bytes=0-100").get().build()
 }

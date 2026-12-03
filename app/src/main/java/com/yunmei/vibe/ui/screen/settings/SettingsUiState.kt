@@ -71,8 +71,7 @@ data class SettingsScreenState(
 
 @Immutable
 data class SettingsScreenActions(
-    val onSetCheckUpdate: (Boolean) -> Unit,
-    val onSetGithubMirror: (String) -> Unit,
+    val onOpenSoftwareUpdate: () -> Unit,
     val onSetUiModeIndex: (Int) -> Unit,
     val onOpenVisualAndTheme: () -> Unit,
     val onOpenInteractionAndGestures: () -> Unit,

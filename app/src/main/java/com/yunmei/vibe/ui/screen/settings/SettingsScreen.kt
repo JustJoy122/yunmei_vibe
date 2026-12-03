@@ -50,8 +50,7 @@ fun SettingPager(
 
     val actions = remember(viewModel, navigator, scope, removeAccountTitle, confirmText, cancelText) {
         SettingsScreenActions(
-        onSetCheckUpdate = viewModel::setCheckUpdate,
-        onSetGithubMirror = viewModel::setGithubMirror,
+        onOpenSoftwareUpdate = { navigator.push(Route.SoftwareUpdate) },
         onSetUiModeIndex = { index ->
             viewModel.setUiMode(if (index == 0) UiMode.Miuix.value else UiMode.Material.value)
         },

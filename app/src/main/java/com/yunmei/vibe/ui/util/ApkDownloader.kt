@@ -67,7 +67,11 @@ object ApkDownloader {
             .build()
     }
 
-    fun download(context: Context, info: LatestVersionInfo): Flow<UpdateDownloadState> = flow {
+    fun download(
+        context: Context,
+        info: LatestVersionInfo,
+        overrideUrl: String? = null,
+    ): Flow<UpdateDownloadState> = flow {
         if (info.downloadUrl.isBlank()) {
             emit(UpdateDownloadState.Failed("下载地址为空"))
             return@flow
@@ -83,7 +87,8 @@ object ApkDownloader {
         val mirrorPref = SettingsPrefs.of(context)
             .getString(SettingsPrefs.GITHUB_MIRROR, GithubMirror.PREF_AUTO)
             .orEmpty()
-        val sourceUrl = GithubMirror.resolve(info.downloadUrl, mirrorPref)
+        // 测速选出的源已经是完整 URL，直接使用；否则按偏好拼镜像前缀。
+        val sourceUrl = overrideUrl ?: GithubMirror.resolve(info.downloadUrl, mirrorPref)
         val request = Request.Builder()
             .url(sourceUrl)
             .header("User-Agent", "YunMeiVibe")

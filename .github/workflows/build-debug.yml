@@ -191,6 +191,7 @@ jobs:
             echo "Debug 自动构建（CI 更新渠道）"
             echo
             echo "- 版本：$VERSION_NAME (versionCode $VERSION_CODE)"
+            echo "- versionCode: $VERSION_CODE"
             echo "- CI 构建号：$BUILD_STAMP"
             echo "- 提交：$GITHUB_SHA"
             echo "- 运行：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

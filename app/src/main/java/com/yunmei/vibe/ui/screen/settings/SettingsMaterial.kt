@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.twotone.Info
 import androidx.compose.material.icons.twotone.Key
 import androidx.compose.material.icons.twotone.LockOpen
-import androidx.compose.material.icons.twotone.DisplaySettings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,13 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.twotone.BugReport
-import androidx.compose.material.icons.twotone.KeyOff
-import androidx.compose.material.icons.twotone.LocationOff
 import androidx.compose.material.icons.twotone.Palette
 import androidx.compose.material.icons.twotone.Update
-import androidx.compose.material.icons.twotone.Cloud
 import androidx.compose.material.icons.twotone.Gesture
-import androidx.compose.material.icons.twotone.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -44,17 +39,12 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.yunmei.vibe.R
-import kotlin.math.roundToInt
 import com.yunmei.vibe.ui.SignLocationMode
-import com.yunmei.vibe.ui.util.GithubMirror
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
-import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
-import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
 import com.yunmei.vibe.ui.component.material.SendLogBottomSheet
-import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.ui.component.material.SnackBarHost
 
 /**
@@ -88,39 +78,6 @@ fun SettingPagerMaterial(
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-
-            // 通用
-            SegmentedColumn(
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                title = stringResource(R.string.settings_group_general),
-                content = listOf(
-                    {
-                        SegmentedSwitchItem(
-                            icon = Icons.TwoTone.Update,
-                            title = stringResource(id = R.string.settings_check_update),
-                            summary = stringResource(id = R.string.settings_check_update_summary),
-                            checked = state.checkUpdate,
-                            onCheckedChange = actions.onSetCheckUpdate
-                        )
-                    },
-                    {
-                        SegmentedDropdownItem(
-                            icon = Icons.TwoTone.Cloud,
-                            title = stringResource(id = R.string.settings_github_mirror),
-                            summary = stringResource(id = R.string.settings_github_mirror_summary),
-                            items = listOf(
-                                stringResource(id = R.string.settings_github_mirror_auto),
-                                stringResource(id = R.string.settings_github_mirror_direct),
-                                stringResource(id = R.string.settings_github_mirror_other)
-                            ),
-                            selectedIndex = GithubMirror.indexOf(state.githubMirror),
-                            onItemSelected = { index ->
-                                actions.onSetGithubMirror(GithubMirror.prefAt(index))
-                            }
-                        )
-                    }
-                )
-            )
 
             // 个性化（两个二级页入口：视觉与主题 / 交互与手势）
             SegmentedColumn(
@@ -188,6 +145,41 @@ fun SettingPagerMaterial(
             )
 
 
+            // 通用（软件更新 / 关于）
+            SegmentedColumn(
+                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                title = stringResource(R.string.settings_group_general),
+                content = listOf(
+                    {
+                        SegmentedListItem(
+                            onClick = actions.onOpenSoftwareUpdate,
+                            headlineContent = { Text(stringResource(id = R.string.settings_software_update)) },
+                            leadingContent = {
+                                Icon(
+                                    Icons.TwoTone.Update,
+                                    stringResource(id = R.string.settings_software_update)
+                                )
+                            },
+                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                        )
+                    },
+                    {
+                        SegmentedListItem(
+                            onClick = actions.onOpenAbout,
+                            headlineContent = { Text(stringResource(id = R.string.settings_about)) },
+                            leadingContent = {
+                                Icon(
+                                    Icons.TwoTone.Info,
+                                    stringResource(id = R.string.settings_about)
+                                )
+                            },
+                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                        )
+                    }
+                )
+            )
+
+
             // 其他
             // 安全存储不可用时的内联提示（方案 A：设置页，不弹阻断式对话框；恢复后自动隐藏）
             BackupSecureStoreWarning(show = !state.secureStoreAvailable)
@@ -210,19 +202,6 @@ fun SettingPagerMaterial(
                     },
                     {
                         BackupRestoreEntry()
-                    },
-                    {
-                        SegmentedListItem(
-                            onClick = actions.onOpenAbout,
-                            headlineContent = { Text(stringResource(id = R.string.settings_about)) },
-                            leadingContent = {
-                                Icon(
-                                    Icons.TwoTone.Info,
-                                    stringResource(id = R.string.settings_about)
-                                )
-                            },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-                        )
                     }
                 )
             )

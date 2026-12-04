@@ -2,16 +2,14 @@ package com.yunmei.vibe.ui.screen.softwareupdate
 
 import android.text.format.Formatter
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -27,22 +25,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.twotone.Refresh
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.twotone.Download
+import androidx.compose.material.icons.twotone.SwapVert
 import androidx.compose.material.icons.twotone.Update
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,40 +58,51 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.material.SegmentedColumn
+import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
+import com.yunmei.vibe.ui.component.material.SegmentedListItem
+import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
+import com.yunmei.vibe.ui.util.UpdateChannel
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 
 /**
- * 「软件更新」Material 版。
+ * 「软件更新」二级页（Material）。
  *
- * 四块：版本信息 → 状态 / 更新说明 → 下载源 → 底部主按钮。
- * 主按钮的状态机与 Oolong 一致：检查更新 → 下载并安装 → 下载中（内部填充进度）
- * → 正在校验 → 立即安装 / 重试。
+ * 结构照 Oolong 的克制版式：居中展示区 → 更新日志卡 → 单个设置卡组 → 跳过入口 → 底部主按钮。
+ * 不展示 versionCode、构建渠道等实现细节。
  */
 @Composable
-fun SoftwareUpdateMaterial(
+internal fun SoftwareUpdateMaterial(
     state: SoftwareUpdateUiState,
     actions: SoftwareUpdateActions,
 ) {
-    val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    var showSourceDialog by remember { mutableStateOf(false) }
     val info = state.latestVersionInfo
+    var showSourceDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+        ),
         topBar = {
             LargeFlexibleTopAppBar(
+                title = { Text(stringResource(R.string.settings_software_update)) },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.lock_detail_back),
+                        )
                     }
                 },
-                title = { Text(stringResource(R.string.settings_software_update)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                windowInsets = WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                ),
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -102,375 +113,422 @@ fun SoftwareUpdateMaterial(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    state.message?.let { text ->
+                    state.message?.let { message ->
                         Text(
-                            text = text,
+                            text = message,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                     UpdateActionButton(
                         text = actionLabel(state),
-                        percent = state.downloadPercent,
+                        percent = state.downloadPercent ?: 0,
                         enabled = !state.isBusy,
-                        onClick = {
-                            when {
-                                state.downloadState is UpdateDownloadState.Ready -> actions.onInstall()
-                                state.downloadState is UpdateDownloadState.Failed -> actions.onDownload()
-                                state.hasUpdate -> actions.onDownload()
-                                else -> actions.onCheck()
-                            }
-                        },
+                        onClick = { updateAction(state, actions) },
                     )
                 }
             }
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-    ) { paddingValues ->
+    ) { innerPadding ->
         Column(
             modifier = Modifier
-                .padding(paddingValues)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .fillMaxSize()
+                .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // 展示区：图标、应用名、版本、状态
+            Image(
+                painter = painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.size(88.dp),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
             Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.software_update_current_version_label) +
+                    "：" + BuildConfig.VERSION_NAME,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // 版本信息
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceBright,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp, horizontal = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.software_update_current_version, BuildConfig.VERSION_NAME),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            val status = when {
+                state.isChecking -> stringResource(R.string.software_update_checking)
+                state.hasUpdate && info != null ->
+                    stringResource(R.string.update_available_title) + " " + info.versionName
+                info != null -> stringResource(R.string.software_update_latest)
+                else -> stringResource(R.string.software_update_status_idle)
+            }
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.hasUpdate) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            if (state.hasUpdate && info != null) {
+                ChangelogCard(
+                    versionName = info.versionName,
+                    sizeBytes = info.size,
+                    publishedAt = info.publishedAt,
+                    groups = state.changelogGroups,
+                )
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // 状态 / 更新说明
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceBright,
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    when {
-                        state.isChecking -> Text(
-                            text = stringResource(R.string.software_update_checking),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+            SettingsCard(
+                state = state,
+                actions = actions,
+                onOpenSource = { showSourceDialog = true },
+            )
 
-                        state.hasUpdate && info != null -> {
-                            Text(
-                                text = stringResource(R.string.software_update_found, info.versionName),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            val details = buildList {
-                                if (info.size > 0L) {
-                                    add(stringResource(R.string.software_update_size, Formatter.formatShortFileSize(context, info.size)))
-                                }
-                                if (info.publishedAt.isNotBlank()) {
-                                    add(stringResource(R.string.software_update_published, info.publishedAt.take(10)))
-                                }
-                            }
-                            if (details.isNotEmpty()) {
-                                Text(
-                                    text = details.joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            if (state.changelogGroups.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.software_update_changelog_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            } else {
-                                state.changelogGroups.forEach { group ->
-                                    Text(
-                                        text = group.title,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-                                    )
-                                    group.items.forEach { item ->
-                                        Row(modifier = Modifier.padding(vertical = 2.dp)) {
-                                            Text(
-                                                text = "·",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(end = 8.dp),
-                                            )
-                                            Text(
-                                                text = item,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        info != null -> Text(
-                            text = stringResource(R.string.software_update_latest),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-
-                        else -> Text(
-                            text = stringResource(R.string.software_update_status_idle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            // 下载源
             if (state.hasUpdate) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceBright,
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { actions.onToggleAutoMirror(!state.isAutoMirror) }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                Icons.TwoTone.Update,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 12.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.software_update_auto_mirror),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                Text(
-                                    text = stringResource(R.string.software_update_auto_mirror_summary),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(checked = state.isAutoMirror, onCheckedChange = actions.onToggleAutoMirror)
-                        }
-
-                        HorizontalDivider(modifier = Modifier.padding(start = 48.dp))
-
-                        val source = state.currentMirror
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = !state.isAutoMirror || state.mirrorList.isNotEmpty()) {
-                                    showSourceDialog = true
-                                }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                Icons.TwoTone.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 12.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = when {
-                                        state.isProbing -> stringResource(R.string.software_update_probing)
-                                        source == null -> stringResource(R.string.software_update_source_unknown)
-                                        state.isAutoMirror -> stringResource(
-                                            R.string.software_update_auto_selected,
-                                            hostOf(source),
-                                            state.fastestLatencyMs ?: 0L,
-                                        )
-                                        else -> stringResource(R.string.software_update_manual_selected, hostOf(source))
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                                if (!state.isAutoMirror) {
-                                    Text(
-                                        text = stringResource(R.string.software_update_choose_source),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
-                        }
-
-                        HorizontalDivider(modifier = Modifier.padding(start = 48.dp))
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = !state.isProbing) { actions.onRefreshMirrors() }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                Icons.TwoTone.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 12.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.software_update_refresh_speed),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
+                TextButton(onClick = actions.onSkipVersion) {
+                    Text(stringResource(R.string.update_skip_version))
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
     if (showSourceDialog) {
-        AlertDialog(
-            onDismissRequest = { showSourceDialog = false },
-            title = { Text(stringResource(R.string.software_update_choose_source)) },
-            text = {
-                Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    if (state.mirrorList.isEmpty()) {
+        SourceDialog(
+            state = state,
+            actions = actions,
+            onDismiss = { showSourceDialog = false },
+        )
+    }
+}
+
+/** 更新日志卡片：第一行「版本号 ｜ 大小 · 日期」，其后按分组列条目。 */
+@Composable
+private fun ChangelogCard(
+    versionName: String,
+    sizeBytes: Long,
+    publishedAt: String,
+    groups: List<ChangelogGroup>,
+) {
+    val context = LocalContext.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceBright,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = versionName,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = buildMeta(context, sizeBytes, publishedAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (groups.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.software_update_changelog_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            } else {
+                groups.forEach { group ->
+                    Text(
+                        text = group.title,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                    )
+                    group.items.forEach { item ->
+                        Row(modifier = Modifier.padding(vertical = 2.dp)) {
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(12.dp),
+                            )
+                            Text(
+                                text = item,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 设置卡组：自动检查 / 更新通道 / 下载源，三行，不再拆卡。 */
+@Composable
+private fun SettingsCard(
+    state: SoftwareUpdateUiState,
+    actions: SoftwareUpdateActions,
+    onOpenSource: () -> Unit,
+) {
+    val channelLabels = listOf(
+        stringResource(R.string.software_update_channel_stable),
+        stringResource(R.string.software_update_channel_beta),
+    )
+
+    SegmentedColumn(
+        title = stringResource(R.string.software_update_settings),
+        content = listOf(
+            {
+                SegmentedSwitchItem(
+                    icon = Icons.TwoTone.Update,
+                    title = stringResource(R.string.software_update_auto_check),
+                    summary = stringResource(R.string.software_update_auto_check_summary),
+                    checked = state.autoCheckUpdate,
+                    onCheckedChange = actions.onToggleAutoCheck,
+                )
+            },
+            {
+                SegmentedDropdownItem(
+                    icon = Icons.TwoTone.SwapVert,
+                    title = stringResource(R.string.software_update_channel),
+                    summary = stringResource(R.string.software_update_channel_summary),
+                    items = channelLabels,
+                    selectedIndex = state.channelIndex,
+                    onItemSelected = actions.onSelectChannel,
+                )
+            },
+            {
+                SegmentedListItem(
+                    onClick = onOpenSource,
+                    headlineContent = { Text(stringResource(R.string.software_update_source_title)) },
+                    supportingContent = { Text(sourceSummary(state)) },
+                    leadingContent = { Icon(Icons.TwoTone.Download, contentDescription = null) },
+                    trailingContent = {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+                    },
+                )
+            },
+        ),
+    )
+}
+
+/** 选源弹窗：自动开关、重新测速、节点列表都收在这里。 */
+@Composable
+private fun SourceDialog(
+    state: SoftwareUpdateUiState,
+    actions: SoftwareUpdateActions,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.software_update_choose_source)) },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+            ) {
+                // 首次打开弹窗时没有任何数据，直接补一次测速。
+                LaunchedEffect(Unit) {
+                    if (state.mirrorList.isEmpty() && !state.isProbing) {
+                        actions.onRefreshMirrors()
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.software_update_source_unknown),
+                            text = stringResource(R.string.software_update_auto_mirror),
                             style = MaterialTheme.typography.bodyMedium,
                         )
+                        Text(
+                            text = stringResource(R.string.software_update_auto_mirror_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    state.mirrorList.forEach { (url, ms) ->
-                        val selected = url == state.currentMirror
+                    Switch(
+                        checked = state.isAutoMirror,
+                        onCheckedChange = actions.onToggleAutoMirror,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(enabled = !state.isProbing) { actions.onRefreshMirrors() }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (state.isProbing) {
+                            stringResource(R.string.software_update_probing)
+                        } else {
+                            stringResource(R.string.software_update_refresh_speed)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                if (state.mirrorList.isEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.software_update_source_unknown),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    state.mirrorList.forEach { (url, latency) ->
+                        val selected = state.currentMirror == url
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    actions.onSelectManualMirror(url)
-                                    showSourceDialog = false
-                                }
-                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable { actions.onSelectManualMirror(url) }
+                                .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "${hostOf(url)} (${ms}ms)",
+                                text = hostOf(url),
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurface,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
                             )
+                            Text(
+                                text = "$latency ms",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             if (selected) {
-                                Text(
-                                    text = stringResource(R.string.software_update_source_selected),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showSourceDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.close))
+            }
+        },
+    )
+}
+
+private fun buildMeta(context: android.content.Context, sizeBytes: Long, publishedAt: String): String {
+    val parts = buildList {
+        if (sizeBytes > 0L) add(Formatter.formatShortFileSize(context, sizeBytes))
+        if (publishedAt.isNotBlank()) add(publishedAt.take(10))
+    }
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun sourceSummary(state: SoftwareUpdateUiState): String {
+    val source = state.currentMirror
+    return when {
+        state.isProbing -> stringResource(R.string.software_update_probing)
+        source == null -> stringResource(R.string.software_update_source_unknown)
+        state.isAutoMirror -> stringResource(
+            R.string.software_update_auto_selected,
+            hostOf(source),
+            state.fastestLatencyMs ?: 0L,
         )
+        else -> stringResource(R.string.software_update_manual_selected, hostOf(source))
     }
 }
 
-/** 主按钮文案：随下载状态机切换（与 Oolong 的 Dock 一致）。 */
 @Composable
-internal fun actionLabel(state: SoftwareUpdateUiState): String = when (val download = state.downloadState) {
-    is UpdateDownloadState.Downloading -> stringResource(
-        R.string.software_update_downloading,
-        download.percent,
-    )
-
+internal fun actionLabel(state: SoftwareUpdateUiState): String = when (state.downloadState) {
+    is UpdateDownloadState.Downloading -> "${state.downloadPercent}%"
     UpdateDownloadState.Verifying -> stringResource(R.string.software_update_verifying)
     is UpdateDownloadState.Ready -> stringResource(R.string.software_update_install)
     is UpdateDownloadState.Failed -> stringResource(R.string.software_update_retry)
-    UpdateDownloadState.Idle -> when {
-        state.hasUpdate -> stringResource(R.string.software_update_download_install)
-        state.isChecking -> stringResource(R.string.software_update_checking)
-        else -> stringResource(R.string.software_update_check)
+    UpdateDownloadState.Idle -> if (state.hasUpdate) {
+        stringResource(R.string.software_update_download_install)
+    } else {
+        stringResource(R.string.software_update_check)
     }
 }
 
-/**
- * 主操作按钮：整条都是按钮，下载中按百分比从左填充。
- *
- * 填充用两层 Box 叠画（底层淡色、上层按 `fraction` 裁剪），比在按钮里塞进度条更接近
- * Oolong 的观感，也不依赖任何自定义绘制 API。
- */
+private fun updateAction(state: SoftwareUpdateUiState, actions: SoftwareUpdateActions) {
+    when (state.downloadState) {
+        is UpdateDownloadState.Ready -> actions.onInstall()
+        is UpdateDownloadState.Failed -> actions.onDownload()
+        UpdateDownloadState.Idle -> if (state.hasUpdate) actions.onDownload() else actions.onCheck()
+        else -> Unit
+    }
+}
+
+/** 胶囊主按钮：下载中按比例填充，文字居中。 */
 @Composable
 internal fun UpdateActionButton(
     text: String,
-    percent: Int?,
+    percent: Int,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    val base = if (enabled) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.surfaceVariant
-    val content = if (enabled) MaterialTheme.colorScheme.onPrimary
-    else MaterialTheme.colorScheme.onSurfaceVariant
-    val fraction = (percent ?: 100).coerceIn(0, 100) / 100f
+    val track = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+    val fill = MaterialTheme.colorScheme.primary
+    val shape = RoundedCornerShape(50)
 
-    val trackColor = if (percent != null) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else base
-
-    Box(
+    androidx.compose.foundation.layout.Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
             .clip(shape)
-            .background(trackColor)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (percent != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(percent.coerceIn(0, 100) / 100f)
-                    .background(MaterialTheme.colorScheme.primary),
-            )
+        Surface(modifier = Modifier.fillMaxSize(), color = track, shape = shape) {}
+        if (percent > 0) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(percent / 100f).fillMaxSize(),
+                    color = fill,
+                    shape = shape,
+                ) {}
+            }
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
-            color = if (percent != null) MaterialTheme.colorScheme.primary else content,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (percent > 0) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }

@@ -39,6 +39,12 @@ interface SettingsRepository {
     /** 更新包下载镜像偏好，见 GithubMirror.PREF_*。 */
     var githubMirror: String
 
+    /** 更新通道：`UpdateChannel.STABLE` 或 `UpdateChannel.BETA`。 */
+    var updateChannel: String
+
+    /** 启动时是否自动检查更新。 */
+    var autoCheckUpdate: Boolean
+
     companion object {
         /** 顶栏模糊样式取值：均匀高斯。 */
         const val BLUR_STYLE_GAUSSIAN = "gaussian"

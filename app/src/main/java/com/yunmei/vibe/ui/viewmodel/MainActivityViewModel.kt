@@ -77,15 +77,17 @@ class MainActivityViewModel(
 
     /**
      * 应用启动自检更新（对齐 KernelSU-Style-UI-Kit 的 `HomeViewModel.refresh()`）：
-     * 读取设置页「检查更新」开关（`check_update`）后执行一次 `checkNewVersion()`；
-     * 仅当存在更高的正式 Release 版本时才写入状态，交由壳层弹窗提示。
+     * 读取「自动检查更新」偏好（`AUTO_CHECK_UPDATE`，默认开启）与「更新通道」
+     * （`UPDATE_CHANNEL`，stable/beta）后执行一次 `checkNewVersion(channel)`；
+     * 仅在存在更新且该版本未被用户跳过时才写入状态，交由壳层弹窗提示。
      */
     fun checkUpdateOnStartup() {
         if (updateCheckStarted) return
         updateCheckStarted = true
         viewModelScope.launch {
-            if (!settingRepo.checkUpdate) return@launch
-            val info = withContext(Dispatchers.IO) { checkNewVersion() }
+            if (!settingRepo.autoCheckUpdate) return@launch
+            val channel = settingRepo.updateChannel
+            val info = withContext(Dispatchers.IO) { checkNewVersion(channel) }
             if (info.hasUpdate && !isSkippedVersion(info)) {
                 _latestVersion.value = info
             }

@@ -34,6 +34,9 @@ fun SoftwareUpdateScreen() {
             onRefreshMirrors = viewModel::refreshMirrors,
             onDownload = viewModel::download,
             onInstall = viewModel::install,
+            onSkipVersion = viewModel::skipVersion,
+            onToggleAutoCheck = viewModel::toggleAutoCheck,
+            onSelectChannel = viewModel::selectChannel,
         )
     }
 

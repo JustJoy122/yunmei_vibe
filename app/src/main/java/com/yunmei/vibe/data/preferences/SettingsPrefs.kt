@@ -65,6 +65,18 @@ object SettingsPrefs {
     /** 「软件更新」页是否自动选择最快下载源（true 时忽略手动选择的镜像）。 */
     const val AUTO_MIRROR = "auto_mirror"
 
+    /** 更新通道：`stable` 正式版 / `beta` 测试版（含 CI 预发布）。 */
+    const val UPDATE_CHANNEL = "update_channel"
+
+    /** 启动应用时是否自动检查更新。 */
+    const val AUTO_CHECK_UPDATE = "auto_check_update"
+
+    /** 上次镜像测速的时间戳（毫秒），用于 30 分钟内的结果复用。 */
+    const val UPDATE_PROBE_AT = "update_probe_at"
+
+    /** 上次镜像测速的结果，格式 `url|毫秒`，多条以换行分隔。 */
+    const val UPDATE_PROBE_CACHE = "update_probe_cache"
+
     fun of(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 }

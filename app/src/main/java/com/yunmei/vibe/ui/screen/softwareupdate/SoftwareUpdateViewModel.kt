@@ -1,6 +1,7 @@
 package com.yunmei.vibe.ui.screen.softwareupdate
 
 import androidx.core.content.edit
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yunmei.vibe.R
@@ -9,6 +10,7 @@ import com.yunmei.vibe.data.preferences.SettingsPrefs
 import com.yunmei.vibe.ui.util.ApkDownloader
 import com.yunmei.vibe.ui.util.GithubMirror
 import com.yunmei.vibe.ui.util.checkNewVersion
+import com.yunmei.vibe.ui.util.UpdateChannel
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +28,11 @@ import kotlinx.coroutines.withContext
  * 三段职责：查版本（[check]）、测速挑源（[probe]）、下载并校验（[download]）。
  * 下载本身交给 [ApkDownloader] 的 Flow，这里只把状态搬到 UI 上，不重复算进度。
  */
+private const val TAG = "YunMeiUpdate"
+
+/** 测速结果缓存有效期：30 分钟。 */
+private const val PROBE_CACHE_TTL_MS = 30L * 60L * 1_000L
+
 class SoftwareUpdateViewModel : ViewModel() {
 
     private val context get() = YunMeiApp.app
@@ -43,21 +50,63 @@ class SoftwareUpdateViewModel : ViewModel() {
 
     init {
         _uiState.update {
-            it.copy(isAutoMirror = prefs.getBoolean(SettingsPrefs.AUTO_MIRROR, true))
+            it.copy(
+                isAutoMirror = prefs.getBoolean(SettingsPrefs.AUTO_MIRROR, true),
+                autoCheckUpdate = prefs.getBoolean(SettingsPrefs.AUTO_CHECK_UPDATE, true),
+                channel = UpdateChannel.of(prefs.getString(SettingsPrefs.UPDATE_CHANNEL, UpdateChannel.STABLE)),
+                probeAt = cachedProbeAt(),
+                mirrorList = loadCachedProbe(),
+            )
+        }
+    }
+
+    /** 缓存有效期：30 分钟内的测速结果直接复用，避免每次进页面都重新测。 */
+    private fun cachedProbeAt(): Long {
+        val at = prefs.getLong(SettingsPrefs.UPDATE_PROBE_AT, 0L)
+        val fresh = System.currentTimeMillis() - at in 0..PROBE_CACHE_TTL_MS
+        return if (fresh) at else 0L
+    }
+
+    private fun loadCachedProbe(): List<Pair<String, Long>> {
+        if (cachedProbeAt() == 0L) return emptyList()
+        val raw = prefs.getString(SettingsPrefs.UPDATE_PROBE_CACHE, null).orEmpty()
+        return raw.lineSequence()
+            .mapNotNull { line ->
+                val url = line.substringBeforeLast('|', "")
+                val ms = line.substringAfterLast('|', "").toLongOrNull()
+                if (url.isBlank() || ms == null) null else url to ms
+            }
+            .toList()
+    }
+
+    private fun saveProbeCache(result: List<Pair<String, Long>>) {
+        val raw = result.joinToString("\n") { (url, ms) -> "$url|$ms" }
+        prefs.edit {
+            putLong(SettingsPrefs.UPDATE_PROBE_AT, System.currentTimeMillis())
+            putString(SettingsPrefs.UPDATE_PROBE_CACHE, raw)
         }
     }
 
     /** 进页面时调用；重复进入不会重复请求（`checkJob` 判忙）。 */
     fun start() {
-        if (_uiState.value.latestVersionInfo == null && checkJob?.isActive != true) check()
+        val state = _uiState.value
+        if (state.latestVersionInfo == null && checkJob?.isActive != true) {
+            check()
+        }
+        // 不论有没有新版本都补一次测速：没有下载地址时 probe 会回落到固定探测目标，
+        // 这样「已是最新版」的页面上也能看到各镜像的真实延迟。
+        if (state.mirrorList.isEmpty() && !state.isProbing && probeJob?.isActive != true) {
+            probe(state.latestVersionInfo?.downloadUrl.orEmpty())
+        }
     }
 
     fun check() {
         if (checkJob?.isActive == true) return
         checkJob = viewModelScope.launch {
             _uiState.update { it.copy(isChecking = true, message = null) }
+            val channel = _uiState.value.channel
             val info = withContext(Dispatchers.IO) {
-                runCatching { checkNewVersion() }.getOrNull()
+                runCatching { checkNewVersion(channel) }.getOrNull()
             }
             _uiState.update {
                 it.copy(
@@ -66,22 +115,24 @@ class SoftwareUpdateViewModel : ViewModel() {
                     latestVersionInfo = info,
                 )
             }
-            // 有新版本才测速：没有下载任务时测速纯属浪费流量。
-            if (info?.hasUpdate == true && info.downloadUrl.isNotBlank()) probe(info.downloadUrl)
+            // 测速与「有没有新版本」解耦：没有下载地址时 GithubMirror 用固定目标探测，
+            // 这样「已是最新版」也能给出各镜像延迟；有缓存则 probe 内部会直接复用。
+            probe(info?.downloadUrl.orEmpty())
         }
     }
 
     fun refreshMirrors() {
-        val url = _uiState.value.latestVersionInfo?.downloadUrl.orEmpty()
-        if (url.isBlank()) return
-        probe(url)
+        probe(_uiState.value.latestVersionInfo?.downloadUrl.orEmpty())
     }
 
     private fun probe(url: String) {
         probeJob?.cancel()
         probeJob = viewModelScope.launch {
             _uiState.update { it.copy(isProbing = true) }
-            val result = runCatching { GithubMirror.probeMirrors(url) }.getOrDefault(emptyList())
+            val result = runCatching { GithubMirror.probeMirrors(url) }
+                .onFailure { Log.e(TAG, "测速异常", it) }
+                .getOrDefault(emptyList())
+            Log.e("UpdateProbe", "测速结果：$result")
             _uiState.update { state ->
                 state.copy(
                     isProbing = false,
@@ -92,12 +143,37 @@ class SoftwareUpdateViewModel : ViewModel() {
                         ?: result.firstOrNull()?.first,
                 )
             }
+            if (result.isNotEmpty()) saveProbeCache(result)
         }
     }
 
     fun toggleAutoMirror(enabled: Boolean) {
         prefs.edit { putBoolean(SettingsPrefs.AUTO_MIRROR, enabled) }
         _uiState.update { it.copy(isAutoMirror = enabled) }
+    }
+
+    /** 「自动检查更新」开关：只影响启动时的后台检查，不影响本页手动检查。 */
+    fun toggleAutoCheck(enabled: Boolean) {
+        prefs.edit { putBoolean(SettingsPrefs.AUTO_CHECK_UPDATE, enabled) }
+        _uiState.update { it.copy(autoCheckUpdate = enabled) }
+    }
+
+    /** 「更新通道」下拉：切换后立刻按新通道重新检查，并清掉上一通道的结果。 */
+    fun selectChannel(index: Int) {
+        val channel = UpdateChannel.KEYS.getOrElse(index) { UpdateChannel.STABLE }
+        prefs.edit { putString(SettingsPrefs.UPDATE_CHANNEL, channel) }
+        readyFile = null
+        _uiState.update {
+            it.copy(
+                channel = channel,
+                hasUpdate = false,
+                latestVersionInfo = null,
+                downloadState = UpdateDownloadState.Idle,
+                mirrorList = emptyList(),
+                selectedManualMirror = null,
+            )
+        }
+        check()
     }
 
     fun selectManualMirror(url: String) {
@@ -115,6 +191,18 @@ class SoftwareUpdateViewModel : ViewModel() {
                 if (state is UpdateDownloadState.Ready) readyFile = state.file
                 _uiState.update { it.copy(downloadState = state, message = null) }
             }
+        }
+    }
+
+    /** 跳过当前版本：写入偏好，后续检查不再提示该版本。 */
+    fun skipVersion() {
+        val info = _uiState.value.latestVersionInfo ?: return
+        prefs.edit {
+            putInt(SettingsPrefs.SKIPPED_UPDATE_CODE, info.versionCode)
+            putString(SettingsPrefs.SKIPPED_UPDATE_NAME, info.versionName)
+        }
+        _uiState.update {
+            it.copy(hasUpdate = false, message = null)
         }
     }
 

@@ -13,9 +13,13 @@ import java.util.concurrent.TimeUnit
 private const val LATEST_RELEASE_API =
     "https://api.github.com/repos/JustJoy122/yunmei_vibe/releases/latest"
 
-/** GitHub Releases 列表接口（Debug / CI 渠道）。 */
+/** GitHub Releases 列表接口（Debug / CI 渠道，按 run_number 判新）。 */
 private const val RELEASES_API =
     "https://api.github.com/repos/JustJoy122/yunmei_vibe/releases?per_page=100"
+
+/** 测试渠道列表：取最近 30 个已发布版本，足以覆盖近期的预发布与 CI 构建。 */
+private const val BETA_RELEASES_API =
+    "https://api.github.com/repos/JustJoy122/yunmei_vibe/releases?per_page=30"
 
 /** CI 渠道 tag 前缀，格式为 `ci-YYYYMMDD-<run_number>`。 */
 private const val CI_TAG_PREFIX = "ci-"
@@ -58,8 +62,8 @@ private val updateHttpClient: OkHttpClient by lazy {
  * - **Debug 构建**：走 [checkDebugChannel]，比较远端 `ci-*` 标签的 run_number 与本地
  *   `BuildConfig.BUILD_STAMP`（CI 通过 `-PbuildStamp` 注入），远端更大才提示更新。
  */
-fun checkNewVersion(): LatestVersionInfo =
-    if (BuildConfig.DEBUG) checkDebugChannel() else checkReleaseChannel()
+fun checkNewVersion(channel: String = UpdateChannel.STABLE): LatestVersionInfo =
+    if (channel == UpdateChannel.BETA) checkBetaChannel() else checkReleaseChannel()
 
 /**
  * 正式渠道：请求 GitHub Releases latest，遍历 assets，只认正式 release APK（跳过 debug 产物）。
@@ -168,6 +172,102 @@ private fun fetchSha256Sums(assets: JSONArray): String {
         }.onFailure { Log.i(TAG, "读取 SHA256SUMS 失败：${it.message}") }.getOrDefault("")
     }
     return ""
+}
+
+/** 更新通道常量：`stable` 只看正式版，`beta` 看预发布（含 CI 构建）。 */
+object UpdateChannel {
+    const val STABLE = "stable"
+    const val BETA = "beta"
+
+    /** 合法取值，顺序即设置页下拉里的顺序。 */
+    val KEYS = listOf(STABLE, BETA)
+
+    /** 把偏好里的字符串校正成合法通道；空值或未知值回退正式版。 */
+    fun of(pref: String?): String = if (pref != null && pref in KEYS) pref else STABLE
+}
+
+/**
+ * 测试渠道：请求 Releases 列表，只保留 pre-release（含 `ci-*`）里最新的一条。
+ *
+ * 判新规则依次为：发版正文/资产名解析出的 versionCode → 资产版本名 → CI run_number
+ * （与本地 [BuildConfig.BUILD_STAMP] 比较）。三者都拿不到时视为不更新。
+ */
+private fun checkBetaChannel(): LatestVersionInfo {
+    val empty = LatestVersionInfo()
+    val localStamp = BuildConfig.BUILD_STAMP.toIntOrNull() ?: 0
+    val keyword = if (BuildConfig.DEBUG) "debug" else "release"
+
+    return runCatching {
+        updateHttpClient.newCall(Request.Builder().url(BETA_RELEASES_API).build())
+            .execute()
+            .use { response ->
+                if (!response.isSuccessful) return@use empty
+                val body = response.body.string()
+                if (body.isBlank()) return@use empty
+
+                val releases = JSONArray(body)
+                var bestRank = -1L
+                var best = empty
+
+                for (i in 0 until releases.length()) {
+                    val release = releases.optJSONObject(i) ?: continue
+                    val tag = release.optString("tag_name")
+                    val isPrerelease = release.optBoolean("prerelease", false) || tag.startsWith(CI_TAG_PREFIX)
+                    if (!isPrerelease) continue
+
+                    val assets = release.optJSONArray("assets") ?: continue
+                    val asset = findChannelApk(release, keyword) ?: findAnyApk(release) ?: continue
+                    val assetName = asset.optString("name")
+                    val releaseBody = release.optString("body")
+
+                    val versionCode = parseVersionCode(assetName).takeIf { it > 0 }
+                        ?: parseVersionCode(releaseBody)
+                    val versionName = APK_VERSION_REGEX.find(assetName)
+                        ?.groupValues
+                        ?.getOrNull(1)
+                        .orEmpty()
+                    val runNumber = CI_TAG_REGEX.find(tag)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+
+                    val newer = when {
+                        versionCode > 0 -> versionCode > BuildConfig.VERSION_CODE
+                        versionName.isNotBlank() ->
+                            compareVersion(versionName, BuildConfig.VERSION_NAME) > 0
+                        runNumber > 0 -> runNumber > localStamp
+                        else -> false
+                    }
+                    if (!newer) continue
+
+                    val rank = versionCode.toLong() * 100_000L + runNumber
+                    if (rank <= bestRank) continue
+                    bestRank = rank
+                    best = LatestVersionInfo(
+                        versionName = when {
+                            versionName.isNotBlank() -> versionName
+                            runNumber > 0 -> "CI #$runNumber"
+                            else -> tag
+                        },
+                        downloadUrl = asset.optString("browser_download_url"),
+                        changelog = releaseBody,
+                        versionCode = versionCode,
+                        sha256 = fetchSha256(assets, assetName),
+                        size = asset.optLong("size", 0L),
+                        sha256sums = fetchSha256Sums(assets),
+                        publishedAt = release.optString("published_at"),
+                    )
+                }
+                best
+            }
+    }.getOrDefault(empty)
+}
+
+/** 在 release 的资产里取第一个 APK（测试渠道兜底：产物可能不带 debug/release 字样）。 */
+private fun findAnyApk(release: JSONObject): JSONObject? {
+    val assets = release.optJSONArray("assets") ?: return null
+    for (i in 0 until assets.length()) {
+        val asset = assets.optJSONObject(i) ?: continue
+        if (asset.optString("name").endsWith(".apk", ignoreCase = true)) return asset
+    }
+    return null
 }
 
 /**

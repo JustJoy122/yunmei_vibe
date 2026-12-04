@@ -2,6 +2,7 @@ package com.yunmei.vibe.data.repository
 import android.os.Build
 import com.yunmei.vibe.data.preferences.SettingsPrefs
 import com.yunmei.vibe.ui.util.GithubMirror
+import com.yunmei.vibe.ui.util.UpdateChannel
 
 import androidx.core.content.edit
 import com.materialkolor.PaletteStyle
@@ -139,4 +140,18 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit {
             putString(SettingsPrefs.GITHUB_MIRROR, value.takeIf { it in GithubMirror.PREF_KEYS } ?: GithubMirror.PREF_AUTO)
         }
+
+    /** 更新通道；未知值一律回退正式版。 */
+    override var updateChannel: String
+        get() = prefs.getString(SettingsPrefs.UPDATE_CHANNEL, UpdateChannel.STABLE)
+            ?.takeIf { it in UpdateChannel.KEYS }
+            ?: UpdateChannel.STABLE
+        set(value) = prefs.edit {
+            putString(SettingsPrefs.UPDATE_CHANNEL, value.takeIf { it in UpdateChannel.KEYS } ?: UpdateChannel.STABLE)
+        }
+
+    /** 启动时是否自动检查更新，默认开启。 */
+    override var autoCheckUpdate: Boolean
+        get() = prefs.getBoolean(SettingsPrefs.AUTO_CHECK_UPDATE, true)
+        set(value) = prefs.edit { putBoolean(SettingsPrefs.AUTO_CHECK_UPDATE, value) }
 }

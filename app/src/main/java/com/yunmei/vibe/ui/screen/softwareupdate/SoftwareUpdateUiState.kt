@@ -2,6 +2,7 @@ package com.yunmei.vibe.ui.screen.softwareupdate
 
 import androidx.compose.runtime.Immutable
 import com.yunmei.vibe.ui.util.LatestVersionInfo
+import com.yunmei.vibe.ui.util.UpdateChannel
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 
 /**
@@ -40,8 +41,13 @@ data class SoftwareUpdateUiState(
     val mirrorList: List<Pair<String, Long>> = emptyList(),
     /** 手动选择的下载源（完整 URL）。 */
     val selectedManualMirror: String? = null,
+    val probeAt: Long = 0L,
     /** 一次性提示（允许未知来源、测速失败等）。 */
     val message: String? = null,
+    /** 启动应用时是否自动检查更新。 */
+    val autoCheckUpdate: Boolean = true,
+    /** 更新通道：`UpdateChannel.STABLE` 或 `UpdateChannel.BETA`。 */
+    val channel: String = UpdateChannel.STABLE,
 ) {
     val fastestMirror: String? get() = mirrorList.firstOrNull()?.first
     val fastestLatencyMs: Long? get() = mirrorList.firstOrNull()?.second
@@ -68,7 +74,15 @@ data class SoftwareUpdateActions(
     val onRefreshMirrors: () -> Unit,
     val onDownload: () -> Unit,
     val onInstall: () -> Unit,
+    val onSkipVersion: () -> Unit,
+    val onToggleAutoCheck: (Boolean) -> Unit,
+    val onSelectChannel: (Int) -> Unit,
 )
+
+/** 通道在设置页下拉里的序号：0＝正式版，1＝测试版。 */
+@get:JvmName("channelIndex")
+val SoftwareUpdateUiState.channelIndex: Int
+    get() = if (channel == UpdateChannel.BETA) 1 else 0
 
 /** 只取 host 显示，URL 太长会把一行撑爆。 */
 internal fun hostOf(url: String): String =

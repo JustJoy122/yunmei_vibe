@@ -1,6 +1,7 @@
 package com.yunmei.vibe.ui.util
 
 import java.net.URI
+import android.util.Log
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -93,6 +94,9 @@ object GithubMirror {
     /** 测速单条源的最长等待；超过即视为不可用。 */
     private const val PROBE_TIMEOUT_MS = 1_500L
 
+    /** 没有下载地址时的探测目标：一个稳定存在的公开仓库地址。 */
+    private const val PROBE_TARGET = "https://github.com/JustJoy122/yunmei_vibe/releases/latest"
+
     /**
      * 探针客户端：只有测速用它，超时略大于 [PROBE_TIMEOUT_MS]，
      * 免得协程超时和 OkHttp 超时同时触发、把异常吞在两层里。
@@ -113,10 +117,12 @@ object GithubMirror {
      * 只测「能不能在 1.5 秒内拿到响应头」，不下载正文，也不改写缓存。
      */
     suspend fun probeMirrors(originalUrl: String): List<Pair<String, Long>> = withContext(Dispatchers.IO) {
-        if (originalUrl.isBlank()) return@withContext emptyList()
+        // 还没有可下载的资产时（用户只是点「重新测速」），用一个固定的 GitHub 地址
+        // 代替，保证镜像仍然可比较；它走白名单里的 github.com，拼前缀是合法的。
+        val target = originalUrl.ifBlank { PROBE_TARGET }
         val candidates = buildList {
-            add(PREF_DIRECT to originalUrl)
-            MIRRORS.forEach { add(it.key to resolve(originalUrl, it.key)) }
+            add(PREF_DIRECT to target)
+            MIRRORS.forEach { add(it.key to resolve(target, it.key)) }
         }.distinctBy { it.second }
 
         coroutineScope {

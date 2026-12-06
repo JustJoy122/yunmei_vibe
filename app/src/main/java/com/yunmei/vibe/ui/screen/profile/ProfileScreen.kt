@@ -64,7 +64,7 @@ import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import com.yunmei.vibe.ui.component.profile.AvatarPickerMenu
+import com.yunmei.vibe.ui.component.common.AppAvatarPickerMenu
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.LocalUiMode
@@ -147,7 +147,7 @@ fun ProfileScreen(
         UiMode.Miuix -> ProfileScreenMiuix(state, actions)
     }
 
-    AvatarPickerMenu(
+    AppAvatarPickerMenu(
         show = showAvatarMenu,
         onDismissRequest = { showAvatarMenu = false },
         onPicked = { bytes ->

@@ -39,6 +39,7 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.WarningLevel
+import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
@@ -66,19 +67,11 @@ fun BackupSecureStoreWarning(show: Boolean) {
     val modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = 20.dp, vertical = 8.dp)
-    when (LocalUiMode.current) {
-        UiMode.Material -> com.yunmei.vibe.ui.component.material.WarningCard(
-            message = stringResource(R.string.secure_store_unavailable),
-            modifier = modifier,
-            level = WarningLevel.Error,
-        )
-
-        UiMode.Miuix -> com.yunmei.vibe.ui.component.miuix.WarningCard(
-            message = stringResource(R.string.secure_store_unavailable),
-            modifier = modifier,
-            level = WarningLevel.Error,
-        )
-    }
+    AppWarningCard(
+        message = stringResource(R.string.secure_store_unavailable),
+        modifier = modifier,
+        level = WarningLevel.Error,
+    )
 }
 
 /**

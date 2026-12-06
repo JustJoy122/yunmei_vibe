@@ -1,4 +1,4 @@
-package com.yunmei.vibe.ui.component.profile
+package com.yunmei.vibe.ui.component.common
 
 import android.Manifest
 import android.app.Activity
@@ -30,6 +30,7 @@ import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
 import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
+import com.yunmei.vibe.ui.component.profile.AvatarImage
 import com.yunmei.vibe.ui.util.rememberPermissionRequester
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,16 +40,22 @@ import java.io.File
 /**
  * 换头像的来源菜单：拍照 / 从相册选择。
  *
- * 交互与底层控件完全复用「扫码添加门锁」那套（`ScanAddLockMenu`）：
- * - 菜单用 [ActionMenuBottomSheet]（Material）/ [ActionMenuDialog]（Miuix）；
+ * 交互与底层控件复用「扫码添加门锁」那套（`ScanAddLockMenu`）：
+ * - 菜单容器在组件内部按 [LocalUiMode] 分派：Material 用 [ActionMenuBottomSheet]，
+ *   Miuix 用 [ActionMenuDialog]，页面侧不再出现 `when`；
  * - 相册走 Photo Picker（`PickVisualMedia.ImageOnly`，Android 13+ 零权限）；
  * - 相机走 `MediaStore.ACTION_IMAGE_CAPTURE` + FileProvider 临时文件；
  * - 拿到 Uri 后在 IO 线程交给 [AvatarImage.prepare] 裁方 + 压缩，再把字节交给 [onPicked]。
  *
  * 与扫码菜单的差别只在「拿到图片之后做什么」：那边解码二维码，这里压成头像。
+ *
+ * @param show 菜单是否展示。
+ * @param onDismissRequest 关闭菜单。
+ * @param onPicked 压缩后的头像字节。
+ * @param onError 读图失败 / 权限被拒时的提示文案。
  */
 @Composable
-fun AvatarPickerMenu(
+fun AppAvatarPickerMenu(
     show: Boolean,
     onDismissRequest: () -> Unit,
     onPicked: (ByteArray) -> Unit,
@@ -136,6 +143,7 @@ fun AvatarPickerMenu(
         },
     )
 
+    // 容器分派留在组件内部：调用方不再关心当前是哪个主题。
     when (LocalUiMode.current) {
         UiMode.Miuix -> ActionMenuDialog(
             show = show,

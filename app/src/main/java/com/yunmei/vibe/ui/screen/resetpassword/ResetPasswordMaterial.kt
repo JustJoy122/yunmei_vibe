@@ -41,7 +41,7 @@ import com.yunmei.vibe.ui.component.material.SegmentedCheckboxItem
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.yunmei.vibe.ui.component.material.SegmentedTextField
-import com.yunmei.vibe.ui.component.material.WarningCard
+import com.yunmei.vibe.ui.component.common.AppWarningCard
 
 /**
  * 重设密码页的 Material 实现。
@@ -91,7 +91,7 @@ fun ResetPasswordMaterial(state: ResetPasswordUiState, actions: ResetPasswordAct
             Spacer(modifier = Modifier.height(8.dp))
 
             if (message != null) {
-                WarningCard(
+                AppWarningCard(
                     message = message,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     level = WarningLevel.Error,

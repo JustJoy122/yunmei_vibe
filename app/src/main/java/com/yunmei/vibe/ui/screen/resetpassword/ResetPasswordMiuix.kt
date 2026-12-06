@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.miuix.EditText
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import com.yunmei.vibe.ui.component.miuix.WarningCard
+import com.yunmei.vibe.ui.component.common.AppWarningCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -78,7 +78,7 @@ fun ResetPasswordMiuix(state: ResetPasswordUiState, actions: ResetPasswordAction
             Spacer(modifier = Modifier.height(16.dp))
 
             if (message != null) {
-                WarningCard(
+                AppWarningCard(
                     message = message,
                     modifier = Modifier
                         .padding(top = 12.dp)

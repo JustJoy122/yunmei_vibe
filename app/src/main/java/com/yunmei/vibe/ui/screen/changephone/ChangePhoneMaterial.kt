@@ -38,7 +38,7 @@ import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.yunmei.vibe.ui.component.material.SegmentedTextField
-import com.yunmei.vibe.ui.component.material.WarningCard
+import com.yunmei.vibe.ui.component.common.AppWarningCard
 
 /**
  * 换绑手机号页的 Material 实现。
@@ -88,7 +88,7 @@ fun ChangePhoneMaterial(state: ChangePhoneUiState, actions: ChangePhoneActions) 
             Spacer(modifier = Modifier.height(8.dp))
 
             if (message != null) {
-                WarningCard(
+                AppWarningCard(
                     message = message,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     level = WarningLevel.Error,

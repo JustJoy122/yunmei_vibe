@@ -33,7 +33,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.WarningLevel
-import com.yunmei.vibe.ui.component.material.WarningCard
+import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.material.SegmentedCheckboxItem
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
@@ -91,7 +91,7 @@ fun LoginScreenMaterial(
             Spacer(modifier = Modifier.height(8.dp))
 
             state.message?.let { message ->
-                WarningCard(
+                AppWarningCard(
                     message = message,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     level = WarningLevel.Error,

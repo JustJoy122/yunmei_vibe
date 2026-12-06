@@ -19,7 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.miuix.EditText
-import com.yunmei.vibe.ui.component.miuix.WarningCard
+import com.yunmei.vibe.ui.component.common.AppWarningCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -71,7 +71,7 @@ fun ChangePhoneMiuix(state: ChangePhoneUiState, actions: ChangePhoneActions) {
             Spacer(modifier = Modifier.height(16.dp))
 
             if (message != null) {
-                WarningCard(
+                AppWarningCard(
                     message = message,
                     modifier = Modifier
                         .padding(top = 12.dp)

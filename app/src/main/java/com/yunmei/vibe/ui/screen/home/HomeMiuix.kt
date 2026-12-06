@@ -53,8 +53,8 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
-import com.yunmei.vibe.ui.component.miuix.warningCardContainerColor
-import com.yunmei.vibe.ui.component.miuix.warningCardContentColor
+import com.yunmei.vibe.ui.component.common.warningCardContainerColor
+import com.yunmei.vibe.ui.component.common.warningCardContentColor
 import com.yunmei.vibe.ui.theme.isInDarkTheme
 import com.yunmei.vibe.ui.theme.LocalEnableBlur
 import com.yunmei.vibe.ui.util.BlurredBar

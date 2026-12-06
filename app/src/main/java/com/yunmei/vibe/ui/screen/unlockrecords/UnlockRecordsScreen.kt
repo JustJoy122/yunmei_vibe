@@ -39,8 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.UnlockRecordItem
 import com.yunmei.vibe.ui.component.WarningLevel
-import com.yunmei.vibe.ui.component.material.WarningCard as MaterialWarningCard
-import com.yunmei.vibe.ui.component.miuix.WarningCard as MiuixWarningCard
+import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
@@ -125,7 +124,7 @@ private fun UnlockRecordsMaterial(
 
             item {
                 // 提示条：只陈述数据来源，用 Notice（提示而非错误）区分于真正的失败态。
-                MaterialWarningCard(
+                AppWarningCard(
                     message = stringResource(R.string.unlock_records_source),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     level = WarningLevel.Notice,
@@ -147,7 +146,7 @@ private fun UnlockRecordsMaterial(
             }
             when {
                 state.errorMessage != null -> item {
-                    MaterialWarningCard(
+                    AppWarningCard(
                         message = state.errorMessage,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         level = WarningLevel.Error,
@@ -255,7 +254,7 @@ private fun UnlockRecordsMiuix(
 
             item {
                 // 提示条：与 Material 侧同一语义（Notice），两套主题取同一族颜色。
-                MiuixWarningCard(
+                AppWarningCard(
                     message = stringResource(R.string.unlock_records_source),
                     modifier = Modifier.fillMaxWidth(),
                     level = WarningLevel.Notice,
@@ -282,7 +281,7 @@ private fun UnlockRecordsMiuix(
             }
             when {
                 state.errorMessage != null -> item {
-                    MiuixWarningCard(
+                    AppWarningCard(
                         message = state.errorMessage,
                         modifier = Modifier.fillMaxWidth(),
                         level = WarningLevel.Error,

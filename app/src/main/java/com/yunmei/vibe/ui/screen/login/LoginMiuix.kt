@@ -30,7 +30,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.miuix.EditText
-import com.yunmei.vibe.ui.component.miuix.WarningCard
+import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Route
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -95,7 +95,7 @@ fun LoginScreenMiuix(
                 item {
                     Column {
                         state.message?.let { message ->
-                            WarningCard(
+                            AppWarningCard(
                                 message = message,
                                 modifier = Modifier.padding(top = 12.dp),
                             )

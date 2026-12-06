@@ -19,7 +19,6 @@ import androidx.compose.material.icons.twotone.Save
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +38,9 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.WarningLevel
+import com.yunmei.vibe.ui.component.common.AppConfirmDialog
 import com.yunmei.vibe.ui.component.common.AppWarningCard
+import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
@@ -152,45 +153,23 @@ private fun PasswordDialog(
 private fun OverwriteConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val title = stringResource(R.string.restore_confirm_title)
     val message = stringResource(R.string.restore_confirm_message)
-    if (LocalUiMode.current == UiMode.Miuix) {
-        OverlayDialog(
-            show = true,
+    val ok = stringResource(android.R.string.ok)
+    val cancel = stringResource(android.R.string.cancel)
+    val visuals = remember(title, message, ok, cancel) {
+        confirmDialogVisuals(
             title = title,
-            summary = message,
-            onDismissRequest = onDismiss,
-            content = {
-                Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(
-                        text = stringResource(android.R.string.cancel),
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(20.dp))
-                    TextButton(
-                        text = stringResource(android.R.string.ok),
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
-                }
-            },
-        )
-    } else {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(title) },
-            text = {
-                WindowNavigationEventBridge()
-                Text(message)
-            },
-            confirmButton = {
-                TextButton(onClick = onConfirm) { Text(stringResource(android.R.string.ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-            },
+            content = message,
+            confirm = ok,
+            dismiss = cancel,
         )
     }
+    val showDialog = remember { mutableStateOf(true) }
+    AppConfirmDialog(
+        visuals = visuals,
+        confirm = onConfirm,
+        dismiss = onDismiss,
+        showDialog = showDialog,
+    )
 }
 
 /**

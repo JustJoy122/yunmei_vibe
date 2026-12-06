@@ -1,7 +1,6 @@
 package com.yunmei.vibe.ui.component.dialog
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode

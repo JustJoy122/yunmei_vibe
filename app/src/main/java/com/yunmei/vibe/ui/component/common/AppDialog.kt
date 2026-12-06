@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as MaterialText
 import androidx.compose.material3.TextButton as MaterialTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,6 +29,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.theme.LocalDismissState
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
@@ -79,13 +82,21 @@ private fun AppConfirmDialogMaterial(
             }
         },
         confirmButton = {
+            val confirmColor = if (visuals.destructive) {
+                MaterialTheme.colorScheme.error
+            } else {
+                Color.Unspecified
+            }
             MaterialTextButton(
                 onClick = {
                     confirm()
                     showDialog.value = false
                 }
             ) {
-                MaterialText(visuals.confirm ?: stringResource(id = android.R.string.ok))
+                MaterialText(
+                    text = visuals.confirm ?: stringResource(id = android.R.string.ok),
+                    color = confirmColor,
+                )
             }
         },
         dismissButton = {
@@ -147,7 +158,14 @@ private fun AppConfirmDialogMiuix(
                                 dismissState?.invoke()
                             },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary()
+                            colors = if (visuals.destructive) {
+                                ButtonDefaults.textButtonColors(
+                                    color = colorScheme.error,
+                                    textColor = colorScheme.onError,
+                                )
+                            } else {
+                                ButtonDefaults.textButtonColorsPrimary()
+                            }
                         )
                     }
                 }

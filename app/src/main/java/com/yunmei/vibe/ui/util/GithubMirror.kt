@@ -1,7 +1,6 @@
 package com.yunmei.vibe.ui.util
 
 import java.net.URI
-import android.util.Log
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

@@ -2,7 +2,6 @@ package com.yunmei.vibe.ui.screen.locks
 
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.twotone.ContentPaste
-import com.yunmei.vibe.data.local.StoredUser
 import androidx.compose.material.icons.twotone.Person
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

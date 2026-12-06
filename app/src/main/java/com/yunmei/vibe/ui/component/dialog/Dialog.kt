@@ -35,6 +35,8 @@ interface ConfirmDialogVisuals : Parcelable {
     val isHtml: Boolean
     val confirm: String?
     val dismiss: String?
+    /** 危险操作（删除、注销等）：确认按钮用错误色，两侧主题各自解释。 */
+    val destructive: Boolean
 }
 
 @Parcelize
@@ -45,11 +47,44 @@ private data class ConfirmDialogVisualsImpl(
     override val isHtml: Boolean,
     override val confirm: String?,
     override val dismiss: String?,
+    override val destructive: Boolean = false,
 ) : ConfirmDialogVisuals {
     companion object {
-        val Empty: ConfirmDialogVisuals = ConfirmDialogVisualsImpl("", "", isMarkdown = false, isHtml = false, confirm = null, dismiss = null)
+        val Empty: ConfirmDialogVisuals = ConfirmDialogVisualsImpl(
+            title = "",
+            content = "",
+            isMarkdown = false,
+            isHtml = false,
+            confirm = null,
+            dismiss = null,
+            destructive = false,
+        )
     }
 }
+
+/**
+ * 构造一份 [ConfirmDialogVisuals]。
+ *
+ * 直接调 [AppConfirmDialog] 的调用方（不经过 `ConfirmDialogHandle`）用它拼参数，
+ * 避免把 `ConfirmDialogVisualsImpl` 变成公开类型。
+ */
+fun confirmDialogVisuals(
+    title: String,
+    content: String? = null,
+    isMarkdown: Boolean = false,
+    isHtml: Boolean = false,
+    confirm: String? = null,
+    dismiss: String? = null,
+    destructive: Boolean = false,
+): ConfirmDialogVisuals = ConfirmDialogVisualsImpl(
+    title = title,
+    content = content,
+    isMarkdown = isMarkdown,
+    isHtml = isHtml,
+    confirm = confirm,
+    dismiss = dismiss,
+    destructive = destructive,
+)
 
 interface DialogHandle {
     val isShown: Boolean
@@ -77,7 +112,8 @@ interface ConfirmDialogHandle : DialogHandle {
         markdown: Boolean = false,
         html: Boolean = false,
         confirm: String? = null,
-        dismiss: String? = null
+        dismiss: String? = null,
+        destructive: Boolean = false
     )
 
     suspend fun awaitConfirm(
@@ -86,7 +122,8 @@ interface ConfirmDialogHandle : DialogHandle {
         markdown: Boolean = false,
         html: Boolean = false,
         confirm: String? = null,
-        dismiss: String? = null
+        dismiss: String? = null,
+        destructive: Boolean = false
     ): ConfirmResult
 }
 
@@ -250,10 +287,11 @@ private class ConfirmDialogHandleImpl(
         markdown: Boolean,
         html: Boolean,
         confirm: String?,
-        dismiss: String?
+        dismiss: String?,
+        destructive: Boolean
     ) {
         coroutineScope.launch {
-            updateVisuals(ConfirmDialogVisualsImpl(title, content, markdown, html, confirm, dismiss))
+            updateVisuals(ConfirmDialogVisualsImpl(title, content, markdown, html, confirm, dismiss, destructive))
             show()
         }
     }
@@ -264,10 +302,11 @@ private class ConfirmDialogHandleImpl(
         markdown: Boolean,
         html: Boolean,
         confirm: String?,
-        dismiss: String?
+        dismiss: String?,
+        destructive: Boolean
     ): ConfirmResult {
         coroutineScope.launch {
-            updateVisuals(ConfirmDialogVisualsImpl(title, content, markdown, html, confirm, dismiss))
+            updateVisuals(ConfirmDialogVisualsImpl(title, content, markdown, html, confirm, dismiss, destructive))
             show()
         }
         return awaitResult()

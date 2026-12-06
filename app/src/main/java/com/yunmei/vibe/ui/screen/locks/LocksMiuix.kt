@@ -3,7 +3,6 @@ package com.yunmei.vibe.ui.screen.locks
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Person
-import com.yunmei.vibe.data.local.StoredUser
 import com.yunmei.vibe.ui.theme.isInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape

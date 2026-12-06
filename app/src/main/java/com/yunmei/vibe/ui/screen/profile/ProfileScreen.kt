@@ -5,10 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -30,14 +28,12 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +52,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.common.AppConfirmDialog
+import com.yunmei.vibe.ui.component.common.appOnBackground
+import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import com.yunmei.vibe.data.local.StoredUser
 import com.yunmei.vibe.ui.component.dialog.SteppedWarningDialog
 import com.yunmei.vibe.ui.component.dialog.WarningStepText
@@ -68,19 +67,15 @@ import com.yunmei.vibe.ui.component.common.AppAvatarPickerMenu
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.LocalUiMode
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -395,11 +390,7 @@ private fun ProfileIdentity(
             text = name.ifBlank { stringResource(R.string.profile_account_entry) },
             fontSize = 22.sp,
             fontWeight = FontWeight(600),
-            color = if (LocalUiMode.current == UiMode.Miuix) {
-                MiuixTheme.colorScheme.onBackground
-            } else {
-                MaterialTheme.colorScheme.onBackground
-            },
+            color = appOnBackground(),
         )
     }
 }
@@ -739,65 +730,25 @@ private fun RemoveAccountDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    if (account == null) return
     val title = stringResource(R.string.profile_remove_account_confirm_title)
     val content = stringResource(R.string.profile_remove_account_confirm_content)
-    when (LocalUiMode.current) {
-        UiMode.Material -> {
-            if (account == null) return
-            val colorScheme = MaterialTheme.colorScheme
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(title) },
-                text = {
-                    Text(
-                        text = content,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = onConfirm) {
-                        Text(
-                            text = stringResource(R.string.profile_remove_account_confirm),
-                            color = colorScheme.error,
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.profile_destroy_cancel))
-                    }
-                },
-            )
-        }
-
-        UiMode.Miuix -> {
-            val colorScheme = MiuixTheme.colorScheme
-            OverlayDialog(
-                show = account != null,
-                title = title,
-                summary = content,
-                onDismissRequest = onDismiss,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    MiuixTextButton(
-                        text = stringResource(R.string.profile_destroy_cancel),
-                        onClick = onDismiss,
-                    )
-                    MiuixTextButton(
-                        text = stringResource(R.string.profile_remove_account_confirm),
-                        onClick = onConfirm,
-                        colors = ButtonDefaults.textButtonColors(
-                            color = colorScheme.error,
-                            textColor = colorScheme.onError,
-                        ),
-                    )
-                }
-            }
-        }
+    val confirmText = stringResource(R.string.profile_remove_account_confirm)
+    val dismissText = stringResource(R.string.profile_destroy_cancel)
+    val visuals = remember(title, content, confirmText, dismissText) {
+        confirmDialogVisuals(
+            title = title,
+            content = content,
+            confirm = confirmText,
+            dismiss = dismissText,
+            destructive = true,
+        )
     }
+    val showDialog = remember { mutableStateOf(true) }
+    AppConfirmDialog(
+        visuals = visuals,
+        confirm = onConfirm,
+        dismiss = onDismiss,
+        showDialog = showDialog,
+    )
 }

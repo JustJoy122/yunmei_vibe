@@ -23,6 +23,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.parcelize.Parcelize
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.component.common.AppConfirmDialog
 import kotlin.coroutines.resume
 
 private const val TAG = "DialogComponent"
@@ -327,21 +328,12 @@ private fun rememberConfirmDialog(visuals: ConfirmDialogVisuals, callback: Confi
         }
     )
 
-    when (LocalUiMode.current) {
-        UiMode.Miuix -> ConfirmDialogMiuix(
-            handle.visuals,
-            confirm = { coroutineScope.launch { resultChannel.send(ConfirmResult.Confirmed) } },
-            dismiss = { coroutineScope.launch { resultChannel.send(ConfirmResult.Canceled) } },
-            showDialog = visible
-        )
-
-        UiMode.Material -> ConfirmDialogMaterial(
-            handle.visuals,
-            confirm = { coroutineScope.launch { resultChannel.send(ConfirmResult.Confirmed) } },
-            dismiss = { coroutineScope.launch { resultChannel.send(ConfirmResult.Canceled) } },
-            showDialog = visible
-        )
-    }
+    AppConfirmDialog(
+        visuals = handle.visuals,
+        confirm = { coroutineScope.launch { resultChannel.send(ConfirmResult.Confirmed) } },
+        dismiss = { coroutineScope.launch { resultChannel.send(ConfirmResult.Canceled) } },
+        showDialog = visible,
+    )
 
     return handle
 }

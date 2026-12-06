@@ -1,0 +1,171 @@
+package com.yunmei.vibe.ui.component.common
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text as MaterialText
+import androidx.compose.material3.TextButton as MaterialTextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.yunmei.vibe.ui.LocalUiMode
+import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.component.dialog.ConfirmDialogVisuals
+import com.yunmei.vibe.ui.component.markdown.MarkdownContent
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
+import top.yukonga.miuix.kmp.theme.LocalDismissState
+import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
+
+/**
+ * 确认对话框（替代直接使用 AlertDialog / WindowDialog）。
+ *
+ * 调用方只传内容与两个回调，容器差异封装在内部：
+ * - Material：`AlertDialog` + 两个 `TextButton`（默认 OK / Cancel 文案取自系统资源）；
+ * - Miuix：`WindowDialog` + 底部等宽两个 `TextButton`（主按钮用 primary 配色），
+ *   并通过 `LocalDismissState` 触发窗口句柄的收起动画。
+ *
+ * [showDialog] 仍然由调用方持有，保持与既有 `ConfirmDialogHandle` 状态机一致；
+ * 两条分支都在点击后把 `showDialog.value` 置为 false。
+ */
+@Composable
+fun AppConfirmDialog(
+    visuals: ConfirmDialogVisuals,
+    confirm: () -> Unit,
+    dismiss: () -> Unit,
+    showDialog: MutableState<Boolean>,
+) {
+    when (LocalUiMode.current) {
+        UiMode.Material -> AppConfirmDialogMaterial(visuals, confirm, dismiss, showDialog)
+        UiMode.Miuix -> AppConfirmDialogMiuix(visuals, confirm, dismiss, showDialog)
+    }
+}
+
+@Composable
+private fun AppConfirmDialogMaterial(
+    visuals: ConfirmDialogVisuals,
+    confirm: () -> Unit,
+    dismiss: () -> Unit,
+    showDialog: MutableState<Boolean>,
+) {
+    if (!showDialog.value) return
+    AlertDialog(
+        onDismissRequest = {
+            dismiss()
+            showDialog.value = false
+        },
+        title = { MaterialText(visuals.title) },
+        text = {
+            WindowNavigationEventBridge()
+            visuals.content?.let { content ->
+                when {
+                    visuals.isMarkdown -> MarkdownContent(content = content, isMarkdown = true)
+                    visuals.isHtml -> MarkdownContent(content = content, isMarkdown = false)
+                    else -> MaterialText(text = content)
+                }
+            }
+        },
+        confirmButton = {
+            MaterialTextButton(
+                onClick = {
+                    confirm()
+                    showDialog.value = false
+                }
+            ) {
+                MaterialText(visuals.confirm ?: stringResource(id = android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            MaterialTextButton(
+                onClick = {
+                    dismiss()
+                    showDialog.value = false
+                }
+            ) {
+                MaterialText(visuals.dismiss ?: stringResource(id = android.R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun AppConfirmDialogMiuix(
+    visuals: ConfirmDialogVisuals,
+    confirm: () -> Unit,
+    dismiss: () -> Unit,
+    showDialog: MutableState<Boolean>,
+) {
+    WindowDialog(
+        show = showDialog.value,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top)),
+        title = visuals.title,
+        onDismissRequest = {
+            dismiss()
+            showDialog.value = false
+        },
+        content = {
+            Layout(
+                content = {
+                    val dismissState = LocalDismissState.current
+                    visuals.content?.let { content ->
+                        when {
+                            visuals.isMarkdown -> MarkdownContent(content = content, isMarkdown = true)
+                            visuals.isHtml -> MarkdownContent(content = content, isMarkdown = false)
+                            else -> MiuixText(text = content)
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.padding(top = 12.dp)
+                    ) {
+                        MiuixTextButton(
+                            text = visuals.dismiss ?: stringResource(id = android.R.string.cancel),
+                            onClick = {
+                                dismiss()
+                                dismissState?.invoke()
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(20.dp))
+                        MiuixTextButton(
+                            text = visuals.confirm ?: stringResource(id = android.R.string.ok),
+                            onClick = {
+                                confirm()
+                                dismissState?.invoke()
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.textButtonColorsPrimary()
+                        )
+                    }
+                }
+            ) { measurables, constraints ->
+                if (measurables.size != 2) {
+                    val button = measurables[0].measure(constraints)
+                    layout(constraints.maxWidth, button.height) {
+                        button.place(0, 0)
+                    }
+                } else {
+                    val button = measurables[1].measure(constraints)
+                    val lazyList = measurables[0].measure(constraints.copy(maxHeight = constraints.maxHeight - button.height))
+                    layout(constraints.maxWidth, lazyList.height + button.height) {
+                        lazyList.place(0, 0)
+                        button.place(0, lazyList.height)
+                    }
+                }
+            }
+        }
+    )
+}

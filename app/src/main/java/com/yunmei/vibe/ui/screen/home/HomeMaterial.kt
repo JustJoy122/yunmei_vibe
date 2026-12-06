@@ -58,7 +58,7 @@ import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.yunmei.vibe.ui.component.material.TonalCard
-import com.yunmei.vibe.ui.component.statustag.StatusTag
+import com.yunmei.vibe.ui.component.common.AppStatusTag
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
 @Composable
@@ -159,7 +159,7 @@ private fun LockStatusCard(
 
         val statusTrailing: (@Composable () -> Unit)? = if (ready) {
             {
-                StatusTag(
+                AppStatusTag(
                     label = default.label.ifBlank { default.mac },
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     backgroundColor = MaterialTheme.colorScheme.primary

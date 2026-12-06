@@ -299,3 +299,8 @@ app/src/main/java/com/yunmei/vibe/
   其余组件均为模板库原文件（仅包名迁移）。
 - `ui/component/miuix/EditText.kt` 增加可选 `visualTransformation` 参数（默认与原版一致），
   用于登录页密码遮罩。
+
+## 架构决策记录
+
+- [yunmei_UI重构路线图.md](architecture/yunmei_UI重构路线图.md) —— 多主题重构的分阶段执行步骤（阶段 0～5、各阶段工作量与验收口径）。
+- [多主题架构技术调研报告.md](architecture/多主题架构技术调研报告.md) —— 四个参考项目的范式对比、云莓现状量化、候选方案（Token 与契约注入）以及成本估算，是选型依据。

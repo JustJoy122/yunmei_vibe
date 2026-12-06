@@ -30,26 +30,22 @@ import androidx.compose.material.icons.twotone.SwapHoriz
 import androidx.compose.material.icons.twotone.Swipe
 import androidx.compose.material.icons.twotone.Vibration
 import androidx.compose.material.icons.twotone.ViewCarousel
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
-import com.yunmei.vibe.ui.component.material.SegmentedColumn
+import com.yunmei.vibe.ui.component.common.AppCard
+import com.yunmei.vibe.ui.component.common.AppTopBar
+import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
+import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.material.ScaleDialogMaterial
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
@@ -68,25 +64,16 @@ fun InteractionAndGesturesMaterial(
     state: InteractionAndGesturesUiState,
     actions: InteractionAndGesturesActions,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val topBar = rememberAppTopBarState()
     val uiState = state.uiState
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            LargeFlexibleTopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-                    }
-                },
-                title = { Text(stringResource(R.string.settings_open_interaction_gestures)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                scrollBehavior = scrollBehavior,
+            AppTopBar(
+                title = stringResource(R.string.settings_open_interaction_gestures),
+                state = topBar,
+                onBack = actions.onBack,
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
@@ -97,7 +84,7 @@ fun InteractionAndGesturesMaterial(
         Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .appTopBarNestedScroll(topBar)
                 .verticalScroll(rememberScrollState())
                 .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -105,8 +92,8 @@ fun InteractionAndGesturesMaterial(
             GroupHeader(stringResource(R.string.settings_interaction_haptics))
 
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                SegmentedColumn(
-                    content = listOf(
+                AppCard(
+                    items = listOf(
                         {
                             SegmentedSwitchItem(
                                 icon = Icons.TwoTone.Vibration,
@@ -124,9 +111,9 @@ fun InteractionAndGesturesMaterial(
                 // 而不是瞬间插入一行导致下方内容跳变。
                 AnimatedVisibility(visible = uiState.enableHaptics) {
                     var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
-                    SegmentedColumn(
+                    AppCard(
                         modifier = Modifier.padding(top = 8.dp),
-                        content = listOf(
+                        items = listOf(
                             {
                                 SegmentedSliderItem(
                                     icon = Icons.TwoTone.GraphicEq,
@@ -164,9 +151,9 @@ fun InteractionAndGesturesMaterial(
                     stringResource(R.string.settings_notification_clear_20s),
                     stringResource(R.string.settings_notification_clear_30s),
                 )
-                SegmentedColumn(
+                AppCard(
                     modifier = Modifier.padding(top = 8.dp),
-                    content = listOf(
+                    items = listOf(
                         {
                             SegmentedDropdownItem(
                                 icon = Icons.TwoTone.NotificationsActive,
@@ -213,8 +200,8 @@ fun InteractionAndGesturesMaterial(
                 )
 
                 // 预测性返回：全版本显示。Android 14 以下没有系统跟手预览，summary 里说明差异。
-                SegmentedColumn(
-                    content = listOf(
+                AppCard(
+                    items = listOf(
                         {
                             SegmentedSwitchItem(
                                 icon = Icons.AutoMirrored.TwoTone.MenuOpen,
@@ -234,10 +221,10 @@ fun InteractionAndGesturesMaterial(
                 )
 
                 AnimatedVisibility(visible = uiState.enablePredictiveBack) {
-                    SegmentedColumn(
+                    AppCard(
                         modifier = Modifier.padding(top = 8.dp),
                         visibleLen = if (currentAnimation == PredictiveBackAnimation.SCALE) 2 else 1,
-                        content = listOf(
+                        items = listOf(
                             {
                                 SegmentedDropdownItem(
                                     icon = Icons.TwoTone.Description,
@@ -267,9 +254,9 @@ fun InteractionAndGesturesMaterial(
                     )
                 }
 
-                SegmentedColumn(
+                AppCard(
                     modifier = Modifier.padding(top = 8.dp),
-                    content = listOf(
+                    items = listOf(
                         {
                             SegmentedSwitchItem(
                                 icon = Icons.TwoTone.Swipe,
@@ -299,8 +286,8 @@ fun InteractionAndGesturesMaterial(
             GroupHeader(stringResource(R.string.settings_interaction_home))
 
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                SegmentedColumn(
-                    content = listOf(
+                AppCard(
+                    items = listOf(
                         {
                             SegmentedSwitchItem(
                                 icon = Icons.TwoTone.LocationOff,

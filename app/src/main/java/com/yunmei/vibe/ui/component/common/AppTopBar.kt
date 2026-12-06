@@ -25,6 +25,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -81,6 +82,7 @@ fun AppTopBar(
     title: String,
     state: AppTopBarState,
     onBack: (() -> Unit)? = null,
+    barColor: Color? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     when (state) {
@@ -105,7 +107,7 @@ fun AppTopBar(
         )
 
         is AppTopBarState.Miuix -> MiuixTopAppBar(
-            color = colorScheme.surface,
+            color = barColor ?: colorScheme.surface,
             title = title,
             navigationIcon = {
                 if (onBack != null) {
@@ -138,6 +140,6 @@ fun AppTopBar(
 fun Modifier.appTopBarNestedScroll(state: AppTopBarState): Modifier {
     return when (state) {
         is AppTopBarState.Material -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
-        is AppTopBarState.Miuix -> this
+        is AppTopBarState.Miuix -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
     }
 }

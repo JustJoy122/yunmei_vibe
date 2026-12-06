@@ -37,12 +37,14 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 fun AppCard(
     modifier: Modifier = Modifier,
     title: String = "",
+    visibleLen: Int = 0,
     items: List<@Composable () -> Unit>,
 ) {
     when (LocalUiMode.current) {
         UiMode.Material -> SegmentedColumn(
             modifier = modifier,
             title = title,
+            visibleLen = visibleLen,
             content = items,
         )
 

@@ -1,6 +1,7 @@
 package com.yunmei.vibe.ui.screen.subsettings
 
 import top.yukonga.miuix.kmp.icon.extended.Back
+import com.yunmei.vibe.ui.component.common.AppDropdown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -33,7 +34,6 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
@@ -110,21 +110,14 @@ fun CodeAndSignSettingsMiuix(
                                     checked = state.settings.alwaysCode,
                                     onCheckedChange = actions.onSetAlwaysCode
                                 )
-                                OverlayDropdownPreference(
+                                AppDropdown(
+                                    icon = Icons.Rounded.LocationOn,
                                     title = stringResource(id = R.string.settings_sign_location_mode),
                                     items = signLocationItems,
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.LocationOn,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(id = R.string.settings_sign_location_mode),
-                                            tint = colorScheme.onBackground
-                                        )
-                                    },
                                     selectedIndex = SignLocationMode
                                         .fromValue(state.settings.signLocationMode)
                                         .ordinal,
-                                    onSelectedIndexChange = actions.onSetSignLocationMode,
+                                    onItemSelected = actions.onSetSignLocationMode,
                                 )
                             }
                         }

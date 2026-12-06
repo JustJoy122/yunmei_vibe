@@ -38,8 +38,8 @@ import com.yunmei.vibe.ui.component.material.SegmentedCheckboxItem
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
-import com.yunmei.vibe.ui.component.material.SegmentedTextField
 import com.yunmei.vibe.ui.component.material.TonalCard
+import com.yunmei.vibe.ui.component.common.AppTextField
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Route
 
@@ -165,13 +165,13 @@ fun LoginScreenMaterial(
             SegmentedColumn(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 content = listOf {
-                    SegmentedTextField(
+                    AppTextField(
                         label = stringResource(R.string.login_username),
                         value = state.username,
                         onValueChange = actions.onUsernameChange,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                        placeholder = { Text("") },
+                        placeholder = "",
                     )
                 }
             )
@@ -179,7 +179,7 @@ fun LoginScreenMaterial(
             SegmentedColumn(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 content = listOf {
-                    SegmentedTextField(
+                    AppTextField(
                         label = stringResource(R.string.login_password),
                         value = state.password,
                         onValueChange = actions.onPasswordChange,

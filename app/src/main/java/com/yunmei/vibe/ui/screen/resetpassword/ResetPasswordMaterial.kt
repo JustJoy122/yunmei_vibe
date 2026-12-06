@@ -40,8 +40,8 @@ import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.material.SegmentedCheckboxItem
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
-import com.yunmei.vibe.ui.component.material.SegmentedTextField
 import com.yunmei.vibe.ui.component.common.AppWarningCard
+import com.yunmei.vibe.ui.component.common.AppTextField
 
 /**
  * 重设密码页的 Material 实现。
@@ -102,7 +102,7 @@ fun ResetPasswordMaterial(state: ResetPasswordUiState, actions: ResetPasswordAct
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 content = listOf(
                     {
-                        SegmentedTextField(
+                        AppTextField(
                             label = stringResource(R.string.reset_password_tel),
                             value = state.tel,
                             onValueChange = {},
@@ -117,7 +117,7 @@ fun ResetPasswordMaterial(state: ResetPasswordUiState, actions: ResetPasswordAct
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SegmentedTextField(
+                            AppTextField(
                                 modifier = Modifier.weight(1f),
                                 label = stringResource(R.string.reset_password_code),
                                 value = state.code,
@@ -150,7 +150,7 @@ fun ResetPasswordMaterial(state: ResetPasswordUiState, actions: ResetPasswordAct
                     {
                         // 密码规则单独一行小字，避免挤在输入框里。
                         Column {
-                            SegmentedTextField(
+                            AppTextField(
                                 label = stringResource(R.string.reset_password_new_password),
                                 value = state.password,
                                 onValueChange = actions.onPasswordChange,

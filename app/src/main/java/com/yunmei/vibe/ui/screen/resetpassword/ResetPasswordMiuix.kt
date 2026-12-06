@@ -23,6 +23,7 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.miuix.EditText
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.yunmei.vibe.ui.component.common.AppWarningCard
+import com.yunmei.vibe.ui.component.common.AppTextField
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -91,8 +92,8 @@ fun ResetPasswordMiuix(state: ResetPasswordUiState, actions: ResetPasswordAction
                     .padding(top = 12.dp)
                     .fillMaxWidth(),
             ) {
-                EditText(
-                    title = stringResource(R.string.reset_password_tel),
+                AppTextField(
+                    label = stringResource(R.string.reset_password_tel),
                     value = state.tel,
                     onValueChange = {},
                     enabled = false,
@@ -102,9 +103,9 @@ fun ResetPasswordMiuix(state: ResetPasswordUiState, actions: ResetPasswordAction
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    EditText(
+                    AppTextField(
                         modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.reset_password_code),
+                        label = stringResource(R.string.reset_password_code),
                         value = state.code,
                         onValueChange = actions.onCodeChange,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -132,8 +133,8 @@ fun ResetPasswordMiuix(state: ResetPasswordUiState, actions: ResetPasswordAction
                 }
                 // 密码规则单独一行小字，避免挤在输入框里。
                 Column {
-                    EditText(
-                        title = stringResource(R.string.reset_password_new_password),
+                    AppTextField(
+                        label = stringResource(R.string.reset_password_new_password),
                         value = state.password,
                         onValueChange = actions.onPasswordChange,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

@@ -1,0 +1,74 @@
+package com.yunmei.vibe.ui.component.common
+
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.VisualTransformation
+import com.yunmei.vibe.ui.LocalUiMode
+import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.component.material.SegmentedTextField
+import com.yunmei.vibe.ui.component.miuix.EditText
+
+/**
+ * 单行文本输入的统一中间件。
+ *
+ * 两套主题的表单输入在云莓里早就是「无描边、标签在左、值在右、下划线提示」的同一套观感：
+ * - Material 侧是自研 [SegmentedTextField]（分段卡片里的一行，占位符是个 `@Composable`）；
+ * - Miuix 侧是 miuix 的 [EditText]（preference 行，占位符是纯字符串 `textHint`）。
+ *
+ * 因为两边对「占位符」与「只读」的表达方式不同，这里统一成：
+ * - [placeholder] 用字符串，Material 分支包成 `{ Text(placeholder) }`；
+ * - [readOnly] 在 Material 分支传给 `readOnly`，在 Miuix 分支退化成 `enabled = false`
+ *   （miuix 的 `EditText` 没有 readOnly 参数，这是两边观感最接近的等价物，
+ *   现有页面本来就是这么用的：Material 传 `readOnly = true`、Miuix 传 `enabled = false`）。
+ *
+ * 不提供 `trailingContent`：miuix `EditText` 没有尾部插槽，暴露一个只在 Material 生效的参数
+ * 会让两边布局悄悄分叉；需要尾部按钮时请在外面自己套一层 `Row`。
+ */
+@Composable
+fun AppTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    isError: Boolean = false,
+    singleLine: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+) {
+    when (LocalUiMode.current) {
+        UiMode.Material -> SegmentedTextField(
+            modifier = modifier,
+            label = label,
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            readOnly = readOnly,
+            singleLine = singleLine,
+            keyboardOptions = keyboardOptions,
+            visualTransformation = visualTransformation,
+            isError = isError,
+            placeholder = if (placeholder.isEmpty()) {
+                { Text("") }
+            } else {
+                { Text(placeholder) }
+            },
+        )
+
+        UiMode.Miuix -> EditText(
+            title = label,
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            textHint = placeholder,
+            enabled = enabled && !readOnly,
+            keyboardOptions = keyboardOptions,
+            visualTransformation = visualTransformation,
+            isError = isError,
+        )
+    }
+}

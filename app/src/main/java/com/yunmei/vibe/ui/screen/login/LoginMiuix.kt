@@ -29,8 +29,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
-import com.yunmei.vibe.ui.component.miuix.EditText
 import com.yunmei.vibe.ui.component.common.AppWarningCard
+import com.yunmei.vibe.ui.component.common.AppTextField
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Route
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -160,18 +160,18 @@ fun LoginScreenMiuix(
                                 .padding(top = 12.dp)
                                 .fillMaxWidth(),
                         ) {
-                            EditText(
-                                title = stringResource(R.string.login_username),
+                            AppTextField(
+                                label = stringResource(R.string.login_username),
                                 value = state.username,
                                 onValueChange = actions.onUsernameChange,
-                                textHint = "",
+                                placeholder = "",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                             )
-                            EditText(
-                                title = stringResource(R.string.login_password),
+                            AppTextField(
+                                label = stringResource(R.string.login_password),
                                 value = state.password,
                                 onValueChange = actions.onPasswordChange,
-                                textHint = "",
+                                placeholder = "",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                 visualTransformation = if (state.showPassword) {
                                     VisualTransformation.None

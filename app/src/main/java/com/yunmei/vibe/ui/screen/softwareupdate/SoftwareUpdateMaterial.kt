@@ -3,7 +3,6 @@ package com.yunmei.vibe.ui.screen.softwareupdate
 import android.text.format.Formatter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,10 +57,9 @@ import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
-import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
-import com.yunmei.vibe.ui.util.UpdateChannel
+import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 
 /**
@@ -312,7 +309,7 @@ private fun SettingsCard(
                 )
             },
             {
-                SegmentedDropdownItem(
+                AppDropdown(
                     icon = Icons.TwoTone.SwapVert,
                     title = stringResource(R.string.software_update_channel),
                     summary = stringResource(R.string.software_update_channel_summary),

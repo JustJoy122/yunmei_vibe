@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
-import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
+import com.yunmei.vibe.ui.component.common.AppDropdown
 
 /** 二级设置页「取码与打卡」的 Material 实现。 */
 @Composable
@@ -97,7 +97,7 @@ fun CodeAndSignSettingsMaterial(
                         )
                     },
                     {
-                        SegmentedDropdownItem(
+                        AppDropdown(
                             icon = Icons.TwoTone.LocationOn,
                             title = stringResource(id = R.string.settings_sign_location_mode),
                             items = signLocationItems,

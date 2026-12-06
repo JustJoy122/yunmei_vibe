@@ -1,6 +1,7 @@
 package com.yunmei.vibe.ui.screen.softwareupdate
 
 import android.text.format.Formatter
+import com.yunmei.vibe.ui.component.common.AppDropdown
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AltRoute
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.SwapVert
@@ -65,11 +65,9 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -304,21 +302,16 @@ private fun SettingsCard(
             checked = state.autoCheckUpdate,
             onCheckedChange = actions.onToggleAutoCheck,
         )
-        OverlayDropdownPreference(
+        AppDropdown(
+            icon = Icons.Rounded.SwapVert,
             title = stringResource(R.string.software_update_channel),
-            startAction = {
-                Icon(
-                    Icons.Rounded.SwapVert,
-                    contentDescription = null,
-                )
-            },
             summary = stringResource(R.string.software_update_channel_summary),
             items = listOf(
                 stringResource(R.string.software_update_channel_stable),
                 stringResource(R.string.software_update_channel_beta),
             ),
             selectedIndex = state.channelIndex,
-            onSelectedIndexChange = actions.onSelectChannel,
+            onItemSelected = actions.onSelectChannel,
         )
         ArrowPreference(
             title = stringResource(R.string.software_update_source_title),

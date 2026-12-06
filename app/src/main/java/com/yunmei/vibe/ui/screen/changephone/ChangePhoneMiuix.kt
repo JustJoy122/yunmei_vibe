@@ -18,8 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
-import com.yunmei.vibe.ui.component.miuix.EditText
 import com.yunmei.vibe.ui.component.common.AppWarningCard
+import com.yunmei.vibe.ui.component.common.AppTextField
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -84,16 +84,16 @@ fun ChangePhoneMiuix(state: ChangePhoneUiState, actions: ChangePhoneActions) {
                     .padding(top = 12.dp)
                     .fillMaxWidth(),
             ) {
-                EditText(
-                    title = stringResource(R.string.change_phone_current_tel),
+                AppTextField(
+                    label = stringResource(R.string.change_phone_current_tel),
                     value = state.currentTel.ifBlank {
                         stringResource(R.string.change_phone_current_tel_missing)
                     },
                     onValueChange = {},
                     enabled = false,
                 )
-                EditText(
-                    title = stringResource(R.string.change_phone_new_tel),
+                AppTextField(
+                    label = stringResource(R.string.change_phone_new_tel),
                     value = state.newTel,
                     onValueChange = actions.onNewTelChange,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -103,9 +103,9 @@ fun ChangePhoneMiuix(state: ChangePhoneUiState, actions: ChangePhoneActions) {
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    EditText(
+                    AppTextField(
                         modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.change_phone_code),
+                        label = stringResource(R.string.change_phone_code),
                         value = state.code,
                         onValueChange = actions.onCodeChange,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

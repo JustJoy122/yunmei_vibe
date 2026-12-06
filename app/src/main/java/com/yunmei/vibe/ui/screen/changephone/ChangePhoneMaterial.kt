@@ -37,8 +37,8 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
-import com.yunmei.vibe.ui.component.material.SegmentedTextField
 import com.yunmei.vibe.ui.component.common.AppWarningCard
+import com.yunmei.vibe.ui.component.common.AppTextField
 
 /**
  * 换绑手机号页的 Material 实现。
@@ -99,7 +99,7 @@ fun ChangePhoneMaterial(state: ChangePhoneUiState, actions: ChangePhoneActions) 
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 content = listOf(
                     {
-                        SegmentedTextField(
+                        AppTextField(
                             label = stringResource(R.string.change_phone_current_tel),
                             value = state.currentTel.ifBlank {
                                 stringResource(R.string.change_phone_current_tel_missing)
@@ -111,7 +111,7 @@ fun ChangePhoneMaterial(state: ChangePhoneUiState, actions: ChangePhoneActions) 
                         )
                     },
                     {
-                        SegmentedTextField(
+                        AppTextField(
                             label = stringResource(R.string.change_phone_new_tel),
                             value = state.newTel,
                             onValueChange = actions.onNewTelChange,
@@ -125,7 +125,7 @@ fun ChangePhoneMaterial(state: ChangePhoneUiState, actions: ChangePhoneActions) 
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SegmentedTextField(
+                            AppTextField(
                                 modifier = Modifier.weight(1f),
                                 label = stringResource(R.string.change_phone_code),
                                 value = state.code,

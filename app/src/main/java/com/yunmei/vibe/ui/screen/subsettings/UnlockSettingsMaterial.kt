@@ -30,9 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
-import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
-import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
+import com.yunmei.vibe.ui.component.common.AppSettingItem
 
 /** 二级设置页「开锁」的 Material 实现（骨架与「主题设置」二级页一致）。 */
 @Composable
@@ -78,17 +77,16 @@ fun UnlockSettingsMaterial(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 content = listOf(
                     {
-                        SegmentedSwitchItem(
+                        AppSettingItem(
                             icon = Icons.TwoTone.Bluetooth,
                             title = stringResource(id = R.string.unlock_quick_connect),
                             summary = stringResource(id = R.string.unlock_quick_connect_summary),
                             checked = state.settings.quickConnect,
-                            hapticScene = HapticScene.TOGGLE,
                             onCheckedChange = actions.onSetQuickConnect
                         )
                     },
                     {
-                        SegmentedSwitchItem(
+                        AppSettingItem(
                             icon = Icons.TwoTone.LockOpen,
                             title = stringResource(id = R.string.settings_auto_connect),
                             summary = stringResource(id = R.string.settings_auto_connect_summary),
@@ -97,7 +95,7 @@ fun UnlockSettingsMaterial(
                         )
                     },
                     {
-                        SegmentedSwitchItem(
+                        AppSettingItem(
                             icon = Icons.TwoTone.PowerSettingsNew,
                             title = stringResource(id = R.string.settings_auto_exit),
                             checked = state.settings.autoExit,

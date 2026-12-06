@@ -24,18 +24,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.ui.component.common.AppSettingItem
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 /** 二级设置页「开锁」的 Miuix 实现（骨架与「主题设置」二级页一致）。 */
@@ -44,7 +41,6 @@ fun UnlockSettingsMiuix(
     state: UnlockSettingsUiState,
     actions: UnlockSettingsActions,
 ) {
-    val context = LocalContext.current
     val scrollBehavior = MiuixScrollBehavior()
 
     Scaffold(
@@ -84,48 +80,26 @@ fun UnlockSettingsMiuix(
                     Column(modifier = Modifier.padding(vertical = 12.dp)) {
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column {
-                                SwitchPreference(
+                                AppSettingItem(
+                                    icon = Icons.Rounded.Bluetooth,
                                     title = stringResource(id = R.string.unlock_quick_connect),
                                     summary = stringResource(id = R.string.unlock_quick_connect_summary),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.Bluetooth,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(id = R.string.unlock_quick_connect),
-                                            tint = colorScheme.onBackground
-                                        )
-                                    },
                                     checked = state.settings.quickConnect,
-                                    onCheckedChange = {
-                                        Haptics.play(context, HapticScene.TOGGLE)
-                                        actions.onSetQuickConnect(it)
-                                    }
+                                    onCheckedChange = actions.onSetQuickConnect
                                 )
-                                SwitchPreference(
+                                AppSettingItem(
+                                    icon = Icons.Rounded.LockOpen,
                                     title = stringResource(id = R.string.settings_auto_connect),
                                     summary = stringResource(id = R.string.settings_auto_connect_summary),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.LockOpen,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(id = R.string.settings_auto_connect),
-                                            tint = colorScheme.onBackground
-                                        )
-                                    },
                                     checked = state.settings.autoConnect,
+                                    hapticScene = null,
                                     onCheckedChange = actions.onSetAutoConnect
                                 )
-                                SwitchPreference(
+                                AppSettingItem(
+                                    icon = Icons.Rounded.PowerSettingsNew,
                                     title = stringResource(id = R.string.settings_auto_exit),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.PowerSettingsNew,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(id = R.string.settings_auto_exit),
-                                            tint = colorScheme.onBackground
-                                        )
-                                    },
                                     checked = state.settings.autoExit,
+                                    hapticScene = null,
                                     onCheckedChange = actions.onSetAutoExit
                                 )
                             }

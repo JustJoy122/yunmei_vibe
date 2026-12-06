@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.settings
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.rounded.Key
@@ -31,7 +32,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -42,14 +42,14 @@ import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
 import com.yunmei.vibe.ui.component.miuix.SendLogDialog
 import com.yunmei.vibe.ui.theme.LocalEnableBlur
+import com.yunmei.vibe.ui.component.common.AppCard
+import com.yunmei.vibe.ui.component.common.AppTopBar
+import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
+import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.util.BlurredBar
 import com.yunmei.vibe.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -66,7 +66,7 @@ fun SettingPagerMiuix(
     actions: SettingsScreenActions,
     bottomInnerPadding: Dp,
 ) {
-    val scrollBehavior = MiuixScrollBehavior()
+    val topBar = rememberAppTopBarState()
     // 触感开关切换时自己播一次 TOGGLE，避免和 SwitchPreference 内部的点击反馈叠在一起。
     val context = LocalContext.current
     val enableBlur = LocalEnableBlur.current
@@ -82,10 +82,10 @@ fun SettingPagerMiuix(
     Scaffold(
         topBar = {
             BlurredBar(backdrop) {
-                TopAppBar(
-                    color = barColor,
+                AppTopBar(
                     title = stringResource(R.string.settings),
-                    scrollBehavior = scrollBehavior
+                    state = topBar,
+                    barColor = barColor,
                 )
             }
         },
@@ -98,7 +98,7 @@ fun SettingPagerMiuix(
                     .fillMaxHeight()
                     .scrollEndHaptic()
                     .overScrollVertical()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .appTopBarNestedScroll(topBar)
                     .padding(horizontal = 12.dp),
                 contentPadding = innerPadding,
                 overscrollEffect = null,
@@ -107,155 +107,144 @@ fun SettingPagerMiuix(
                     Spacer(Modifier.height(12.dp))
 
                     // 个性化（两个二级页入口：视觉与主题 / 交互与手势）
-                    SectionTitle(stringResource(R.string.settings_group_personal))
-                    Card(
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .fillMaxWidth(),
-                    ) {
-                        ArrowPreference(
-                            title = stringResource(id = R.string.settings_open_visual_theme),
-                            summary = stringResource(id = R.string.settings_open_visual_theme_summary),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.Palette,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_open_visual_theme),
-                                    tint = colorScheme.onBackground
-                                )
+                    AppCard(
+                        title = stringResource(R.string.settings_group_personal),
+                        modifier = Modifier.animateContentSize(),
+                        items = listOf(
+                            {
+                            ArrowPreference(
+                                title = stringResource(id = R.string.settings_open_visual_theme),
+                                summary = stringResource(id = R.string.settings_open_visual_theme_summary),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Palette,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(id = R.string.settings_open_visual_theme),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                onClick = actions.onOpenVisualAndTheme
+                            )
+                            ArrowPreference(
+                                title = stringResource(id = R.string.settings_open_interaction_gestures),
+                                summary = stringResource(id = R.string.settings_open_interaction_gestures_summary),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Gesture,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(id = R.string.settings_open_interaction_gestures),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                onClick = actions.onOpenInteractionAndGestures
+                            )
                             },
-                            onClick = actions.onOpenVisualAndTheme
-                        )
-                        ArrowPreference(
-                            title = stringResource(id = R.string.settings_open_interaction_gestures),
-                            summary = stringResource(id = R.string.settings_open_interaction_gestures_summary),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.Gesture,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_open_interaction_gestures),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            onClick = actions.onOpenInteractionAndGestures
-                        )
-                    }
+                        ),
+                    )
 
                     // 开锁（二级页入口）
                     // 门锁行为（开锁 / 取码与打卡 两个二级页入口，合并为一张卡片）
-                    SectionTitle(stringResource(R.string.settings_group_lock_behavior))
-                    Card(
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .fillMaxWidth(),
-                    ) {
-                        ArrowPreference(
-                            title = stringResource(R.string.settings_group_unlock),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.LockOpen,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(R.string.settings_group_unlock),
-                                    tint = colorScheme.onBackground
-                                )
+                    AppCard(
+                        title = stringResource(R.string.settings_group_lock_behavior),
+                        modifier = Modifier.animateContentSize(),
+                        items = listOf(
+                            {
+                            ArrowPreference(
+                                title = stringResource(R.string.settings_group_unlock),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.LockOpen,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.settings_group_unlock),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                onClick = actions.onOpenUnlockSettings
+                            )
+                            ArrowPreference(
+                                title = stringResource(R.string.settings_group_code_sign),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Key,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.settings_group_code_sign),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                onClick = actions.onOpenCodeAndSignSettings
+                            )
                             },
-                            onClick = actions.onOpenUnlockSettings
-                        )
-                        ArrowPreference(
-                            title = stringResource(R.string.settings_group_code_sign),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.Key,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(R.string.settings_group_code_sign),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            onClick = actions.onOpenCodeAndSignSettings
-                        )
-                    }
+                        ),
+                    )
 
 
                     // 通用（软件更新 / 关于）
-                    SectionTitle(stringResource(R.string.settings_group_general))
-                    Card(
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .fillMaxWidth(),
-                    ) {
-                        ArrowPreference(
-                            title = stringResource(id = R.string.settings_software_update),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.Update,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_software_update),
-                                    tint = colorScheme.onBackground
-                                )
+                    AppCard(
+                        title = stringResource(R.string.settings_group_general),
+                        modifier = Modifier.animateContentSize(),
+                        items = listOf(
+                            {
+                            ArrowPreference(
+                                title = stringResource(id = R.string.settings_software_update),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Update,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(id = R.string.settings_software_update),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                onClick = actions.onOpenSoftwareUpdate,
+                            )
+                            val about = stringResource(id = R.string.settings_about)
+                            ArrowPreference(
+                                title = about,
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Info,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = about,
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                onClick = actions.onOpenAbout,
+                            )
                             },
-                            onClick = actions.onOpenSoftwareUpdate,
-                        )
-                        val about = stringResource(id = R.string.settings_about)
-                        ArrowPreference(
-                            title = about,
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.Info,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = about,
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            onClick = actions.onOpenAbout,
-                        )
-                    }
+                        ),
+                    )
 
-                    SectionTitle(stringResource(R.string.settings_group_other))
-                    Card(
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .fillMaxWidth(),
-                    ) {
-                        ArrowPreference(
-                            title = stringResource(id = R.string.send_log),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.BugReport,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.send_log),
-                                    tint = colorScheme.onBackground
-                                )
+                    AppCard(
+                        title = stringResource(R.string.settings_group_other),
+                        modifier = Modifier.animateContentSize(),
+                        items = listOf(
+                            {
+                            ArrowPreference(
+                                title = stringResource(id = R.string.send_log),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.BugReport,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(id = R.string.send_log),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                onClick = { showSendLogDialog.value = true },
+                            )
+                            SendLogDialog(
+                                show = showSendLogDialog.value,
+                                onDismissRequest = { showSendLogDialog.value = false },
+                                loadingDialog = loadingDialog
+                            )
+                            // 安全存储不可用时的内联提示（方案 A：不弹阻断式对话框；恢复后自动隐藏）
+                            BackupSecureStoreWarning(show = !state.secureStoreAvailable)
+                            // 「备份与还原」入口（含口令输入 / SAF 文件选择 / 覆盖确认）
+                            BackupRestoreEntry()
                             },
-                            onClick = { showSendLogDialog.value = true },
-                        )
-                        SendLogDialog(
-                            show = showSendLogDialog.value,
-                            onDismissRequest = { showSendLogDialog.value = false },
-                            loadingDialog = loadingDialog
-                        )
-                        // 安全存储不可用时的内联提示（方案 A：不弹阻断式对话框；恢复后自动隐藏）
-                        BackupSecureStoreWarning(show = !state.secureStoreAvailable)
-                        // 「备份与还原」入口（含口令输入 / SAF 文件选择 / 覆盖确认）
-                        BackupRestoreEntry()
-                    }
+                        ),
+                    )
                     Spacer(Modifier.height(bottomInnerPadding))
                 }
             }
         }
     }
-}
-
-@Composable
-private fun SectionTitle(title: String) {
-    // InstallerX Revived 同款分组小标题：miuix 官方 SmallTitle
-    // （subtitle 14sp Bold + onBackgroundVariant 灰蓝色）。
-    // 间距规则：卡片组统一 bottom=12、顶 0；标题 top=0、bottom=12 ——
-    // 标题与上方卡片组 = 12（卡片 bottom）+ 0，与下方卡片组 = 12（标题 bottom）+ 0，视觉间距均匀。
-    // 本页 LazyColumn 已有 12dp 水平边距，左内边距取 16dp 使标题相对页面边缘 28dp，
-    // 与 InstallerX（页面无外边距 + SmallTitle 默认 28dp）视觉完全一致。
-    SmallTitle(
-        text = title,
-        // 统一间距（全 App 唯一口径）：上方 12，下方 0 由卡片自身的 12dp 顶距补齐 → 视觉 12/12。
-        insideMargin = PaddingValues(start = 16.dp, top = 20.dp, end = 28.dp, bottom = 0.dp),
-    )
 }

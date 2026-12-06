@@ -21,26 +21,24 @@ import androidx.compose.material.icons.twotone.Palette
 import androidx.compose.material.icons.twotone.Update
 import androidx.compose.material.icons.twotone.Gesture
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.SignLocationMode
-import com.yunmei.vibe.ui.component.material.SegmentedColumn
+import com.yunmei.vibe.ui.component.common.AppCard
+import com.yunmei.vibe.ui.component.common.AppTopBar
+import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
+import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
@@ -56,7 +54,7 @@ fun SettingPagerMaterial(
     actions: SettingsScreenActions,
     bottomInnerPadding: Dp,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val topBar = rememberAppTopBarState()
     val snackBarHost = remember { SnackbarHostState() }
     var showBottomSheet by remember { mutableStateOf(false) }
     // 下拉顺序与文案统一取 SignLocationMode.entries（原先首页/设置动作/两个页面各自维护，易错位）。
@@ -66,7 +64,7 @@ fun SettingPagerMaterial(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            TopBar(scrollBehavior = scrollBehavior)
+            AppTopBar(title = stringResource(R.string.settings), state = topBar)
         },
         snackbarHost = { SnackBarHost(hostState = snackBarHost, modifier = Modifier.padding(bottom = bottomInnerPadding)) },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
@@ -74,16 +72,16 @@ fun SettingPagerMaterial(
         Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .appTopBarNestedScroll(topBar)
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
             // 个性化（两个二级页入口：视觉与主题 / 交互与手势）
-            SegmentedColumn(
+            AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_personal),
-                content = listOf(
+                items = listOf(
                     {
                         SegmentedListItem(
                             onClick = actions.onOpenVisualAndTheme,
@@ -121,10 +119,10 @@ fun SettingPagerMaterial(
 
             // 开锁（二级页入口）
             // 门锁行为（开锁 / 取码与打卡 两个二级页入口，合并为一张卡片）
-            SegmentedColumn(
+            AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_lock_behavior),
-                content = listOf(
+                items = listOf(
                     {
                         SegmentedListItem(
                             onClick = actions.onOpenUnlockSettings,
@@ -146,10 +144,10 @@ fun SettingPagerMaterial(
 
 
             // 通用（软件更新 / 关于）
-            SegmentedColumn(
+            AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_general),
-                content = listOf(
+                items = listOf(
                     {
                         SegmentedListItem(
                             onClick = actions.onOpenSoftwareUpdate,
@@ -183,10 +181,10 @@ fun SettingPagerMaterial(
             // 其他
             // 安全存储不可用时的内联提示（方案 A：设置页，不弹阻断式对话框；恢复后自动隐藏）
             BackupSecureStoreWarning(show = !state.secureStoreAvailable)
-            SegmentedColumn(
+            AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_other),
-                content = listOf(
+                items = listOf(
                     {
                         SegmentedListItem(
                             onClick = { showBottomSheet = true },
@@ -216,19 +214,4 @@ fun SettingPagerMaterial(
             Spacer(modifier = Modifier.height(bottomInnerPadding))
         }
     }
-}
-
-@Composable
-private fun TopBar(
-    scrollBehavior: TopAppBarScrollBehavior? = null
-) {
-    LargeFlexibleTopAppBar(
-        title = { Text(stringResource(R.string.settings)) },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-        scrollBehavior = scrollBehavior
-    )
 }

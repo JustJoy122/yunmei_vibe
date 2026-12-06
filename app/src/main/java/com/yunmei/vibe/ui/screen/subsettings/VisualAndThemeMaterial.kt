@@ -3,6 +3,10 @@ package com.yunmei.vibe.ui.screen.subsettings
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.twotone.Check
 import androidx.compose.material.icons.twotone.DarkMode
+import com.yunmei.vibe.ui.component.common.AppCard
+import com.yunmei.vibe.ui.component.common.AppTopBar
+import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
+import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.material.ScaleDialogMaterial
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
@@ -66,16 +70,13 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.TopAppBarDefaults
 import com.yunmei.vibe.ui.theme.dynamicBaseColorScheme
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,7 +90,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -106,7 +106,6 @@ import com.yunmei.vibe.core.Haptics
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.component.bottombar.BottomBarDestinationMaterial
-import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
@@ -183,7 +182,7 @@ fun VisualAndThemeMaterial(
     state: VisualAndThemeUiState,
     actions: VisualAndThemeActions,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val topBar = rememberAppTopBarState()
     val uiState = state.uiState
     val currentColorMode = state.currentColorMode
     val currentKeyColor = uiState.keyColor
@@ -194,19 +193,10 @@ fun VisualAndThemeMaterial(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            LargeFlexibleTopAppBar(
-                navigationIcon = {
-                    IconButton(
-                        onClick = actions.onBack
-                    ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null) }
-                },
-                title = { Text(stringResource(R.string.settings_open_visual_theme)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                scrollBehavior = scrollBehavior
+            AppTopBar(
+                title = stringResource(R.string.settings_open_visual_theme),
+                state = topBar,
+                onBack = actions.onBack,
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
@@ -217,7 +207,7 @@ fun VisualAndThemeMaterial(
         Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .appTopBarNestedScroll(topBar)
                 .verticalScroll(rememberScrollState())
                 .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -316,9 +306,9 @@ fun VisualAndThemeMaterial(
             GroupHeader(text = stringResource(R.string.settings_visual_theme_color))
 
             // 界面风格挪到列表卡片的第一行，四行共用一张卡。
-            SegmentedColumn(
+            AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                content = listOf(
+                items = listOf(
                     {
                         SegmentedDropdownItem(
                             icon = Icons.TwoTone.Style,
@@ -368,9 +358,9 @@ fun VisualAndThemeMaterial(
             // 本组只保留「页面缩放」，其余四项仅出现在 VisualAndThemeMiuix。
             GroupHeader(text = stringResource(R.string.settings_visual_theme_material))
 
-            SegmentedColumn(
+            AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                content = listOf(
+                items = listOf(
                     {
                         var showScaleDialog by rememberSaveable { mutableStateOf(false) }
                         SegmentedSliderItem(

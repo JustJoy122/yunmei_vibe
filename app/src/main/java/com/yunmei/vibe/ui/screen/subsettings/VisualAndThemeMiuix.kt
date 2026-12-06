@@ -2,9 +2,6 @@ package com.yunmei.vibe.ui.screen.subsettings
 
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.animation.animateContentSize
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.ViewCarousel
-import androidx.compose.material.icons.rounded.Swipe
 import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
@@ -15,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -35,7 +31,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuOpen
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CallToAction
@@ -51,29 +46,20 @@ import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Wallpaper
 import com.yunmei.vibe.ui.theme.dynamicBaseColorScheme
 import androidx.compose.ui.platform.LocalContext
-import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
-import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.materialkolor.PaletteStyle
@@ -89,19 +75,14 @@ import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppTopBar
 import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.common.AppDropdown
+import com.yunmei.vibe.ui.component.common.AppSlider
 import com.yunmei.vibe.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -194,22 +175,12 @@ fun VisualAndThemeMiuix(
                         title = stringResource(R.string.settings_visual_theme_color),
                         items = listOf(
                             {
-                            OverlayDropdownPreference(
+                            AppDropdown(
+                                icon = Icons.Rounded.DisplaySettings,
                                 title = stringResource(R.string.settings_ui_mode),
                                 items = listOf("Miuix", "Material"),
-                                startAction = {
-                                    Icon(
-                                        Icons.Rounded.DisplaySettings,
-                                        modifier = Modifier.padding(end = 6.dp),
-                                        contentDescription = stringResource(R.string.settings_ui_mode),
-                                        tint = colorScheme.onBackground
-                                    )
-                                },
                                 selectedIndex = if (uiState.uiMode == "material") 1 else 0,
-                                onSelectedIndexChange = { index ->
-    Haptics.play(context, HapticScene.TAP)
-    actions.onSetUiModeIndex(index)
-    },
+                                onItemSelected = actions.onSetUiModeIndex,
                             )
 
                             // AMOLED 纯黑：与 Material 侧的开关同一个偏好，深色下把页面底色、卡片、
@@ -273,22 +244,12 @@ fun VisualAndThemeMiuix(
                                 stringResource(id = R.string.color_sakura),
                             )
                             val colorValues = listOf(0) + keyColorOptions
-                            OverlayDropdownPreference(
+                            AppDropdown(
+                                icon = Icons.Rounded.Colorize,
                                 title = stringResource(id = R.string.settings_key_color),
                                 items = colorItems,
-                                startAction = {
-                                    Icon(
-                                        Icons.Rounded.Colorize,
-                                        modifier = Modifier.padding(end = 6.dp),
-                                        contentDescription = stringResource(id = R.string.settings_key_color),
-                                        tint = colorScheme.onBackground
-                                    )
-                                },
                                 selectedIndex = colorValues.indexOf(uiState.keyColor).takeIf { it >= 0 } ?: 0,
-                                onSelectedIndexChange = { index ->
-                                Haptics.play(context, HapticScene.TAP)
-                                    actions.onSetKeyColor(colorValues[index])
-                                }
+                                onItemSelected = { index -> actions.onSetKeyColor(colorValues[index]) },
                             )
 
                             AnimatedVisibility(
@@ -296,41 +257,21 @@ fun VisualAndThemeMiuix(
                             ) {
                                 Column {
                                     val styles = PaletteStyle.entries
-                                    OverlayDropdownPreference(
+                                    AppDropdown(
+                                        icon = Icons.Rounded.Style,
                                         title = stringResource(R.string.settings_color_style),
-                                        startAction = {
-                                            Icon(
-                                                Icons.Rounded.Style,
-                                                modifier = Modifier.padding(end = 6.dp),
-                                                contentDescription = stringResource(id = R.string.settings_color_style),
-                                                tint = colorScheme.onBackground
-                                            )
-                                        },
                                         items = styles.map { it.name },
                                         selectedIndex = styles.indexOfFirst { it.name == uiState.colorStyle }.coerceAtLeast(0),
-                                        onSelectedIndexChange = { index ->
-                                        Haptics.play(context, HapticScene.TAP)
-                                            actions.onSetColorStyle(styles[index].name)
-                                        }
+                                        onItemSelected = { index -> actions.onSetColorStyle(styles[index].name) },
                                     )
 
                                     val specs = ColorSpec.SpecVersion.entries
-                                    OverlayDropdownPreference(
+                                    AppDropdown(
+                                        icon = Icons.Rounded.DesignServices,
                                         title = stringResource(R.string.settings_color_spec),
-                                        startAction = {
-                                            Icon(
-                                                Icons.Rounded.DesignServices,
-                                                modifier = Modifier.padding(end = 6.dp),
-                                                contentDescription = stringResource(id = R.string.settings_color_spec),
-                                                tint = colorScheme.onBackground
-                                            )
-                                        },
                                         items = specs.map { it.name },
                                         selectedIndex = specs.indexOfFirst { it.name == uiState.colorSpec }.coerceAtLeast(0),
-                                        onSelectedIndexChange = { index ->
-                                        Haptics.play(context, HapticScene.TAP)
-                                            actions.onSetColorSpec(specs[index].name)
-                                        }
+                                        onItemSelected = { index -> actions.onSetColorSpec(specs[index].name) },
                                     )
                                 }
                             }
@@ -369,28 +310,20 @@ fun VisualAndThemeMiuix(
                             // 「顶栏模糊样式」仅在模糊开启时出现；渐进档在 API 33 以下由 BlurExt 自动回退高斯，
                             // 因此这里不按版本隐藏，避免用户在受支持的机器上找不到入口。
                             AnimatedVisibility(visible = uiState.enableBlur) {
-                                OverlayDropdownPreference(
+                                AppDropdown(
+                                    icon = Icons.Rounded.Tune,
                                     title = stringResource(R.string.settings_blur_style),
                                     items = listOf(
                                         stringResource(R.string.settings_blur_style_gaussian),
                                         stringResource(R.string.settings_blur_style_progressive),
                                     ),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.Tune,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(R.string.settings_blur_style),
-                                            tint = colorScheme.onBackground
-                                        )
-                                    },
                                     selectedIndex = if (uiState.blurStyle == SettingsRepository.BLUR_STYLE_PROGRESSIVE) 1 else 0,
-                                    onSelectedIndexChange = { index ->
-                                    Haptics.play(context, HapticScene.TAP)
+                                    onItemSelected = { index ->
                                         actions.onSetBlurStyle(
                                             if (index == 1) SettingsRepository.BLUR_STYLE_PROGRESSIVE
                                             else SettingsRepository.BLUR_STYLE_GAUSSIAN
                                         )
-                                    }
+                                    },
                                 )
                             }
                             SwitchPreference(
@@ -439,41 +372,17 @@ fun VisualAndThemeMiuix(
                         title = "",
                         items = listOf(
                             {
-                            var sliderValue by remember(uiState.pageScale) { mutableFloatStateOf(uiState.pageScale) }
-                            ArrowPreference(
+                            AppSlider(
+                                icon = Icons.Rounded.AspectRatio,
                                 title = stringResource(id = R.string.settings_page_scale),
-                                startAction = {
-                                    Icon(
-                                        Icons.Rounded.AspectRatio,
-                                        modifier = Modifier.padding(end = 6.dp),
-                                        contentDescription = stringResource(id = R.string.settings_page_scale),
-                                        tint = colorScheme.onBackground
-                                    )
-                                },
-                                endActions = {
-                                    Text(
-                                        text = "${(sliderValue * 100).toInt()}%",
-                                        color = colorScheme.onSurfaceVariantActions,
-                                    )
-                                },
-                                onClick = { showScaleDialog.value = !showScaleDialog.value },
+                                value = uiState.pageScale,
+                                valueRange = 0.8f..1.1f,
+                                valueText = "${(uiState.pageScale * 100).toInt()}%",
+                                onClickValue = { showScaleDialog.value = !showScaleDialog.value },
                                 holdDownState = showScaleDialog.value,
-                                bottomAction = {
-                                    Slider(
-                                        value = sliderValue,
-                                        onValueChange = {
-                                            sliderValue = it
-                                        },
-                                        onValueChangeFinished = {
-                                            actions.onSetPageScale(sliderValue)
-                                        },
-                                        valueRange = 0.8f..1.1f,
-                                        showKeyPoints = true,
-                                        keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
-                                        magnetThreshold = 0.01f,
-                                        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                                    )
-                                },
+                                keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
+                                magnetThreshold = 0.01f,
+                                onValueChangeFinished = { actions.onSetPageScale(it) },
                             )
                             ScaleDialog(
                                 show = showScaleDialog.value,

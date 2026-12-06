@@ -10,15 +10,8 @@ import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.material.ScaleDialogMaterial
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.twotone.Description
-import androidx.compose.material.icons.twotone.ViewCarousel
-import androidx.compose.material.icons.twotone.Swipe
-import androidx.compose.material.icons.rounded.ViewCarousel
-import androidx.compose.material.icons.rounded.Swipe
 import android.annotation.SuppressLint
 import android.content.Context
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -49,7 +42,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -57,30 +49,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.twotone.MenuOpen
 import androidx.compose.material.icons.twotone.AspectRatio
 import androidx.compose.material.icons.twotone.Brightness3
 import androidx.compose.material.icons.twotone.Brightness4
 import androidx.compose.material.icons.twotone.Brightness7
 import androidx.compose.material.icons.twotone.DesignServices
 import androidx.compose.material.icons.twotone.Style
-import androidx.compose.material.icons.twotone.SwapHoriz
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import com.yunmei.vibe.ui.theme.dynamicBaseColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -103,13 +88,10 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.HapticScene
 import com.yunmei.vibe.core.Haptics
-import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
-import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.component.bottombar.BottomBarDestinationMaterial
-import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
-import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
-import com.yunmei.vibe.ui.component.material.TonalCard
+import com.yunmei.vibe.ui.component.common.AppDropdown
+import com.yunmei.vibe.ui.component.common.AppSlider
 import com.yunmei.vibe.ui.theme.ColorMode
 import com.yunmei.vibe.ui.theme.keyColorOptions
 import java.util.concurrent.ConcurrentHashMap
@@ -310,7 +292,7 @@ fun VisualAndThemeMaterial(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 items = listOf(
                     {
-                        SegmentedDropdownItem(
+                        AppDropdown(
                             icon = Icons.TwoTone.Style,
                             title = stringResource(R.string.settings_ui_mode),
                             items = listOf("Miuix", "Material"),
@@ -329,7 +311,7 @@ fun VisualAndThemeMaterial(
                     },
                     {
                         val styles = PaletteStyle.entries
-                        SegmentedDropdownItem(
+                        AppDropdown(
                             icon = Icons.TwoTone.Style,
                             title = stringResource(R.string.settings_color_style),
                             items = styles.map { it.name },
@@ -341,7 +323,7 @@ fun VisualAndThemeMaterial(
                     },
                     {
                         val specs = ColorSpec.SpecVersion.entries
-                        SegmentedDropdownItem(
+                        AppDropdown(
                             icon = Icons.TwoTone.DesignServices,
                             title = stringResource(R.string.settings_color_spec),
                             items = specs.map { it.name },
@@ -363,13 +345,16 @@ fun VisualAndThemeMaterial(
                 items = listOf(
                     {
                         var showScaleDialog by rememberSaveable { mutableStateOf(false) }
-                        SegmentedSliderItem(
+                        AppSlider(
                             icon = Icons.TwoTone.AspectRatio,
                             title = stringResource(R.string.settings_page_scale),
                             value = uiState.pageScale,
                             valueRange = 0.8f..1.1f,
                             valueText = "${(uiState.pageScale * 100).roundToInt()}%",
                             onClickValue = { showScaleDialog = true },
+                            holdDownState = showScaleDialog,
+                            keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
+                            magnetThreshold = 0.01f,
                             onValueChangeFinished = { actions.onSetPageScale(it) },
                         )
                         ScaleDialogMaterial(

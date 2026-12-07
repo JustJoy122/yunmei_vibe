@@ -43,6 +43,7 @@ fun CodeAndSignSettingsScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> CodeAndSignSettingsMiuix(state, actions)
+        UiMode.Coui -> CodeAndSignSettingsCoui(state, actions)
         else -> CodeAndSignSettingsMaterial(state, actions)
     }
 }

@@ -129,6 +129,32 @@ private fun AppConfirmDialogMaterial(
  * - 破坏性操作用 `visuals.destructive` 控制主按钮颜色，COUI 的
  *   `textButtonColors()` 目前没有暴露 error 档，故仅做提示文案层面的区分。
  */
+/**
+ * COUI 的 `WindowDialog` 的 `summary` 只有纯文本插槽，没有富文本渲染。
+ *
+ * 这里做一次极简的标记剥离：保留全部文字内容，只去掉标题井号、加粗/斜体星号、
+ * 行内代码反引号、链接的方括号与圆括号，以及 HTML 标签。提示依然可读，
+ * 只是没有加粗、没有链接样式。真正的富文本仍由 Material/Miuix 分支渲染。
+ */
+private fun plainTextForCoui(source: String?, isMarkdown: Boolean, isHtml: Boolean): String? {
+    if (source.isNullOrBlank()) return source
+    val withoutTags = if (isHtml) source.replace(Regex("<[^>]+>"), "") else source
+    if (!isMarkdown) return withoutTags
+    return withoutTags
+        .replace(Regex("```[\\s\\S]*?```"), "")
+        .replace(Regex("`([^`]*)`"), "$1")
+        .replace(Regex("\\*\\*([^*]*)\\*\\*"), "$1")
+        .replace(Regex("__([^_]*)__"), "$1")
+        .replace(Regex("\\*([^*\\n]+)\\*"), "$1")
+        .replace(Regex("_([^_\\n]+)_"), "$1")
+        .replace(Regex("!?\\[([^\\]]*)]\\(([^)]*)\\)"), "$1（$2）")
+        .replace(Regex("(?m)^\\s{0,3}#{1,6}\\s*"), "")
+        .replace(Regex("(?m)^\\s{0,3}[-*+]\\s+"), "· ")
+        .replace(Regex("(?m)^\\s{0,3}\\d+\\.\\s+"), "· ")
+        .replace(Regex("\\n{3,}"), "\n\n")
+        .trim()
+}
+
 @Composable
 private fun AppConfirmDialogCoui(
     visuals: ConfirmDialogVisuals,
@@ -139,7 +165,7 @@ private fun AppConfirmDialogCoui(
     CouiWindowDialog(
         show = showDialog.value,
         title = visuals.title,
-        summary = visuals.content,
+        summary = plainTextForCoui(visuals.content, visuals.isMarkdown, visuals.isHtml),
         onDismissRequest = {
             dismiss()
             showDialog.value = false

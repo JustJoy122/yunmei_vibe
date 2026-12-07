@@ -48,6 +48,18 @@ fun AppDropdown(
             onItemSelected = onItemSelected,
         )
 
+        // COUI 目前只提供行内实现 DropdownImpl / DropdownHeaderItem，没有公开的
+        // 下拉入口组件，这里先复用 miuix 的下拉（外观差异留待 COUI 补组件）。
+        UiMode.Coui -> MiuixDropdownFallback(
+            title = title,
+            items = items,
+            selectedIndex = selectedIndex,
+            onItemSelected = onItemSelected,
+            icon = icon,
+            summary = summary,
+            enabled = enabled,
+        )
+
         else -> {
             val context = LocalContext.current
             OverlayDropdownPreference(
@@ -73,4 +85,39 @@ fun AppDropdown(
             )
         }
     }
+}
+
+/** miuix 下拉的独立版本，供 Miuix 与 COUI 两个分支复用。 */
+@Composable
+private fun MiuixDropdownFallback(
+    title: String,
+    items: List<String>,
+    selectedIndex: Int,
+    onItemSelected: (Int) -> Unit,
+    icon: ImageVector?,
+    summary: String?,
+    enabled: Boolean,
+) {
+    val context = LocalContext.current
+    OverlayDropdownPreference(
+        title = title,
+        summary = summary,
+        startAction = icon?.let {
+            {
+                Icon(
+                    imageVector = it,
+                    contentDescription = title,
+                    modifier = Modifier.padding(end = 6.dp),
+                    tint = colorScheme.onBackground,
+                )
+            }
+        },
+        items = items,
+        enabled = enabled,
+        selectedIndex = selectedIndex,
+        onSelectedIndexChange = { index ->
+            AppHaptics.perform(context, HapticType.TAP)
+            onItemSelected(index)
+        },
+    )
 }

@@ -1,5 +1,7 @@
 package com.yunmei.vibe.ui.component.common
 
+import io.github.suqi8.coui.kmp.window.WindowDialog as CouiWindowDialog
+import io.github.suqi8.coui.kmp.basic.TextButton as CouiTextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +55,13 @@ fun AppConfirmDialog(
 ) {
     when (LocalUiMode.current) {
         UiMode.Material -> AppConfirmDialogMaterial(visuals, confirm, dismiss, showDialog)
+        UiMode.Coui -> AppConfirmDialogCoui(
+            visuals = visuals,
+            confirm = confirm,
+            dismiss = dismiss,
+            showDialog = showDialog,
+        )
+
         else -> AppConfirmDialogMiuix(visuals, confirm, dismiss, showDialog)
     }
 }
@@ -110,6 +119,55 @@ private fun AppConfirmDialogMaterial(
             }
         }
     )
+}
+
+/**
+ * COUI 分支：使用 COUI 的 `WindowDialog`，按钮用 COUI 的 `TextButton`。
+ *
+ * 与 Material/Miuix 分支的差异（暂时接受）：
+ * - Markdown/HTML 内容不做富文本渲染，只按纯文本展示；
+ * - 破坏性操作用 `visuals.destructive` 控制主按钮颜色，COUI 的
+ *   `textButtonColors()` 目前没有暴露 error 档，故仅做提示文案层面的区分。
+ */
+@Composable
+private fun AppConfirmDialogCoui(
+    visuals: ConfirmDialogVisuals,
+    confirm: () -> Unit,
+    dismiss: () -> Unit,
+    showDialog: MutableState<Boolean>,
+) {
+    CouiWindowDialog(
+        show = showDialog.value,
+        title = visuals.title,
+        summary = visuals.content,
+        onDismissRequest = {
+            dismiss()
+            showDialog.value = false
+        },
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.padding(top = 12.dp)
+        ) {
+            CouiTextButton(
+                text = visuals.dismiss ?: stringResource(id = android.R.string.cancel),
+                onClick = {
+                    dismiss()
+                    showDialog.value = false
+                },
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(20.dp))
+            CouiTextButton(
+                text = visuals.confirm ?: stringResource(id = android.R.string.ok),
+                onClick = {
+                    confirm()
+                    showDialog.value = false
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
 }
 
 @Composable

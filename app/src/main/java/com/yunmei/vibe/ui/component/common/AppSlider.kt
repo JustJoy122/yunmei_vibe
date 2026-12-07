@@ -1,5 +1,16 @@
 package com.yunmei.vibe.ui.component.common
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Modifier
+import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import io.github.suqi8.coui.kmp.basic.Slider as CouiSlider
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,6 +70,49 @@ fun AppSlider(
             onClickValue = onClickValue,
             onValueChangeFinished = onValueChangeFinished,
         )
+
+        UiMode.Coui -> {
+            var sliderValue by remember(value) {
+                mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    icon?.let {
+                        CouiIcon(
+                            imageVector = it,
+                            contentDescription = title,
+                            modifier = Modifier.padding(end = 12.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        CouiText(text = title)
+                        summary?.let {
+                            CouiText(
+                                text = it,
+                                modifier = Modifier.padding(top = 2.dp),
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                    CouiText(text = valueText, modifier = Modifier.padding(start = 8.dp))
+                }
+                CouiSlider(
+                    value = sliderValue,
+                    onValueChange = { sliderValue = it },
+                    onValueChangeFinished = { onValueChangeFinished(sliderValue) },
+                    valueRange = valueRange,
+                    steps = steps,
+                    enabled = enabled,
+                    showKeyPoints = keyPoints.isNotEmpty(),
+                    keyPoints = keyPoints.ifEmpty { null },
+                    magnetThreshold = magnetThreshold,
+                )
+            }
+        }
 
         else -> {
             // 拖动期间只改本地值，松手才回写偏好，避免每一帧都写盘 + 整屏重组。

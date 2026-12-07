@@ -8,6 +8,10 @@
 
 package com.yunmei.vibe.ui.component.common
 
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.basic.SmallTopAppBar as CouiSmallTopAppBar
+import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -52,6 +56,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 sealed interface AppTopBarState {
     class Material(val scrollBehavior: TopAppBarScrollBehavior) : AppTopBarState
     class Miuix(val scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior) : AppTopBarState
+
+    /**
+     * COUI 分支不持有滚动行为：COUI 的 `TopAppBar` 折叠依赖它自己的
+     * `ScrollBehavior`（`coui-ui` 目前没有对外暴露 remember 工厂），
+     * 因此这里先使用不折叠的 `SmallTopAppBar`。
+     */
+    data object Coui : AppTopBarState
 }
 
 /** 按当前界面模式创建对应的顶栏状态。 */
@@ -61,6 +72,8 @@ fun rememberAppTopBarState(): AppTopBarState {
         UiMode.Material -> AppTopBarState.Material(
             TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
         )
+
+        UiMode.Coui -> AppTopBarState.Coui
 
         else -> AppTopBarState.Miuix(MiuixScrollBehavior())
     }
@@ -106,6 +119,22 @@ fun AppTopBar(
             scrollBehavior = state.scrollBehavior,
         )
 
+        AppTopBarState.Coui -> CouiSmallTopAppBar(
+            title = title,
+            color = barColor ?: COUITheme.colorScheme.backgroundWithCard,
+            navigationIcon = {
+                if (onBack != null) {
+                    CouiIconButton(onClick = onBack) {
+                        CouiIcon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = null,
+                        )
+                    }
+                }
+            },
+            actions = actions,
+        )
+
         is AppTopBarState.Miuix -> MiuixTopAppBar(
             color = barColor ?: colorScheme.surface,
             title = title,
@@ -141,5 +170,8 @@ fun Modifier.appTopBarNestedScroll(state: AppTopBarState): Modifier {
     return when (state) {
         is AppTopBarState.Material -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
         is AppTopBarState.Miuix -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
+
+        // COUI 使用不折叠的 SmallTopAppBar，内容不需要接嵌套滚动。
+        AppTopBarState.Coui -> this
     }
 }

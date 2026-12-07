@@ -9,6 +9,39 @@
 并在文件末尾维护链接定义，使版本号在 Markdown 渲染时可点击。
 
 ---
+
+## [0.5.1] - 2026-12-07
+
+**Full changelog**: [v0.5.0...v0.5.1](https://github.com/JustJoy122/yunmei_vibe/compare/v0.5.0...v0.5.1)
+
+### 添加
+
+- 软件更新二级页：检查更新、按版本分组的更新日志、正式版 / 测试版通道切换、启动自动检查开关、「跳过此版本」；支持应用内下载、进度显示、SHA-256 校验，校验通过后拉起系统安装器。
+- 下载镜像：内置 10 条 GitHub 加速前缀与直连，自动 / 手动切换；进入页面并发测速（HEAD 失败退回 Range 请求，单源 1500ms 超时），按延迟升序展示，结果缓存 30 分钟。
+- 实况通知扩展到 vivo 原子岛与 OPPO 流体云：厂商能力可用时挂载对应参数，不可用时静默退回原有通知，不影响主流程。
+- 系统选择器：相册与文件选择统一改用 Photo Picker 与 SAF，不再依赖存储权限。
+- 触感反馈统一为 `AppHaptics`（TAP / TOGGLE / SUCCESS / ERROR / LONG_PRESS 五类），振幅随「震动强度」缩放；新增长按反馈。
+- 跨主题中间件：`AppCard`、`AppTopBar`、`AppDropdown`、`AppSlider`、`AppSettingItem`、`AppTextField`、`AppWarningCard`、`AppConfirmDialog`、`AppStatusTag`、`AppAvatarPickerMenu`、`AppColorTokens`，页面按「组件内部分派、页面不再写 when」的方式接入。
+- 自动截图工作流增强：底栏按钮加 `testTag` 并暴露为资源 id，查找改为 `By.res → By.desc → By.text` 三级兜底，失败时同时输出界面层级与截图。
+
+### 更改
+
+- 设置页改为「一级分类 + 二级配置」：「视觉与主题」「交互与手势」两个二级页承接原「外观与个性化」的全部条目，一级页只保留入口。
+- 「视觉与主题」页按参考项目重排：取色与深色模式改为无卡片背景的顶层行，其后是「界面风格 / AMOLED / 色彩风格 / 色彩标准」卡片组与「界面材质与尺寸」卡片组。
+- 触感与返回逻辑收拢：新增 `Navigator.safePop()`，9 处返回入口统一走「仅在 RESUMED 时出栈」，转场动画期间不再重复回退。
+- 更新检查改为优先比较 `versionCode`（正文标注或资产名均可解析），缺失时回退版本名比较；Release 同时产出 `SHA256SUMS.txt` 与 `<apk>.sha256`。
+- 依赖更新：uiautomator 2.4.1（解决 `concurrent-futures` 版本约束冲突）、datastore 1.3.0、Gradle Wrapper 9.9.3。
+
+### 修复
+
+- 更新检查读取 `SHA256SUMS.txt` 时固定读 64KB，会在小文件上抛 `EOFException` 并静默失败，改为整读并限制上限。
+- `versionCode` 解析兼容 `versionCode 33`、`versionCode: 33`、全角冒号等写法。
+- 关闭莫奈取色时，首页「门锁就绪」横幅的固定品牌绿散落在页面内，已集中到 `AppBannerColors`。
+
+### 移除
+
+- 零调用点的 `AppSwitch.kt`，以及 `lint-baseline.xml` 中 12 条已失效的 `UnusedResources` 记录、13 条失去引用的字符串。
+
 ## [0.5.0] - 2026-11-27
 
 **Full changelog**: [v0.4.9...v0.5.0](https://github.com/JustJoy122/yunmei_vibe/compare/v0.4.9...v0.5.0)
@@ -658,6 +691,8 @@
 注意：标签需与标题中的 [x.y.z] 完全一致，Markdown 渲染时版本号才可点击。
 -->
 [Unreleased]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.5.0...HEAD
+[0.5.1]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.5.0...v0.5.1
+
 [0.5.0]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.4.9...v0.5.0
 [0.4.9]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.4.7...v0.4.8

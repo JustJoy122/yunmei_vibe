@@ -139,6 +139,7 @@ fun ProfileScreen(
 
     when (LocalUiMode.current) {
         UiMode.Material -> ProfileScreenMaterial(state, actions)
+        UiMode.Coui -> ProfileScreenCoui(state, actions)
         else -> ProfileScreenMiuix(state, actions)
     }
 
@@ -396,10 +397,10 @@ private fun ProfileIdentity(
 }
 
 /** 一行信息：标签 + 值；值空则由调用方过滤掉。 */
-private data class ProfileRow(val label: String, val value: String)
+internal data class ProfileRow(val label: String, val value: String)
 
 @Composable
-private fun basicRows(state: ProfileUiState): List<ProfileRow> {
+internal fun basicRows(state: ProfileUiState): List<ProfileRow> {
     val stuNo = state.profile?.stuNo?.takeIf { it.isNotBlank() }
         ?: state.profile?.userId?.takeIf { it.isNotBlank() }
     // 手机号不再是普通信息行：它在「账号信息」分组末尾以可点击列表项呈现（换绑入口）。
@@ -409,7 +410,7 @@ private fun basicRows(state: ProfileUiState): List<ProfileRow> {
 }
 
 @Composable
-private fun educationRows(state: ProfileUiState): List<ProfileRow> {
+internal fun educationRows(state: ProfileUiState): List<ProfileRow> {
     val profile = state.profile
     return listOfNotNull(
         profile?.collegeName?.takeIf { it.isNotBlank() }
@@ -424,7 +425,7 @@ private fun educationRows(state: ProfileUiState): List<ProfileRow> {
 }
 
 @Composable
-private fun dormRows(state: ProfileUiState): List<ProfileRow> {
+internal fun dormRows(state: ProfileUiState): List<ProfileRow> {
     val profile = state.profile
     return listOfNotNull(
         profile?.areaName?.takeIf { it.isNotBlank() }

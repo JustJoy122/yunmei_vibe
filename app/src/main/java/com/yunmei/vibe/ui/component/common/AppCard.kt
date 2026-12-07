@@ -48,7 +48,7 @@ fun AppCard(
             content = items,
         )
 
-        UiMode.Miuix -> Column(modifier = modifier) {
+        else -> Column(modifier = modifier) {
             if (title.isNotEmpty()) {
                 SmallTitle(
                     text = title,

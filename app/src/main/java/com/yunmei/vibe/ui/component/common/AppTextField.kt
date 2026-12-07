@@ -59,7 +59,7 @@ fun AppTextField(
             },
         )
 
-        UiMode.Miuix -> EditText(
+        else -> EditText(
             title = label,
             value = value,
             onValueChange = onValueChange,

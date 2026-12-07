@@ -128,6 +128,9 @@ fun TemplateTheme(
             appSettings = currentAppSettings,
             content = content
         )
+
+        // 实验分支：COUI 只接管排版与配色，业务层仍走 LocalUiMode 分派。
+        UiMode.Coui -> CouiTemplateTheme(content = content)
     }
 }
 

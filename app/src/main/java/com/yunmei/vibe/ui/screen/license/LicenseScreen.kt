@@ -14,6 +14,6 @@ import com.yunmei.vibe.ui.UiMode
 fun LicenseScreen() {
     when (LocalUiMode.current) {
         UiMode.Miuix -> MiuixOpenSourceLicensePage()
-        UiMode.Material -> OpenSourceLicensePage()
+        else -> OpenSourceLicensePage()
     }
 }

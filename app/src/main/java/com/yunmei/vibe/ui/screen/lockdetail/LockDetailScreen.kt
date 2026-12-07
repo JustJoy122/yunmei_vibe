@@ -182,7 +182,7 @@ fun LockDetailScreen(label: String) {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> LockDetailScreenMiuix(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
-        UiMode.Material -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
+        else -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
     }
 
     if (showAesKey) {

@@ -1,4 +1,5 @@
 [versions]
+coui = "2.1.0"
 agp = "9.5.0"
 kotlin = "2.4.10"
 coreKtx = "1.19.1"
@@ -26,6 +27,9 @@ miuix = "0.9.4"
 aboutLibraries = "15.3.0"
 
 [libraries]
+coui-core = { module = "io.github.suqi8.coui.kmp:coui-core", version.ref = "coui" }
+coui-ui = { module = "io.github.suqi8.coui.kmp:coui-ui", version.ref = "coui" }
+coui-icons = { module = "io.github.suqi8.coui.kmp:coui-icons", version.ref = "coui" }
 # 小米超级岛参数库（JitPack）。
 focus-api = { module = "com.xzakota.hyper.notification:focus-api", version.ref = "focusApi" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

@@ -40,7 +40,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun GlobalMessageHost(modifier: Modifier = Modifier) {
     when (LocalUiMode.current) {
         UiMode.Miuix -> MiuixMessageHost(modifier)
-        UiMode.Material -> MaterialMessageHost(modifier)
+        else -> MaterialMessageHost(modifier)
     }
 }
 

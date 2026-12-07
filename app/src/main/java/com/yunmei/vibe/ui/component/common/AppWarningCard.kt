@@ -52,7 +52,7 @@ fun AppWarningCard(
 ) {
     when (LocalUiMode.current) {
         UiMode.Material -> AppWarningCardMaterial(message, modifier, level, color, onClick, action)
-        UiMode.Miuix -> AppWarningCardMiuix(message, modifier, level, color, onClick, action)
+        else -> AppWarningCardMiuix(message, modifier, level, color, onClick, action)
     }
 }
 

@@ -53,7 +53,7 @@ fun AppConfirmDialog(
 ) {
     when (LocalUiMode.current) {
         UiMode.Material -> AppConfirmDialogMaterial(visuals, confirm, dismiss, showDialog)
-        UiMode.Miuix -> AppConfirmDialogMiuix(visuals, confirm, dismiss, showDialog)
+        else -> AppConfirmDialogMiuix(visuals, confirm, dismiss, showDialog)
     }
 }
 

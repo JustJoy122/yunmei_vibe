@@ -60,7 +60,7 @@ fun AppSlider(
             onValueChangeFinished = onValueChangeFinished,
         )
 
-        UiMode.Miuix -> {
+        else -> {
             // 拖动期间只改本地值，松手才回写偏好，避免每一帧都写盘 + 整屏重组。
             var sliderValue by remember(value) {
                 mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))

@@ -139,7 +139,7 @@ fun ProfileScreen(
 
     when (LocalUiMode.current) {
         UiMode.Material -> ProfileScreenMaterial(state, actions)
-        UiMode.Miuix -> ProfileScreenMiuix(state, actions)
+        else -> ProfileScreenMiuix(state, actions)
     }
 
     AppAvatarPickerMenu(

@@ -56,7 +56,7 @@ fun AppSettingItem(
             onCheckedChange = onCheckedChange,
         )
 
-        UiMode.Miuix -> {
+        else -> {
             val context = LocalContext.current
             SwitchPreference(
                 title = title,

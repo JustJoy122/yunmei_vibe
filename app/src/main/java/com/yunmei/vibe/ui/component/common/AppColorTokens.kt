@@ -20,13 +20,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 @Composable
 fun appOnBackground(): Color = when (LocalUiMode.current) {
     UiMode.Material -> MaterialTheme.colorScheme.onBackground
-    UiMode.Miuix -> colorScheme.onBackground
+    else -> colorScheme.onBackground
 }
 
 @Composable
 fun appOnSurfaceVariant(): Color = when (LocalUiMode.current) {
     UiMode.Material -> MaterialTheme.colorScheme.onSurfaceVariant
-    UiMode.Miuix -> colorScheme.onSurfaceVariantSummary
+    else -> colorScheme.onSurfaceVariantSummary
 }
 
 /**

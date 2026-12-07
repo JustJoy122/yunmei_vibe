@@ -45,6 +45,6 @@ fun SoftwareUpdateScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Material -> SoftwareUpdateMaterial(state, actions)
-        UiMode.Miuix -> SoftwareUpdateMiuix(state, actions)
+        else -> SoftwareUpdateMiuix(state, actions)
     }
 }

@@ -101,6 +101,9 @@ fun BottomBar(
     when (LocalUiMode.current) {
         UiMode.Miuix -> BottomBarMiuix(blurBackdrop, backdrop, modifier)
         UiMode.Material -> BottomBarMaterial()
+
+        // 实验分支：COUI 的导航栏组件尚未接入，暂复用 Miuix。
+        UiMode.Coui -> BottomBarMiuix(blurBackdrop, backdrop, modifier)
     }
 }
 
@@ -112,5 +115,8 @@ fun SideRail(
     when (LocalUiMode.current) {
         UiMode.Miuix -> NavigationRailMiuix(blurBackdrop, modifier)
         UiMode.Material -> NavigationRailMaterial(modifier)
+
+        // 实验分支：COUI 的侧栏组件尚未接入，暂复用 Miuix。
+        UiMode.Coui -> NavigationRailMiuix(blurBackdrop, modifier)
     }
 }

@@ -270,6 +270,12 @@ fun BackupRestoreEntry() {
                 items = items,
                 onDismiss = { showChooser = false },
             )
+
+            // 实验分支：COUI 的 ActionMenu 尚未接入，暂用 Material 的底部面板。
+            UiMode.Coui -> ActionMenuBottomSheet(
+                items = items,
+                onDismiss = { showChooser = false },
+            )
         }
     }
 

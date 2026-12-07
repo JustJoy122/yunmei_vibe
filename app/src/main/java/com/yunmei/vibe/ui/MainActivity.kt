@@ -307,6 +307,8 @@ class MainActivity : ComponentActivity() {
                     val navBackdropColor = when (uiMode) {
                         UiMode.Material -> MaterialTheme.colorScheme.surfaceContainer
                         UiMode.Miuix -> MiuixTheme.colorScheme.surface
+                        // 实验分支：COUI 的配色尚未接入导航层，先沿用 Material3 的等价角色。
+                        UiMode.Coui -> MaterialTheme.colorScheme.surfaceContainer
                     }
                     val navEffects = remember(navCornerRadius, roundAllCorners, navBackdropColor) {
                         NavDisplayEffects(
@@ -417,6 +419,10 @@ class MainActivity : ComponentActivity() {
                         UiMode.Miuix -> Scaffold(
                             contentWindowInsets = WindowInsets(0, 0, 0, 0),
                         ) { navDisplay() }
+                        // 实验分支：COUI 页面暂用 Miuix 的 Scaffold 外壳，后续替换为 COUI 的容器。
+                        UiMode.Coui -> Scaffold(
+                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        ) { navDisplay() }
                     }
                 }
             }
@@ -510,6 +516,7 @@ fun MainScreen(
     val surfaceColor = when (uiMode) {
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
         UiMode.Miuix -> MiuixTheme.colorScheme.surface
+        UiMode.Coui -> MaterialTheme.colorScheme.surface
     }
     val blurBackdrop = rememberBlurBackdrop(enableBlur)
 
@@ -604,7 +611,7 @@ fun MainScreen(
                     }
                 }
 
-                UiMode.Miuix -> Scaffold(
+                else -> Scaffold(
                     snackbarHost = { GlobalMessageHost() },
                 ) { _ ->
                     Row {
@@ -643,7 +650,7 @@ fun MainScreen(
                     pagerContent(innerPadding.calculateBottomPadding())
                 }
 
-                UiMode.Miuix -> Scaffold(
+                else -> Scaffold(
                     snackbarHost = { GlobalMessageHost() },
                     bottomBar = bottomBar,
                 ) { innerPadding ->

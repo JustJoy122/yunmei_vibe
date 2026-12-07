@@ -148,7 +148,7 @@ fun LocksPager(
             bottomInnerPadding = bottomInnerPadding,
         )
 
-        UiMode.Material -> LocksPagerMaterial(
+        else -> LocksPagerMaterial(
             state = uiState,
             actions = actions,
             bottomInnerPadding = bottomInnerPadding,

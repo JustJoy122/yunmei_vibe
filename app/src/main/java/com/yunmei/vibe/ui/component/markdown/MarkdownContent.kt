@@ -29,7 +29,7 @@ fun MarkdownContent(
                 .verticalScroll(rememberScrollState()),
         )
 
-        UiMode.Material -> Text(
+        else -> Text(
             text = content,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier

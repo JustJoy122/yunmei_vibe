@@ -22,7 +22,7 @@ fun UpdateDialog(
 ) {
     when (LocalUiMode.current) {
         UiMode.Miuix -> UpdateDialogMiuix(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary)
-        UiMode.Material -> UpdateDialogMaterial(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary)
+        else -> UpdateDialogMaterial(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary)
     }
 }
 

@@ -44,6 +44,6 @@ fun ResetPasswordScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Material -> ResetPasswordMaterial(state, actions)
-        UiMode.Miuix -> ResetPasswordMiuix(state, actions)
+        else -> ResetPasswordMiuix(state, actions)
     }
 }

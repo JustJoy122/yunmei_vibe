@@ -48,7 +48,7 @@ fun AppDropdown(
             onItemSelected = onItemSelected,
         )
 
-        UiMode.Miuix -> {
+        else -> {
             val context = LocalContext.current
             OverlayDropdownPreference(
                 title = title,

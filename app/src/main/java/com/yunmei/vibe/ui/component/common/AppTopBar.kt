@@ -62,7 +62,7 @@ fun rememberAppTopBarState(): AppTopBarState {
             TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
         )
 
-        UiMode.Miuix -> AppTopBarState.Miuix(MiuixScrollBehavior())
+        else -> AppTopBarState.Miuix(MiuixScrollBehavior())
     }
 }
 

@@ -81,7 +81,7 @@ fun UnlockRecordsScreen() {
     )
     when (LocalUiMode.current) {
         UiMode.Material -> UnlockRecordsMaterial(uiState, actions)
-        UiMode.Miuix -> UnlockRecordsMiuix(uiState, actions)
+        else -> UnlockRecordsMiuix(uiState, actions)
     }
 }
 

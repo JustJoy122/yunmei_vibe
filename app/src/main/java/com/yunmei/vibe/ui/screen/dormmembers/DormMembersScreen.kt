@@ -116,7 +116,7 @@ fun DormMembersScreen(label: String) {
     }
     when (LocalUiMode.current) {
         UiMode.Material -> DormMembersMaterial(uiState, onBack, viewModel::retry)
-        UiMode.Miuix -> DormMembersMiuix(uiState, onBack, viewModel::retry)
+        else -> DormMembersMiuix(uiState, onBack, viewModel::retry)
     }
 }
 

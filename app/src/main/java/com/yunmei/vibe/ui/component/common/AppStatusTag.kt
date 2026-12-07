@@ -35,7 +35,7 @@ fun AppStatusTag(
 ) {
     when (LocalUiMode.current) {
         UiMode.Material -> AppStatusTagMaterial(label, backgroundColor, contentColor, modifier)
-        UiMode.Miuix -> AppStatusTagMiuix(label, backgroundColor, contentColor, modifier)
+        else -> AppStatusTagMiuix(label, backgroundColor, contentColor, modifier)
     }
 }
 

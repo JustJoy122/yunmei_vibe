@@ -150,7 +150,7 @@ fun ScanAddLockMenu(
             onDismissRequest = onDismissRequest,
         )
 
-        UiMode.Material -> if (show) {
+        else -> if (show) {
             ActionMenuBottomSheet(
                 items = items,
                 onDismiss = onDismissRequest,

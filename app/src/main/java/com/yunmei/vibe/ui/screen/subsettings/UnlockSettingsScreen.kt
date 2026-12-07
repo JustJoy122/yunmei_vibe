@@ -46,7 +46,7 @@ fun UnlockSettingsScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> UnlockSettingsMiuix(state, actions)
-        UiMode.Material -> UnlockSettingsMaterial(state, actions)
+        else -> UnlockSettingsMaterial(state, actions)
     }
 
     // 确认前不写入偏好，所以任何一级点「放弃」只需清空请求，开关自然回到原位置。

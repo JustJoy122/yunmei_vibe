@@ -158,6 +158,14 @@ fun AppAvatarPickerMenu(
                 onDismiss = onDismissRequest,
             )
         }
+
+        // 实验分支：COUI 的 ActionMenu 尚未接入，暂复用 Material 的底部面板。
+        UiMode.Coui -> if (show) {
+            ActionMenuBottomSheet(
+                items = items,
+                onDismiss = onDismissRequest,
+            )
+        }
     }
 }
 

@@ -46,6 +46,7 @@ fun UnlockSettingsScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> UnlockSettingsMiuix(state, actions)
+        UiMode.Coui -> UnlockSettingsCoui(state, actions)
         else -> UnlockSettingsMaterial(state, actions)
     }
 

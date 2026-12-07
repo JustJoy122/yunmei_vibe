@@ -379,7 +379,7 @@ fun VisualAndThemeMaterial(
 
 @SuppressLint("ConfigurationScreenWidthHeight", "NewApi")
 @Composable
-private fun ThemePreviewCard(
+internal fun ThemePreviewCard(
     keyColor: Int,
     isDark: Boolean,
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
@@ -548,7 +548,7 @@ private fun PreviewBlock(
 }
 @SuppressLint("NewApi")
 @Composable
-private fun ColorButtonMaterial(
+internal fun ColorButtonMaterial(
     color: Color,
     isSelected: Boolean,
     isDark: Boolean,

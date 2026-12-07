@@ -77,6 +77,7 @@ fun VisualAndThemeScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> VisualAndThemeMiuix(state, actions)
+        UiMode.Coui -> VisualAndThemeCoui(state, actions)
         else -> VisualAndThemeMaterial(state, actions)
     }
 }

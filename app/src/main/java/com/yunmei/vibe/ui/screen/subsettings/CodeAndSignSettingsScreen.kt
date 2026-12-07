@@ -1,10 +1,10 @@
 package com.yunmei.vibe.ui.screen.subsettings
 
+import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.SignLocationMode
@@ -30,7 +30,7 @@ fun CodeAndSignSettingsScreen() {
 
     val state = CodeAndSignSettingsUiState(settings = functionalState.settings)
     val actions = CodeAndSignSettingsActions(
-        onBack = dropUnlessResumed { navigator.pop() },
+        onBack = navigator.safePop(),
         onSetAutoCode = viewModel::setAutoCode,
         onSetAlwaysCode = viewModel::setAlwaysCode,
         onSetSignLocationMode = { index ->

@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.about
 
+import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -43,7 +44,7 @@ fun AboutScreen() {
     )
     // 「获取更新」入口已移除（检查更新统一由设置页负责），关于页仅保留两项。
     val actions = AboutScreenActions(
-        onBack = dropUnlessResumed { navigator.pop() },
+        onBack = navigator.safePop(),
         onOpenSource = { openUrlWithCustomTab(context, SOURCE_CODE_URL) },
         onOpenLicense = dropUnlessResumed { navigator.push(Route.OpenSourceLicense) },
         onOpenServiceAgreement = { openUrlWithCustomTab(context, serviceAgreementUrl()) },

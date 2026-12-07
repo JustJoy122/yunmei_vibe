@@ -1,10 +1,10 @@
 package com.yunmei.vibe.ui.screen.subsettings
 
+import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
@@ -35,7 +35,7 @@ fun UnlockSettingsScreen() {
     val state = UnlockSettingsUiState(
         settings = functionalState.settings,
     )
-    val onBack = dropUnlessResumed { navigator.pop() }
+    val onBack = navigator.safePop()
 
     val actions = UnlockSettingsActions(
         onBack = onBack,

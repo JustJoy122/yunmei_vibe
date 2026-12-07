@@ -1,6 +1,7 @@
 package com.yunmei.vibe.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,6 +124,15 @@ class Navigator(
 
 }
 
+
+/**
+ * 返回上一页的“安全”版本：只在页面处于 RESUMED 时才执行，避免转场动画期间重复出栈
+ * （与 miuix-nav 的返回手势、预测性返回共用同一套时机判断）。
+ *
+ * 只能在组合期调用：`onBack = navigator.safePop()`。
+ */
+@Composable
+fun Navigator.safePop(): () -> Unit = dropUnlessResumed { pop() }
 
 @Composable
 fun rememberNavigator(startRoute: Route): Navigator {

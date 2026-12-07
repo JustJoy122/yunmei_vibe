@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.changephone
 
+import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,9 +28,12 @@ fun ChangePhoneScreen(onChanged: () -> Unit) {
         if (state.success) onChanged()
     }
 
-    val actions = remember(viewModel, navigator) {
+    // safePop() 是 @Composable，必须在组合期求值，不能放进 remember 的 lambda 里。
+    val onBack = navigator.safePop()
+
+    val actions = remember(viewModel, navigator, onBack) {
         ChangePhoneActions(
-            onBack = { navigator.pop() },
+            onBack = onBack,
             onNewTelChange = viewModel::onNewTelChange,
             onCodeChange = viewModel::onCodeChange,
             onSendCode = viewModel::sendCode,

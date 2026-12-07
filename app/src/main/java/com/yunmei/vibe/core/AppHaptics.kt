@@ -90,7 +90,7 @@ object AppHaptics {
 
     /** 各场景的时长（毫秒）；长度大于 1 时按波形处理。 */
     private fun timingsOf(type: HapticType): LongArray = when (type) {
-        HapticType.TAP -> longArrayOf(8L)
+        HapticType.TAP -> longArrayOf(12L)
         HapticType.TOGGLE -> longArrayOf(14L)
         HapticType.SUCCESS -> longArrayOf(0L, 18L, 40L, 26L)
         HapticType.ERROR -> longArrayOf(0L, 30L, 50L, 30L)

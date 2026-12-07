@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.unlockrecords
 
+import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,7 +75,7 @@ fun UnlockRecordsScreen() {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val actions = UnlockRecordsActions(
-        onBack = { navigator.pop() },
+        onBack = navigator.safePop(),
         onRefresh = viewModel::refresh,
         onSetRecordUpload = viewModel::setRecordUpload,
     )

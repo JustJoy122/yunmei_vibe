@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.subsettings
 
+import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,7 +47,7 @@ fun VisualAndThemeScreen() {
     )
 
     // dropUnlessResumed 本身是 @Composable，不能放进 remember 块内：先取出再作为 key 传入。
-    val onBack = dropUnlessResumed { navigator.pop() }
+    val onBack = navigator.safePop()
     val actions = remember(viewModel, onBack) {
         VisualAndThemeActions(
             onBack = onBack,

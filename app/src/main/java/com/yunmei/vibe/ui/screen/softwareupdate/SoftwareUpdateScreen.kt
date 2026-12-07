@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.softwareupdate
 
+import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,9 +26,11 @@ fun SoftwareUpdateScreen() {
 
     LaunchedEffect(Unit) { viewModel.start() }
 
+    val onBack = navigator.safePop()
+
     val actions = remember(viewModel, navigator) {
         SoftwareUpdateActions(
-            onBack = { navigator.pop() },
+            onBack = onBack,
             onCheck = viewModel::check,
             onToggleAutoMirror = viewModel::toggleAutoMirror,
             onSelectManualMirror = viewModel::selectManualMirror,

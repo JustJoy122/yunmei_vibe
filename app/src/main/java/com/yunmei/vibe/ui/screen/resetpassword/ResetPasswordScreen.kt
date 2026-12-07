@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.resetpassword
 
+import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,9 +29,11 @@ fun ResetPasswordScreen() {
         if (state.success) navigator.pop()
     }
 
+    val onBack = navigator.safePop()
+
     val actions = remember(viewModel, navigator) {
         ResetPasswordActions(
-            onBack = { navigator.pop() },
+            onBack = onBack,
             onCodeChange = viewModel::onCodeChange,
             onPasswordChange = viewModel::onPasswordChange,
             onToggleShowPassword = viewModel::toggleShowPassword,

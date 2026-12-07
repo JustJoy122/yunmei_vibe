@@ -66,8 +66,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.core.AppHaptics
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -263,7 +263,7 @@ fun SegmentedSwitchItem(
     colors: ListItemColors = defaultSegmentedColors(),
     checked: Boolean,
     enabled: Boolean = true,
-    hapticScene: HapticScene = HapticScene.TOGGLE,
+    hapticScene: HapticType = HapticType.TOGGLE,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -271,7 +271,7 @@ fun SegmentedSwitchItem(
 
     SegmentedListItem(
         onClick = {
-            Haptics.play(context, hapticScene)
+            AppHaptics.perform(context, hapticScene)
             onCheckedChange(!checked)
         },
         enabled = enabled,
@@ -318,7 +318,7 @@ fun SegmentedDropdownItem(
         onClick = if (enabled) {
             {
                 onClick?.invoke()
-                Haptics.play(context, HapticScene.TAP)
+                AppHaptics.perform(context, HapticType.TAP)
                 expanded = true
             }
         } else null,
@@ -349,7 +349,7 @@ fun SegmentedDropdownItem(
                                 selected = index == safeIndex,
                                 onClick = {
                                     if (index in items.indices) {
-                                        Haptics.play(context, HapticScene.TAP)
+                                        AppHaptics.perform(context, HapticType.TAP)
                                         onItemSelected(index)
                                     }
                                     expanded = false
@@ -388,7 +388,7 @@ fun SegmentedCheckboxItem(
     SegmentedListItem(
         checked = checked,
         onCheckedChange = {
-            Haptics.play(context, HapticScene.TAP)
+            AppHaptics.perform(context, HapticType.TAP)
             onCheckedChange(it)
         },
         enabled = enabled,
@@ -617,5 +617,5 @@ fun SegmentedSliderItem(
 
 /** 轻点反馈：滑块跨步/松手与数值区域点击统一走这里。 */
 private fun hapticTap(context: android.content.Context) {
-    com.yunmei.vibe.core.Haptics.play(context, com.yunmei.vibe.core.HapticScene.TAP)
+    com.yunmei.vibe.core.AppHaptics.perform(context, com.yunmei.vibe.core.HapticType.TAP)
 }

@@ -17,10 +17,13 @@
 # 1) ignore 只影响 Dependabot 的「版本更新」PR，不会消除「安全告警」本身。
 #    已产生的告警需要在 GitHub「Security → Dependabot alerts」中手动 Dismiss，
 #    理由选择 "Vulnerable code is not actually used"（构建期依赖不入包）。
-# 2) 故意不忽略 com.android.tools.build:gradle（AGP 本体）：升级 AGP 才是这些
-#    传递依赖拿到修复版本的正规途径，需要保留它的更新 PR。
-#    应用真正打进 APK 的依赖（AndroidX / Compose / OkHttp / Retrofit /
-#    kotlinx-serialization / materialKolor / miuix 等）一律不忽略，真实告警照常提示。
+# 2) 下面的「核心 UI 与编译器依赖」人工手动升级，不由 Dependabot 提 PR：
+#    miuix、Compose BOM / material3、Kotlin、AGP 这四类互相强绑定，
+#    自动升级很容易出现「库升了但 Kotlin/Compose 编译器不匹配」的二进制不兼容，
+#    且它们的 patch 版本同样可能改行为（Miuix 0.9.x 就在 patch 里改过 API）。
+#    需要升级时由人一次性同步 libs.versions.toml 并跑一次完整构建 + 装机验证。
+#    其余应用依赖（AndroidX 非 Compose 部分 / OkHttp / Retrofit /
+#    kotlinx-serialization / materialKolor 等）照常跟随，真实告警照常提示。
 version: 2
 updates:
   - package-ecosystem: "gradle"
@@ -49,14 +52,12 @@ updates:
       - dependency-name: "com.android.tools.build:builder"
       - dependency-name: "com.android.tools.build:bundletool"
       - dependency-name: "com.android.tools.build.jetifier:*"
-      - dependency-name: "androidx.compose.material3:*"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "org.jetbrains.kotlin:*"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "com.android.tools.build:gradle"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # 核心 UI 与编译器依赖：与 Compose 编译器 / compileSdk 强绑定，
+      # 只允许人工同步升级（含 patch 版本）。
       - dependency-name: "top.yukonga.miuix.kmp:*"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "androidx.compose.material3:*"
+      - dependency-name: "org.jetbrains.kotlin:*"
+      - dependency-name: "com.android.tools.build:gradle"
       # Compose BOM：需先把 compileSdk 升到 37.1，并适配 DropdownMenuItem 改名与 TextField/Slider 废弃 API，
       # 暂不自动追随（技术债记录见 docs/DEVELOPMENT.md 的「技术债」一节）。
       - dependency-name: "androidx.compose:compose-bom"

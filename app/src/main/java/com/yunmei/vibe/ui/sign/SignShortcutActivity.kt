@@ -60,9 +60,4 @@ class SignShortcutActivity : TrampolineActivity() {
     }
 
 
-
-
-
-
-
 }

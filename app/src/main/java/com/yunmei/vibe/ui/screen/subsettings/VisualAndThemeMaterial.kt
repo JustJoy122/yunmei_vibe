@@ -86,8 +86,8 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.R
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.ui.component.bottombar.BottomBarDestinationMaterial
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 import com.yunmei.vibe.ui.component.common.AppDropdown
@@ -258,7 +258,7 @@ fun VisualAndThemeMaterial(
                             checked = baseColorMode == mode,
                             onCheckedChange = {
                                 if (it) {
-                                    Haptics.play(context, HapticScene.TAP)
+                                    AppHaptics.perform(context, HapticType.TAP)
                                     actions.onSetColorMode(mode)
                                 }
                             },
@@ -610,7 +610,7 @@ private fun ColorButtonMaterial(
 
     Surface(
         onClick = {
-            Haptics.play(context, HapticScene.TAP)
+            AppHaptics.perform(context, HapticType.TAP)
             onClick()
         },
         shape = RoundedCornerShape(20.dp),

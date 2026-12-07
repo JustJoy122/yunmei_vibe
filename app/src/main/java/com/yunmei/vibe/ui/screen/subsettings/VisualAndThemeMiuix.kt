@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Settings
 
 
-
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.rounded.DarkMode
@@ -92,8 +91,8 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.core.AppHaptics
 
 @Composable
 fun VisualAndThemeMiuix(
@@ -198,7 +197,7 @@ fun VisualAndThemeMiuix(
                                 },
                                 checked = uiState.amoled,
                                 onCheckedChange = {
-                                Haptics.play(context, HapticScene.TOGGLE)
+                                AppHaptics.perform(context, HapticType.TOGGLE)
                                     actions.onSetAmoled(it)
                                 }
                             )
@@ -217,7 +216,7 @@ fun VisualAndThemeMiuix(
                                     },
                                     checked = uiState.miuixMonet,
                                     onCheckedChange = {
-                                    Haptics.play(context, HapticScene.TOGGLE)
+                                    AppHaptics.perform(context, HapticType.TOGGLE)
                                         actions.onSetMiuixMonet(it)
                                     }
                                 )
@@ -302,7 +301,7 @@ fun VisualAndThemeMiuix(
                                     },
                                     checked = uiState.enableBlur,
                                     onCheckedChange = {
-                                    Haptics.play(context, HapticScene.TOGGLE)
+                                    AppHaptics.perform(context, HapticType.TOGGLE)
                                         actions.onSetEnableBlur(it)
                                     }
                                 )
@@ -339,7 +338,7 @@ fun VisualAndThemeMiuix(
                                 },
                                 checked = uiState.enableFloatingBottomBar,
                                 onCheckedChange = {
-                                Haptics.play(context, HapticScene.TOGGLE)
+                                AppHaptics.perform(context, HapticType.TOGGLE)
                                     actions.onSetEnableFloatingBottomBar(it)
                                 }
                             )
@@ -357,7 +356,7 @@ fun VisualAndThemeMiuix(
                                     },
                                     checked = uiState.enableFloatingBottomBarBlur,
                                     onCheckedChange = {
-                                    Haptics.play(context, HapticScene.TOGGLE)
+                                    AppHaptics.perform(context, HapticType.TOGGLE)
                                         actions.onSetEnableFloatingBottomBarBlur(it)
                                     }
                                 )

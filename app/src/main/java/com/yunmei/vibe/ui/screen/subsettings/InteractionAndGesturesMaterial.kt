@@ -37,7 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
-import com.yunmei.vibe.core.HapticScene
+import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -98,7 +98,7 @@ fun InteractionAndGesturesMaterial(
                                 title = stringResource(R.string.settings_enable_haptics),
                                 summary = stringResource(R.string.settings_enable_haptics_summary),
                                 checked = uiState.enableHaptics,
-                                hapticScene = HapticScene.TOGGLE,
+                                hapticScene = HapticType.TOGGLE,
                                 onCheckedChange = actions.onSetEnableHaptics,
                             )
                         },

@@ -6,8 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.yunmei.vibe.ui.LocalUiMode
@@ -67,7 +67,7 @@ fun AppDropdown(
                 enabled = enabled,
                 selectedIndex = selectedIndex,
                 onSelectedIndexChange = { index ->
-                    Haptics.play(context, HapticScene.TAP)
+                    AppHaptics.perform(context, HapticType.TAP)
                     onItemSelected(index)
                 },
             )

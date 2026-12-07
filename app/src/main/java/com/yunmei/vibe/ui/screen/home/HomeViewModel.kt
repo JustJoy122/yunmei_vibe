@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yunmei.vibe.R
 import com.yunmei.vibe.YunMeiApp
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.data.ble.UnlockManager
 import com.yunmei.vibe.data.repository.UnlockBlocker
 import com.yunmei.vibe.data.repository.UnlockPreparation
@@ -214,7 +214,7 @@ class HomeViewModel : ViewModel() {
             }
 
             override fun onSuccess() {
-                Haptics.play(YunMeiApp.app, HapticScene.SUCCESS)
+                AppHaptics.perform(YunMeiApp.app, HapticType.SUCCESS)
                 _uiState.update { it.copy(isOpening = false, progress = 100, statusText = str(R.string.unlock_success)) }
                 if (_uiState.value.settings.autoExit) {
                     _events.tryEmit(HomeEvent.AutoExitRequested)
@@ -222,7 +222,7 @@ class HomeViewModel : ViewModel() {
             }
 
             override fun onFailure(message: String) {
-                Haptics.play(YunMeiApp.app, HapticScene.ERROR)
+                AppHaptics.perform(YunMeiApp.app, HapticType.ERROR)
                 // 失败时一并把进度归零，避免进度条停留在中途百分比。
                 _uiState.update { it.copy(isOpening = false, progress = 0, statusText = message) }
             }
@@ -355,13 +355,13 @@ class HomeViewModel : ViewModel() {
         _uiState.update { it.copy(signing = true, signMessage = null) }
         runCatching { container.repository.sign(user, lock, location) }
             .onSuccess { message ->
-                Haptics.play(YunMeiApp.app, HapticScene.SUCCESS)
+                AppHaptics.perform(YunMeiApp.app, HapticType.SUCCESS)
                 _uiState.update { it.copy(signing = false, signMessage = message) }
                 // 打卡成功后官方会重新拉一次状态来刷新「已打卡 HH:mm」。
                 refreshSignStatus()
             }
             .onFailure { error ->
-                Haptics.play(YunMeiApp.app, HapticScene.ERROR)
+                AppHaptics.perform(YunMeiApp.app, HapticType.ERROR)
                 _uiState.update { it.copy(signing = false, signMessage = error.message ?: str(R.string.unlock_sign_failed)) }
             }
     }

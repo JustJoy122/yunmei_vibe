@@ -40,8 +40,8 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.core.AppHaptics
 
 /** InstallerX `ui/theme/Shape.kt` 中的 CornerRadius 等值常量。 */
 private val CornerRadius = 16.dp
@@ -87,7 +87,7 @@ fun BaseWidget(
 
     val handleTrailingClick = onTrailingClick?.let { callback ->
         {
-            if (hapticEnabled) Haptics.play(context, HapticScene.TAP)
+            if (hapticEnabled) AppHaptics.perform(context, HapticType.TAP)
             callback()
         }
     }
@@ -241,7 +241,7 @@ fun BaseWidget(
             selected = selected,
             modifier = itemModifier,
             onClick = {
-                if (hapticEnabled) Haptics.play(context, HapticScene.TAP)
+                if (hapticEnabled) AppHaptics.perform(context, HapticType.TAP)
                 onClick()
             },
             enabled = enabled,

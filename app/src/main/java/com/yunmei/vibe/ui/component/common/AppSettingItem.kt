@@ -14,8 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
@@ -41,7 +41,7 @@ fun AppSettingItem(
     summary: String? = null,
     checked: Boolean,
     enabled: Boolean = true,
-    hapticScene: HapticScene? = HapticScene.TOGGLE,
+    hapticScene: HapticType? = HapticType.TOGGLE,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     when (LocalUiMode.current) {
@@ -52,7 +52,7 @@ fun AppSettingItem(
             checked = checked,
             enabled = enabled,
             // SegmentedSwitchItem 自带一次触感且无法关闭，这里按默认档原样传。
-            hapticScene = hapticScene ?: HapticScene.TOGGLE,
+            hapticScene = hapticScene ?: HapticType.TOGGLE,
             onCheckedChange = onCheckedChange,
         )
 
@@ -75,7 +75,7 @@ fun AppSettingItem(
                 enabled = enabled,
                 onCheckedChange = { next ->
                     if (hapticScene != null) {
-                        Haptics.play(context, hapticScene)
+                        AppHaptics.perform(context, hapticScene)
                     }
                     onCheckedChange(next)
                 },

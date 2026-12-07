@@ -39,8 +39,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
-import com.yunmei.vibe.core.HapticScene
-import com.yunmei.vibe.core.Haptics
+import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.theme.LocalEnableBlur
@@ -136,7 +136,7 @@ fun InteractionAndGesturesMiuix(
                                     checked = uiState.enableHaptics,
                                     onCheckedChange = {
                                         actions.onSetEnableHaptics(it)
-                                        Haptics.play(context, HapticScene.TOGGLE)
+                                        AppHaptics.perform(context, HapticType.TOGGLE)
                                     },
                                 )
 
@@ -170,7 +170,7 @@ fun InteractionAndGesturesMiuix(
                                                 value = sliderValue,
                                                 onValueChange = { sliderValue = it },
                                                 onValueChangeFinished = {
-                                                    Haptics.play(context, HapticScene.TAP)
+                                                    AppHaptics.perform(context, HapticType.TAP)
                                                     actions.onSetHapticIntensity(sliderValue.roundToInt())
                                                 },
                                                 valueRange = 0f..100f,
@@ -211,7 +211,7 @@ fun InteractionAndGesturesMiuix(
                                         .indexOf(uiState.notificationClearDelaySec)
                                         .coerceAtLeast(0),
                                     onSelectedIndexChange = { index ->
-                                    Haptics.play(context, HapticScene.TAP)
+                                    AppHaptics.perform(context, HapticType.TAP)
                                         actions.onSetNotificationClearDelaySec(NOTIFICATION_CLEAR_DELAYS[index])
                                     },
                                 )
@@ -228,7 +228,7 @@ fun InteractionAndGesturesMiuix(
                                     },
                                     checked = uiState.autoClearOnSuccess,
                                     onCheckedChange = { value ->
-                                        Haptics.play(context, HapticScene.TOGGLE)
+                                        AppHaptics.perform(context, HapticType.TOGGLE)
                                         actions.onSetAutoClearOnSuccess(value)
                                     },
                                 )
@@ -262,7 +262,7 @@ fun InteractionAndGesturesMiuix(
                                     },
                                     checked = uiState.enablePredictiveBack,
                                     onCheckedChange = { value ->
-                                        Haptics.play(context, HapticScene.TOGGLE)
+                                        AppHaptics.perform(context, HapticType.TOGGLE)
                                         actions.onSetEnablePredictiveBack(value)
                                     },
                                 )
@@ -299,7 +299,7 @@ fun InteractionAndGesturesMiuix(
                                             },
                                             selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
                                             onSelectedIndexChange = { index ->
-                                            Haptics.play(context, HapticScene.TAP)
+                                            AppHaptics.perform(context, HapticType.TAP)
                                                 actions.onSetPredictiveBackAnimation(animations[index].value)
                                             },
                                         )
@@ -317,7 +317,7 @@ fun InteractionAndGesturesMiuix(
                                                 },
                                                 selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
                                                 onSelectedIndexChange = { index ->
-                                                Haptics.play(context, HapticScene.TAP)
+                                                AppHaptics.perform(context, HapticType.TAP)
                                                     actions.onSetPredictiveBackExitDirection(directions[index].value)
                                                 },
                                             )
@@ -338,7 +338,7 @@ fun InteractionAndGesturesMiuix(
                                     },
                                     checked = uiState.enableSwipeDismiss,
                                     onCheckedChange = { value ->
-                                        Haptics.play(context, HapticScene.TOGGLE)
+                                        AppHaptics.perform(context, HapticType.TOGGLE)
                                         actions.onSetEnableSwipeDismiss(value)
                                     },
                                 )
@@ -359,7 +359,7 @@ fun InteractionAndGesturesMiuix(
                                     },
                                     selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
                                     onSelectedIndexChange = { index ->
-        Haptics.play(context, HapticScene.TAP)
+        AppHaptics.perform(context, HapticType.TAP)
          actions.onSetPagerInterceptionMode(index)
         },
                                 )
@@ -385,7 +385,7 @@ fun InteractionAndGesturesMiuix(
                                     },
                                     checked = state.hideSign,
                                     onCheckedChange = { value ->
-                                        Haptics.play(context, HapticScene.TOGGLE)
+                                        AppHaptics.perform(context, HapticType.TOGGLE)
                                         actions.onSetHideSign(value)
                                     },
                                 )
@@ -401,7 +401,7 @@ fun InteractionAndGesturesMiuix(
                                     },
                                     checked = state.hideCode,
                                     onCheckedChange = { value ->
-                                        Haptics.play(context, HapticScene.TOGGLE)
+                                        AppHaptics.perform(context, HapticType.TOGGLE)
                                         actions.onSetHideCode(value)
                                     },
                                 )

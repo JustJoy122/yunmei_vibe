@@ -211,7 +211,7 @@ class SettingsViewModel(
         _uiState.update { it.copy(pageScale = scale) }
     }
 
-    /** 触感反馈总开关；关闭后 Haptics.play 直接返回，不需要在每个调用点判断。 */
+    /** 触感反馈总开关；关闭后 AppHaptics.play 直接返回，不需要在每个调用点判断。 */
     fun setEnableHaptics(enabled: Boolean) {
         repo.enableHaptics = enabled
         _uiState.update { it.copy(enableHaptics = enabled) }
@@ -329,7 +329,6 @@ class SettingsViewModel(
     fun setHideCode(value: Boolean) = setSetting { container.appPreferences.setHideCode(value) }
 
     fun setSignLocationMode(value: String) = setSetting { container.appPreferences.setSignLocationMode(value) }
-
 
 
     fun removeAccount(user: StoredUser) {

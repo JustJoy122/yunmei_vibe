@@ -24,7 +24,7 @@ interface SettingsRepository {
     /** 开门成功后是否上传开门记录（默认 true；关掉只影响上传，不影响开门本身）。 */
     var enableRecordUpload: Boolean
 
-    /** 触感反馈总开关（默认 true）；关闭后所有 Haptics.play 直接返回。 */
+    /** 触感反馈总开关（默认 true）；关闭后所有 AppHaptics.play 直接返回。 */
     var enableHaptics: Boolean
 
     /** 触感反馈强度 0~100（默认 50），只影响振幅、不改时长。 */

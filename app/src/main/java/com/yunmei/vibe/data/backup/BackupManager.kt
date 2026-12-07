@@ -175,7 +175,6 @@ object BackupManager {
         container.appPreferences.restoreFrom(envelope.settings.dataStore)
     }
 
-    
 
     private fun deriveKey(password: CharArray, salt: ByteArray): SecretKeySpec {
         val spec = PBEKeySpec(password, salt, ITERATIONS, KEY_BITS)

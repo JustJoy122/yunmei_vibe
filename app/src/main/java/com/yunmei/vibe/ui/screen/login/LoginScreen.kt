@@ -39,6 +39,7 @@ fun LoginScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> LoginScreenMiuix(uiState, actions)
+        UiMode.Coui -> LoginScreenCoui(uiState, actions)
         else -> LoginScreenMaterial(uiState, actions)
     }
 }

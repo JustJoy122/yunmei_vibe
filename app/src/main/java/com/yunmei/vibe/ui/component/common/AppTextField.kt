@@ -9,6 +9,7 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedTextField
 import com.yunmei.vibe.ui.component.miuix.EditText
+import io.github.suqi8.coui.kmp.basic.TextField as CouiTextField
 
 /**
  * 单行文本输入的统一中间件。
@@ -59,7 +60,7 @@ fun AppTextField(
             },
         )
 
-        else -> EditText(
+        UiMode.Miuix -> EditText(
             title = label,
             value = value,
             onValueChange = onValueChange,
@@ -69,6 +70,22 @@ fun AppTextField(
             keyboardOptions = keyboardOptions,
             visualTransformation = visualTransformation,
             isError = isError,
+        )
+
+        else -> CouiTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            label = label,
+            // COUI 没有独立的 placeholder 参数，靠「标签在空态时下沉成占位符」实现，
+            // 所以这里的 placeholder 只在标签为空时才用得上。
+            useLabelAsPlaceholder = true,
+            enabled = enabled,
+            readOnly = readOnly,
+            isError = isError,
+            singleLine = singleLine,
+            keyboardOptions = keyboardOptions,
+            visualTransformation = visualTransformation,
         )
     }
 }

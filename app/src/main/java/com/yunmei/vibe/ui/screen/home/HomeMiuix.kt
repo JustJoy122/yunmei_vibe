@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.home
 
+import com.yunmei.vibe.ui.component.common.AppBannerColors
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -183,12 +184,12 @@ private fun LockStatusCardMiuix(
                     iconTint = if (isDynamicColor) {
                         colorScheme.primary.copy(alpha = 0.8f)
                     } else {
-                        Color(0xFF36D167)
+                        AppBannerColors.okIcon
                     },
                     containerColor = when {
                         isDynamicColor -> colorScheme.secondaryContainer
-                        isInDarkTheme() -> Color(0xFF1A3825)
-                        else -> Color(0xFFDFFAE4)
+                        isInDarkTheme() -> AppBannerColors.okContainerDark
+                        else -> AppBannerColors.okContainerLight
                     },
                     contentColor = null,
                     onClick = { actions.onOpenDetail(default) },

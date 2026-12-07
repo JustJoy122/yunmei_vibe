@@ -28,3 +28,20 @@ fun appOnSurfaceVariant(): Color = when (LocalUiMode.current) {
     UiMode.Material -> MaterialTheme.colorScheme.onSurfaceVariant
     UiMode.Miuix -> colorScheme.onSurfaceVariantSummary
 }
+
+/**
+ * 非莫奈模式（Miuix 关闭「莫奈取色」）下首页「默认门锁已就绪」横幅的固定配色。
+ *
+ * 这里不是主题色：莫奈开启时用 `colorScheme.primary` / `secondaryContainer`，
+ * 关闭后需要一组不随壁纸变化的品牌绿，故集中在此处而不是散落在页面里。
+ */
+object AppBannerColors {
+    /** 成功图标（浅色 / 深色通用）。 */
+    val okIcon = Color(0xFF36D167)
+
+    /** 成功横幅底色（深色）。 */
+    val okContainerDark = Color(0xFF1A3825)
+
+    /** 成功横幅底色（浅色）。 */
+    val okContainerLight = Color(0xFFDFFAE4)
+}

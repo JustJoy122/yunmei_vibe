@@ -55,11 +55,11 @@ fun LocksPager(
         onPauseOrDispose { }
     }
 
-    // Miuix 侧没有 Snackbar 组件，用 Toast 展示操作结果（Material 侧由模板 SnackBarHost 消费并清空）。
+    // Miuix / COUI 侧没有 Snackbar 组件，用 Toast 展示操作结果（Material 侧由模板 SnackBarHost 消费并清空）。
     val uiMode = LocalUiMode.current
     LaunchedEffect(uiState.message, uiMode) {
         val message = uiState.message ?: return@LaunchedEffect
-        if (uiMode == UiMode.Miuix) {
+        if (uiMode != UiMode.Material) {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             viewModel.onMessageShown()
         }
@@ -143,6 +143,12 @@ fun LocksPager(
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> LocksPagerMiuix(
+            state = uiState,
+            actions = actions,
+            bottomInnerPadding = bottomInnerPadding,
+        )
+
+        UiMode.Coui -> LocksPagerCoui(
             state = uiState,
             actions = actions,
             bottomInnerPadding = bottomInnerPadding,

@@ -1,8 +1,7 @@
 
 <div align="center">
     
-# <image src="docs/assets/yunmei-static-transparent.svg" height="28" width="28"/> 云莓氛围
-<img alt="fabric" height="45" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/fabric_vector.svg"> <img alt="forge" height="45" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/unsupported/forge_vector.svg">
+# <img src="docs/assets/yunmei-static-transparent.svg" width="28" height="28"/> 云莓氛围
 
 [![星标数](https://img.shields.io/github/stars/JustJoy122/yunmei_vibe?style=for-the-badge&color=orange&label=Star)](https://github.com/JustJoy122/yunmei_vibe)
 [![正式版](https://img.shields.io/github/v/release/JustJoy122/yunmei_vibe?label=正式版&color=purple&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe/releases)
@@ -24,26 +23,11 @@
 
 的云莓智能第三方 Android 客户端。当前版本的 UI、架构与 BLE 通信协议均已完全重写，不再依赖任何早期实现。
 
-## 功能特性
-
-- [x] **三页信息架构**：首页 / 门锁 / 设置，开门操作已并入首页。
-- [x] **一键开门**：BLE 快速连接 / 扫描自动回退、进度环；按官方节奏 20 字节分片 + 100 ms 间隔写入，并以门锁回传帧判定成败。
-- [x] **加密门锁**：支持 `D2D3` 封装的 AES 型号门锁（在门锁详情页填写 32 位十六进制密钥）。
-- [x] **临时密码闭环**：能力表判定支持时，一帧同时写入 6 位临时密码（`A5`）与开门指令（`A7`），并把本次密码纳入开门记录。
-- [x] **电量同步**：开锁回传的 `AA/AB` 电量与电压会写回本地并上报服务端；首页、门锁列表与详情页展示「电量 + 上次更新」。
-- [x] **云端取码与打卡**：获取 6 位开门密码；定位打卡支持「每次询问 / 重新定位并保存 / 使用上次位置」三种方式。
-- [x] **门锁管理**：列表（KernelSU 风格卡片）、设为默认、删除、详情、扫码 / 粘贴链接 / 深链添加、登录拉取。
-- [x] **开门记录**：独立页面按账户拉取学校服务记录，内置「上传本软件记录」开关。
-- [x] **群组成员**：独立页面展示同宿舍成员的头像、身份、宿舍、学院 / 班级与有效期，点击姓名可拨号或存入通讯录。
-- [x] **账号管理**：登录、保存账号、切换账号。
-- [x] **双 UI 风格与主题**：Material 3 Expressive / Miuix 实时切换；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
-- [x] **兼容旧客户端**：分享二维码 / 链接双向解析。
-
 ## 软件截图
 
 左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。
 
-<p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->0.5.0-dev (969b222)<!--/VER--></b></i></p>
+<p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->开发中<!--/VER--></b></i></p>
 <!-- 上面这一行的版本号由 .github/workflows/screenshots.yml 自动替换：
      打 tag 触发时为 tag 名，手动触发时为「versionName-dev (短 commit)」。
      手改 README 时请保留该行里的 VER 起止标记（形如 HTML 注释），否则自动替换会失效。 -->
@@ -112,6 +96,22 @@
 
 </div>
 
+
+## 功能特性
+
+- [x] **三页信息架构**：首页 / 门锁 / 设置，开门操作已并入首页。
+- [x] **一键开门**：BLE 快速连接 / 扫描自动回退、进度环；按官方节奏 20 字节分片 + 100 ms 间隔写入，并以门锁回传帧判定成败。
+- [x] **加密门锁**：支持 `D2D3` 封装的 AES 型号门锁（在门锁详情页填写 32 位十六进制密钥）。
+- [x] **临时密码闭环**：能力表判定支持时，一帧同时写入 6 位临时密码（`A5`）与开门指令（`A7`），并把本次密码纳入开门记录。
+- [x] **电量同步**：开锁回传的 `AA/AB` 电量与电压会写回本地并上报服务端；首页、门锁列表与详情页展示「电量 + 上次更新」。
+- [x] **云端取码与打卡**：获取 6 位开门密码；定位打卡支持「每次询问 / 重新定位并保存 / 使用上次位置」三种方式。
+- [x] **门锁管理**：列表（KernelSU 风格卡片）、设为默认、删除、详情、扫码 / 粘贴链接 / 深链添加、登录拉取。
+- [x] **开门记录**：独立页面按账户拉取学校服务记录，内置「上传本软件记录」开关。
+- [x] **群组成员**：独立页面展示同宿舍成员的头像、身份、宿舍、学院 / 班级与有效期，点击姓名可拨号或存入通讯录。
+- [x] **账号管理**：登录、保存账号、切换账号。
+- [x] **双 UI 风格与主题**：Material 3 Expressive / Miuix 实时切换；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
+- [x] **兼容旧客户端**：分享二维码 / 链接双向解析。
+
 ## 开始使用
 
 ### 环境与硬件要求
@@ -123,6 +123,7 @@
 ### 网络与访问要求
 - **云莓服务访问**：App 需连接至云莓智能服务端（`yunmeitech.com`）及您所在学校的服务器以完成登录、取码和打卡，请保持网络畅通。
 - **GitHub 访问**：由于本项目的下载渠道和应用内更新检查依赖于 GitHub，部分网络环境下（如中国大陆）可能需要配置网络代理或加速工具才能正常访问 Releases 页面或接收更新提示。
+- **更新包下载**：应用内更新已内置 GitHub 镜像加速与测速功能，国内用户下载更新包时会自动选择延迟最低的节点，无需额外配置代理。
 
 ### 下载与安装
 
@@ -150,6 +151,7 @@
 - [更新日志](CHANGELOG.md)：v0.1.0-v0.3.9为历史回填，v0.4.0 开始为 git tag
 - [开发相关](docs/DEVELOPMENT.md)：技术栈、软件运行要求、构建说明、项目结构、兼容性
 - [发布规范](docs/RELEASE.md)：版本号、签名、产物命名、更新日志、CI 发布与许可证说明
+- [更新协议](docs/UPDATE_PROTOCOL.md)：Release 正文与资产必须满足的格式，以及缺失时 App 端的降级行为
 
 ## 致谢
 - 感谢早期开源项目 [yunmei_unintelligent](https://github.com/zxy19/yunmei_unintelligent) 在项目起步阶段提供的灵感与启发。当前项目的 UI、架构及 BLE 通信协议均已完全重构。

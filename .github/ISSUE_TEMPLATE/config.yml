@@ -1,0 +1,17 @@
+# 提交 Issue 前的引导。
+# 注意：GitHub 只认 blank_issues_enabled 与 contact_links 两个键，
+# 不要在这里写自由文本，多余的顶层键会让模板加载失败。
+blank_issues_enabled: true
+contact_links:
+  - name: 📖 先读使用说明与已知限制（README）
+    url: https://github.com/JustJoy122/yunmei_vibe/blob/main/README.md
+    about: 安装、登录、开锁、打卡的用法与「已知限制」都在这里，多数问题已有答案
+  - name: 🛠 开发、构建与架构说明（DEVELOPMENT.md）
+    url: https://github.com/JustJoy122/yunmei_vibe/blob/main/docs/DEVELOPMENT.md
+    about: 想自己编译、改代码或理解项目结构，从这份文档开始
+  - name: 📦 依赖与版本要求（DEPENDENCIES.md）
+    url: https://github.com/JustJoy122/yunmei_vibe/blob/main/docs/DEPENDENCIES.md
+    about: 构建失败、JDK / SDK / 依赖版本对不上时先查这里
+  - name: 🚀 发版与更新协议（UPDATE_PROTOCOL.md）
+    url: https://github.com/JustJoy122/yunmei_vibe/blob/main/docs/UPDATE_PROTOCOL.md
+    about: 维护者发版流程，以及应用内更新如何判断版本、校验安装包

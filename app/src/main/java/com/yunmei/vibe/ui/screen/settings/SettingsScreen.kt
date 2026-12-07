@@ -52,7 +52,13 @@ fun SettingPager(
         SettingsScreenActions(
         onOpenSoftwareUpdate = { navigator.push(Route.SoftwareUpdate) },
         onSetUiModeIndex = { index ->
-            viewModel.setUiMode(if (index == 0) UiMode.Miuix.value else UiMode.Material.value)
+            viewModel.setUiMode(
+                when (index) {
+                    0 -> UiMode.Miuix.value
+                    1 -> UiMode.Material.value
+                    else -> UiMode.Coui.value
+                }
+            )
         },
         onOpenVisualAndTheme = { navigator.push(Route.VisualAndTheme) },
         onOpenInteractionAndGestures = { navigator.push(Route.InteractionAndGestures) },

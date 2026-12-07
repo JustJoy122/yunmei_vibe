@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.subsettings
 
+import com.yunmei.vibe.ui.UiMode
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.animation.animateContentSize
 import android.annotation.SuppressLint
@@ -177,8 +178,12 @@ fun VisualAndThemeMiuix(
                             AppDropdown(
                                 icon = Icons.Rounded.DisplaySettings,
                                 title = stringResource(R.string.settings_ui_mode),
-                                items = listOf("Miuix", "Material"),
-                                selectedIndex = if (uiState.uiMode == "material") 1 else 0,
+                                items = listOf("Miuix", "Material", "COUI"),
+                                selectedIndex = when (uiState.uiMode) {
+                                    "material" -> 1
+                                    UiMode.Coui.value -> 2
+                                    else -> 0
+                                },
                                 onItemSelected = actions.onSetUiModeIndex,
                             )
 

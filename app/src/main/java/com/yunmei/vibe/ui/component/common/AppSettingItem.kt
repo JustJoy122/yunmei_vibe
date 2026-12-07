@@ -8,6 +8,14 @@
 
 package com.yunmei.vibe.ui.component.common
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import io.github.suqi8.coui.kmp.basic.Switch as CouiSwitch
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -55,6 +63,44 @@ fun AppSettingItem(
             hapticScene = hapticScene ?: HapticType.TOGGLE,
             onCheckedChange = onCheckedChange,
         )
+
+        UiMode.Coui -> {
+            val context = LocalContext.current
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                icon?.let {
+                    CouiIcon(
+                        imageVector = it,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    CouiText(text = title)
+                    summary?.let {
+                        CouiText(
+                            text = it,
+                            modifier = Modifier.padding(top = 2.dp),
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+                CouiSwitch(
+                    checked = checked,
+                    enabled = enabled,
+                    onCheckedChange = { next ->
+                        if (hapticScene != null) {
+                            AppHaptics.perform(context, hapticScene)
+                        }
+                        onCheckedChange(next)
+                    },
+                )
+            }
+        }
 
         else -> {
             val context = LocalContext.current

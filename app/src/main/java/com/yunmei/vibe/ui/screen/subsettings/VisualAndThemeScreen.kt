@@ -52,7 +52,13 @@ fun VisualAndThemeScreen() {
         VisualAndThemeActions(
             onBack = onBack,
             onSetUiModeIndex = { index ->
-                viewModel.setUiMode(if (index == 0) UiMode.Miuix.value else UiMode.Material.value)
+                viewModel.setUiMode(
+                    when (index) {
+                        0 -> UiMode.Miuix.value
+                        1 -> UiMode.Material.value
+                        else -> UiMode.Coui.value
+                    }
+                )
             },
             onSetThemeMode = viewModel::setThemeMode,
             onSetColorMode = viewModel::setColorMode,

@@ -116,6 +116,7 @@ fun DormMembersScreen(label: String) {
     }
     when (LocalUiMode.current) {
         UiMode.Material -> DormMembersMaterial(uiState, onBack, viewModel::retry)
+        UiMode.Coui -> DormMembersCoui(uiState, onBack, viewModel::retry)
         else -> DormMembersMiuix(uiState, onBack, viewModel::retry)
     }
 }
@@ -497,7 +498,7 @@ private fun MemberCardMiuix(member: DormMember, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CenterHint(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun CenterHint(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         content()
     }
@@ -505,7 +506,7 @@ private fun CenterHint(modifier: Modifier = Modifier, content: @Composable () ->
 
 /** 圆形小标签：「管理员」「已停用」。 */
 @Composable
-private fun MemberTag(text: String, containerColor: Color, contentColor: Color) {
+internal fun MemberTag(text: String, containerColor: Color, contentColor: Color) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
@@ -528,7 +529,7 @@ private fun MemberTag(text: String, containerColor: Color, contentColor: Color) 
  * 结果放进进程内缓存，列表滚动时不会反复请求。
  */
 @Composable
-private fun MemberAvatar(
+internal fun MemberAvatar(
     member: DormMember,
     size: Dp,
     containerColor: Color,
@@ -632,7 +633,7 @@ private fun formatDate(raw: String): String {
  * 成员接口本身不含学籍字段，目前只有当前登录账号自己那一条能从个人资料接口补到值。
  */
 @Composable
-private fun educationText(member: DormMember): String = listOfNotNull(
+internal fun educationText(member: DormMember): String = listOfNotNull(
     member.college?.takeIf { it.isNotBlank() }
         ?.let { stringResource(R.string.dorm_members_college) + "：" + it },
     member.className?.takeIf { it.isNotBlank() }
@@ -640,7 +641,7 @@ private fun educationText(member: DormMember): String = listOfNotNull(
 ).joinToString(" · ")
 
 @Composable
-private fun validityText(member: DormMember): String {
+internal fun validityText(member: DormMember): String {
     val start = formatDate(member.startTime)
     val end = formatDate(member.endTime)
     return when {
@@ -653,7 +654,7 @@ private fun validityText(member: DormMember): String {
 
 /** 成员操作菜单：拨号与保存到通讯录，两端主题共用同一份条目。 */
 @Composable
-private fun memberMenuItems(
+internal fun memberMenuItems(
     member: DormMember,
     context: Context,
     onDone: () -> Unit,

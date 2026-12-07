@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.Lock
@@ -182,6 +183,7 @@ fun LockDetailScreen(label: String) {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> LockDetailScreenMiuix(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
+        UiMode.Coui -> LockDetailScreenCoui(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
         else -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
     }
 
@@ -202,7 +204,7 @@ fun LockDetailScreen(label: String) {
  * 「位置」行文案：areaName + buildName + dormName 直接拼接，三个名字都为空时整行隐藏。
  */
 @Composable
-private fun locationTextOf(lock: Lock): String =
+internal fun locationTextOf(lock: Lock): String =
     listOf(lock.areaName, lock.buildName, lock.dormName)
         .filter { it.isNotBlank() }
         .joinToString("")
@@ -214,7 +216,7 @@ private fun locationTextOf(lock: Lock): String =
  * 不要显示成「否」——那会把「不知道」误报成「不支持」。
  */
 @Composable
-private fun protocolTextOf(lock: Lock): String {
+internal fun protocolTextOf(lock: Lock): String {
     val aes = stringResource(
         when (lock.aesSupport) {
             true -> R.string.lock_detail_flag_yes
@@ -232,7 +234,7 @@ private fun protocolTextOf(lock: Lock): String {
         " · " + stringResource(R.string.lock_detail_protocol_pwd, pwd)
 }
 
-private data class LockDetailActions(
+internal data class LockDetailActions(
     val onSetDefault: (Boolean) -> Unit,
     val onDelete: () -> Unit,
     val onShare: () -> Unit,
@@ -832,7 +834,7 @@ private fun QrDialogMiuix(
 }
 
 @Composable
-private fun rememberShareQrImage(lock: Lock): ImageBitmap? {
+internal fun rememberShareQrImage(lock: Lock): ImageBitmap? {
     val image by produceState<ImageBitmap?>(initialValue = null, key1 = lock) {
         value = withContext(Dispatchers.Default) {
             QrCode.bitmap(lock.toShareUrl()).asImageBitmap()
@@ -849,7 +851,7 @@ private fun rememberShareQrImage(lock: Lock): ImageBitmap? {
  * 这样用户可以先粘贴再修改，不会在弹窗里卡住。
  */
 @Composable
-private fun AesKeyDialog(
+internal fun AesKeyDialog(
     initialValue: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
@@ -857,8 +859,8 @@ private fun AesKeyDialog(
     var value by remember(initialValue) { mutableStateOf(initialValue) }
     val title = stringResource(R.string.lock_detail_aes_key)
     val hint = stringResource(R.string.lock_detail_aes_key_hint)
-    if (LocalUiMode.current == UiMode.Miuix) {
-        OverlayDialog(
+    when (LocalUiMode.current) {
+        UiMode.Miuix -> OverlayDialog(
             show = true,
             title = title,
             summary = hint,
@@ -885,8 +887,50 @@ private fun AesKeyDialog(
                 }
             },
         )
-    } else {
-        AlertDialog(
+
+        UiMode.Coui -> io.github.suqi8.coui.kmp.window.WindowDialog(
+            show = true,
+            title = title,
+            summary = hint,
+            onDismissRequest = onDismiss,
+            content = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    io.github.suqi8.coui.kmp.basic.TextField(
+                        value = value,
+                        onValueChange = { value = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        io.github.suqi8.coui.kmp.basic.Button(
+                            onClick = onDismiss,
+                            modifier = Modifier.weight(1f).height(44.dp),
+                        ) {
+                            io.github.suqi8.coui.kmp.basic.Text(
+                                text = stringResource(R.string.cancel),
+                                fontSize = 15.sp,
+                            )
+                        }
+                        io.github.suqi8.coui.kmp.basic.Button(
+                            onClick = { onConfirm(value.trim()) },
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            colors = io.github.suqi8.coui.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
+                        ) {
+                            io.github.suqi8.coui.kmp.basic.Text(
+                                text = stringResource(R.string.confirm),
+                                fontSize = 15.sp,
+                            )
+                        }
+                    }
+                }
+            },
+        )
+
+        else -> AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(title) },
             text = {

@@ -30,6 +30,7 @@ aboutLibraries = "15.3.0"
 coui-core = { module = "io.github.suqi8.coui.kmp:coui-core", version.ref = "coui" }
 coui-ui = { module = "io.github.suqi8.coui.kmp:coui-ui", version.ref = "coui" }
 coui-icons = { module = "io.github.suqi8.coui.kmp:coui-icons", version.ref = "coui" }
+coui-preference = { module = "io.github.suqi8.coui.kmp:coui-preference", version.ref = "coui" }
 # 小米超级岛参数库（JitPack）。
 focus-api = { module = "com.xzakota.hyper.notification:focus-api", version.ref = "focusApi" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

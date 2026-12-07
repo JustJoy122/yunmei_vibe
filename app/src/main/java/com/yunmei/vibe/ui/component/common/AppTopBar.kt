@@ -8,6 +8,8 @@
 
 package com.yunmei.vibe.ui.component.common
 
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.TopAppBar as CouiTopAppBar
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.basic.SmallTopAppBar as CouiSmallTopAppBar
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
@@ -62,7 +64,7 @@ sealed interface AppTopBarState {
      * `ScrollBehavior`（`coui-ui` 目前没有对外暴露 remember 工厂），
      * 因此这里先使用不折叠的 `SmallTopAppBar`。
      */
-    data object Coui : AppTopBarState
+    class Coui(val scrollBehavior: io.github.suqi8.coui.kmp.basic.ScrollBehavior) : AppTopBarState
 }
 
 /** 按当前界面模式创建对应的顶栏状态。 */
@@ -73,7 +75,7 @@ fun rememberAppTopBarState(): AppTopBarState {
             TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
         )
 
-        UiMode.Coui -> AppTopBarState.Coui
+        UiMode.Coui -> AppTopBarState.Coui(COUIScrollBehavior())
 
         else -> AppTopBarState.Miuix(MiuixScrollBehavior())
     }
@@ -119,9 +121,11 @@ fun AppTopBar(
             scrollBehavior = state.scrollBehavior,
         )
 
-        AppTopBarState.Coui -> CouiSmallTopAppBar(
+        is AppTopBarState.Coui -> CouiTopAppBar(
             title = title,
+            largeTitle = title,
             color = barColor ?: COUITheme.colorScheme.backgroundWithCard,
+            scrollBehavior = state.scrollBehavior,
             navigationIcon = {
                 if (onBack != null) {
                     CouiIconButton(onClick = onBack) {
@@ -172,6 +176,6 @@ fun Modifier.appTopBarNestedScroll(state: AppTopBarState): Modifier {
         is AppTopBarState.Miuix -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
 
         // COUI 使用不折叠的 SmallTopAppBar，内容不需要接嵌套滚动。
-        AppTopBarState.Coui -> this
+        is AppTopBarState.Coui -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
     }
 }

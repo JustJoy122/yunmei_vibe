@@ -85,6 +85,7 @@ fun InteractionAndGesturesScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> InteractionAndGesturesMiuix(state, actions)
+        UiMode.Coui -> InteractionAndGesturesCoui(state, actions)
         else -> InteractionAndGesturesMaterial(state, actions)
     }
 }

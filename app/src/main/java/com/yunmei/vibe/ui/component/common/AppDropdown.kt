@@ -1,5 +1,9 @@
 package com.yunmei.vibe.ui.component.common
 
+import io.github.suqi8.coui.kmp.menu.WindowDropdownMenu as CouiWindowDropdownMenu
+import io.github.suqi8.coui.kmp.basic.DropdownEntry as CouiDropdownEntry
+import io.github.suqi8.coui.kmp.basic.DropdownItem as CouiDropdownItem
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -48,15 +52,29 @@ fun AppDropdown(
             onItemSelected = onItemSelected,
         )
 
-        // COUI 目前只提供行内实现 DropdownImpl / DropdownHeaderItem，没有公开的
-        // 下拉入口组件，这里先复用 miuix 的下拉（外观差异留待 COUI 补组件）。
-        UiMode.Coui -> MiuixDropdownFallback(
+        // COUI 的下拉在 coui-preference 模块：WindowDropdownMenu（弹窗式）。
+        // DropdownEntry/DropdownItem 是它的数据模型，这里按 items + selectedIndex 映射。
+        UiMode.Coui -> CouiWindowDropdownMenu(
+            entry = CouiDropdownEntry(
+                items = items.mapIndexed { index, label ->
+                    CouiDropdownItem(
+                        text = label,
+                        selected = index == selectedIndex,
+                        onClick = { onItemSelected(index) },
+                    )
+                },
+            ),
             title = title,
-            items = items,
-            selectedIndex = selectedIndex,
-            onItemSelected = onItemSelected,
-            icon = icon,
             summary = summary,
+            startAction = icon?.let {
+                {
+                    CouiIcon(
+                        imageVector = it,
+                        contentDescription = title,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                }
+            },
             enabled = enabled,
         )
 

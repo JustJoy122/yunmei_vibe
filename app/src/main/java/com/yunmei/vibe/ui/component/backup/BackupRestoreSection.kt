@@ -51,6 +51,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
+import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 
 /** 备份/还原的两个动作。 */
 private enum class BackupAction { BACKUP, RESTORE }
@@ -272,7 +273,8 @@ fun BackupRestoreEntry() {
             )
 
             // 实验分支：COUI 的 ActionMenu 尚未接入，暂用 Material 的底部面板。
-            UiMode.Coui -> ActionMenuBottomSheet(
+            UiMode.Coui -> CouiActionSheet(
+                show = true,
                 items = items,
                 onDismiss = { showChooser = false },
             )

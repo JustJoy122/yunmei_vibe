@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 
 /**
  * 换头像的来源菜单：拍照 / 从相册选择。
@@ -160,7 +161,13 @@ fun AppAvatarPickerMenu(
         }
 
         // 实验分支：COUI 的 ActionMenu 尚未接入，暂复用 Material 的底部面板。
-        UiMode.Coui -> if (show) {
+        UiMode.Coui -> CouiActionSheet(
+            show = show,
+            items = items,
+            onDismiss = onDismissRequest,
+        )
+
+        UiMode.Material -> if (show) {
             ActionMenuBottomSheet(
                 items = items,
                 onDismiss = onDismissRequest,

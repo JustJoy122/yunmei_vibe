@@ -56,6 +56,7 @@ import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.preference.StatusSwitchingPreference as CouiStatusPreference
 
 /**
  * 门锁详情（COUI 分支）。
@@ -221,16 +222,11 @@ internal fun LockDetailScreenCoui(
 
 @Composable
 private fun InfoRow(title: String, value: String) {
-    val colorScheme = COUITheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        CouiText(text = title, style = COUITheme.textStyles.bodyS, color = colorScheme.labelSecondary)
-        CouiText(text = value, style = COUITheme.textStyles.bodyM, color = colorScheme.labelPrimary)
-    }
+    // COUI 没有名为 StatusPreference 的组件，“标签 + 取值”这一形态对应的是 StatusSwitchingPreference。
+    CouiStatusPreference(
+        title = title,
+        status = value,
+    )
 }
 
 @Composable

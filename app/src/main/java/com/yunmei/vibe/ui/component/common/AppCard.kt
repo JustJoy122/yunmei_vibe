@@ -26,6 +26,7 @@ import io.github.suqi8.coui.kmp.preference.PreferenceCategory as CouiPreferenceC
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 
 /**
  * [AppCard] 的行作用域。
@@ -97,7 +98,7 @@ fun AppCard(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 16.dp),
-                cornerRadius = 24.dp,
+                cornerRadius = COUIRoundCorner.Normal.XL,
                 insideMargin = PaddingValues(0.dp),
                 colors = CouiCardDefaults.defaultColors(
                     color = COUITheme.colorScheme.cardBackground,

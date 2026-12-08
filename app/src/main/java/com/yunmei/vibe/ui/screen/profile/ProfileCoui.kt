@@ -15,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,10 +46,11 @@ import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.preference.MarkPreference as CouiMarkPreference
+import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
-import io.github.suqi8.coui.kmp.basic.Text as CouiText
-import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
 fun ProfileScreenCoui(state: ProfileUiState, actions: ProfileActions) {
@@ -225,31 +225,22 @@ private fun CouiAccountRow(
 ) {
     val colorScheme = COUITheme.colorScheme
     val isCurrent = account.usernameMd5 == state.currentUsernameMd5
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = !isCurrent) { actions.onSwitchAccount(account) }
-            .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            CouiText(text = account.username, style = COUITheme.textStyles.bodyM)
-            if (isCurrent) {
-                CouiText(
-                    text = stringResource(R.string.profile_current_account),
-                    style = COUITheme.textStyles.bodyXS,
-                    color = colorScheme.labelSecondary,
+    CouiMarkPreference(
+        title = account.username,
+        checked = isCurrent,
+        onClick = if (isCurrent) null else ({ actions.onSwitchAccount(account) }),
+        summary = if (isCurrent) stringResource(R.string.profile_current_account) else null,
+        modifier = Modifier.fillMaxWidth(),
+        endActions = {
+            CouiIconButton(onClick = { actions.onRemoveAccount(account) }) {
+                CouiIcon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.profile_remove_account),
+                    tint = colorScheme.error,
                 )
             }
-        }
-        CouiIconButton(onClick = { actions.onRemoveAccount(account) }) {
-            CouiIcon(
-                imageVector = Icons.Outlined.Delete,
-                contentDescription = stringResource(R.string.profile_remove_account),
-                tint = colorScheme.error,
-            )
-        }
-    }
+        },
+    )
 }
 
 @Composable

@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 
 /**
  * 「扫码添加门锁」弹窗菜单。
@@ -148,6 +149,12 @@ fun ScanAddLockMenu(
             title = title,
             items = items,
             onDismissRequest = onDismissRequest,
+        )
+
+        UiMode.Coui -> CouiActionSheet(
+            show = show,
+            items = items,
+            onDismiss = onDismissRequest,
         )
 
         else -> if (show) {

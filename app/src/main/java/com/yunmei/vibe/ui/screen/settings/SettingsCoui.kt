@@ -5,22 +5,17 @@
  * COUI 主题下的一级「设置」页。
  *
  * 四组与 Material/Miuix 完全对齐：个性化（两个二级页入口）、门锁行为（两个入口）、
- * 通用（软件更新 / 关于）、其他（发送日志 / 备份与还原）。跳转行走 AppSettingRow，
- * 备份与还原沿用现有组件（它自带主题分支）。
+ * 通用（软件更新 / 关于）、其他（发送日志 / 备份与还原）。骨架交给 CouiScreenTemplate
+ * （Scaffold + topBar 插槽 + inset 消费），分组交给 AppCard，跳转行走 AppSettingRow。
  */
 
 package com.yunmei.vibe.ui.screen.settings
 
-import io.github.suqi8.coui.kmp.theme.COUITheme
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -48,9 +43,8 @@ import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.material.SendLogBottomSheet
 import com.yunmei.vibe.ui.component.material.SnackBarHost
 
@@ -61,28 +55,22 @@ fun SettingPagerCoui(
     bottomInnerPadding: Dp,
 ) {
     val topBar = rememberAppTopBarState()
-    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
     val snackBarHost = remember { SnackbarHostState() }
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.surface)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .appTopBarNestedScroll(topBar)
+    Box(modifier = Modifier.fillMaxSize()) {
+        CouiScreenTemplate(
+            title = stringResource(R.string.settings),
+            topBar = topBar,
         ) {
-            AppTopBar(title = stringResource(R.string.settings), state = topBar)
-
             Column(
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                AppCard(
-                    title = stringResource(R.string.settings_group_personal),
-                ) {
+                AppCard(title = stringResource(R.string.settings_group_personal)) {
                     item {
                         AppSettingRow(
                             icon = Icons.TwoTone.Palette,
@@ -101,11 +89,7 @@ fun SettingPagerCoui(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                AppCard(
-                    title = stringResource(R.string.settings_group_lock_behavior),
-                ) {
+                AppCard(title = stringResource(R.string.settings_group_lock_behavior)) {
                     item {
                         AppSettingRow(
                             icon = Icons.TwoTone.LockOpen,
@@ -122,11 +106,7 @@ fun SettingPagerCoui(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                AppCard(
-                    title = stringResource(R.string.settings_group_general),
-                ) {
+                AppCard(title = stringResource(R.string.settings_group_general)) {
                     item {
                         AppSettingRow(
                             icon = Icons.TwoTone.Update,
@@ -143,13 +123,11 @@ fun SettingPagerCoui(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    BackupSecureStoreWarning(show = !state.secureStoreAvailable)
+                }
 
-                BackupSecureStoreWarning(show = !state.secureStoreAvailable)
-
-                AppCard(
-                    title = stringResource(R.string.settings_group_other),
-                ) {
+                AppCard(title = stringResource(R.string.settings_group_other)) {
                     item {
                         AppSettingRow(
                             icon = Icons.TwoTone.BugReport,
@@ -162,7 +140,7 @@ fun SettingPagerCoui(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp + bottomInnerPadding + navBarPadding.calculateBottomPadding()))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
 

@@ -5,7 +5,7 @@
  * COUI 主题下的个人中心页。
  *
  * 只读档案 + 本机账号管理：头像块对齐 Material 版（点头像右下角角标换头像），
- * 信息分组统一用 AppCard + 文本行；账号操作与安全入口用 AppSettingRow（自带右箭头）。
+ * 信息分组统一用 AppCard；账号操作与安全入口用 AppSettingRow（自带右箭头）。
  * 字段为空时整行/整组不渲染，与另外两套保持一致。
  */
 
@@ -17,12 +17,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,18 +35,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.local.StoredUser
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
-import com.yunmei.vibe.ui.component.common.AppTopBar
 import com.yunmei.vibe.ui.component.common.AppWarningCard
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
@@ -60,60 +56,52 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 fun ProfileScreenCoui(state: ProfileUiState, actions: ProfileActions) {
     val topBar = rememberAppTopBarState()
     val colorScheme = COUITheme.colorScheme
-    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
-    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.surface)) {
+    CouiScreenTemplate(
+        title = stringResource(R.string.profile_title),
+        topBar = topBar,
+        onBack = actions.onBack,
+    ) {
         Column(
             modifier = Modifier
-                .weight(1f)
-                .appTopBarNestedScroll(topBar)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
-            AppTopBar(
-                title = stringResource(R.string.profile_title),
-                state = topBar,
-                onBack = actions.onBack,
+            Spacer(modifier = Modifier.height(16.dp))
+
+            CouiProfileIdentity(
+                avatarUrl = state.avatarUrl,
+                name = state.displayName,
+                containerColor = colorScheme.primary,
+                contentColor = colorScheme.onPrimary,
+                onEditAvatar = actions.onEditAvatar,
             )
 
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-            ) {
-                Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-                CouiProfileIdentity(
-                    avatarUrl = state.avatarUrl,
-                    name = state.displayName,
-                    containerColor = colorScheme.primary,
-                    contentColor = colorScheme.onPrimary,
-                    onEditAvatar = actions.onEditAvatar,
+            val error = state.error
+            if (error != null) {
+                AppWarningCard(
+                    message = error,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    level = WarningLevel.Error,
+                    onClick = actions.onRetry,
                 )
-
-                val error = state.error
-                if (error != null) {
-                    AppWarningCard(
-                        message = error,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        level = WarningLevel.Error,
-                        onClick = actions.onRetry,
-                    )
-                }
-
-                CouiBasicGroup(state, actions)
-                CouiInfoGroup(
-                    title = stringResource(R.string.profile_group_education),
-                    rows = educationRows(state),
-                )
-                CouiInfoGroup(
-                    title = stringResource(R.string.profile_group_dorm),
-                    rows = dormRows(state),
-                )
-                CouiAccountGroup(state, actions)
-                CouiSecurityGroup(state, actions)
-
-                Spacer(modifier = Modifier.height(24.dp))
-                Spacer(modifier = Modifier.height(navBarPadding.calculateBottomPadding()))
             }
+
+            CouiBasicGroup(state, actions)
+            CouiInfoGroup(
+                title = stringResource(R.string.profile_group_education),
+                rows = educationRows(state),
+            )
+            CouiInfoGroup(
+                title = stringResource(R.string.profile_group_dorm),
+                rows = dormRows(state),
+            )
+            CouiAccountGroup(state, actions)
+            CouiSecurityGroup(state, actions)
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -123,8 +111,8 @@ fun ProfileScreenCoui(state: ProfileUiState, actions: ProfileActions) {
 private fun CouiProfileIdentity(
     avatarUrl: String,
     name: String,
-    containerColor: androidx.compose.ui.graphics.Color,
-    contentColor: androidx.compose.ui.graphics.Color,
+    containerColor: Color,
+    contentColor: Color,
     onEditAvatar: () -> Unit,
 ) {
     Column(
@@ -161,7 +149,7 @@ private fun CouiProfileIdentity(
         Spacer(modifier = Modifier.height(12.dp))
         CouiText(
             text = name.ifBlank { stringResource(R.string.profile_account_entry) },
-            fontSize = 22.sp,
+            style = COUITheme.textStyles.headlineS,
         )
     }
 }
@@ -172,10 +160,13 @@ private fun CouiInfoRow(label: String, value: String) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
         CouiText(
             text = label,
-            fontSize = 13.sp,
+            style = COUITheme.textStyles.bodyXS,
             color = COUITheme.colorScheme.labelSecondary,
         )
-        CouiText(text = value, fontSize = 15.sp)
+        CouiText(
+            text = value,
+            style = COUITheme.textStyles.bodyM,
+        )
     }
 }
 
@@ -184,9 +175,7 @@ private fun CouiBasicGroup(state: ProfileUiState, actions: ProfileActions) {
     val rows = basicRows(state)
     val tel = state.displayTel
     if (rows.isEmpty() && tel.isBlank()) return
-    AppCard(
-        title = stringResource(R.string.profile_group_basic),
-    ) {
+    AppCard(title = stringResource(R.string.profile_group_basic)) {
         rows.forEach { row ->
             item { CouiInfoRow(row.label, row.value) }
         }
@@ -205,22 +194,16 @@ private fun CouiBasicGroup(state: ProfileUiState, actions: ProfileActions) {
 @Composable
 private fun CouiInfoGroup(title: String, rows: List<ProfileRow>) {
     if (rows.isEmpty()) return
-    AppCard(
-        title = title,
-    ) {
+    AppCard(title = title) {
         rows.forEach { row ->
-            item {
-                CouiInfoRow(row.label, row.value)
-            }
+            item { CouiInfoRow(row.label, row.value) }
         }
     }
 }
 
 @Composable
 private fun CouiAccountGroup(state: ProfileUiState, actions: ProfileActions) {
-    AppCard(
-        title = stringResource(R.string.profile_group_account),
-    ) {
+    AppCard(title = stringResource(R.string.profile_group_account)) {
         state.accounts.forEach { account ->
             item { CouiAccountRow(account, state, actions) }
         }
@@ -233,7 +216,7 @@ private fun CouiAccountGroup(state: ProfileUiState, actions: ProfileActions) {
     }
 }
 
-/** 账号行：当前账号带「当前」小字与勾，右侧垃圾桶是直接动作。 */
+/** 账号行：当前账号带「当前」小字，右侧垃圾桶是直接动作。 */
 @Composable
 private fun CouiAccountRow(
     account: StoredUser,
@@ -250,11 +233,11 @@ private fun CouiAccountRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            CouiText(text = account.username, fontSize = 15.sp)
+            CouiText(text = account.username, style = COUITheme.textStyles.bodyM)
             if (isCurrent) {
                 CouiText(
                     text = stringResource(R.string.profile_current_account),
-                    fontSize = 12.sp,
+                    style = COUITheme.textStyles.bodyXS,
                     color = colorScheme.labelSecondary,
                 )
             }
@@ -271,9 +254,7 @@ private fun CouiAccountRow(
 
 @Composable
 private fun CouiSecurityGroup(state: ProfileUiState, actions: ProfileActions) {
-    AppCard(
-        title = stringResource(R.string.profile_group_security),
-    ) {
+    AppCard(title = stringResource(R.string.profile_group_security)) {
         item {
             AppSettingRow(
                 title = stringResource(R.string.profile_reset_password),

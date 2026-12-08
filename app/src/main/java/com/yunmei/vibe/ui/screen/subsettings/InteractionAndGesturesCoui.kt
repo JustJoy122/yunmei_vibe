@@ -5,25 +5,21 @@
  * COUI 主题下的「交互与手势」页面。
  *
  * 与 Material/Miuix 两版共用同一份 UiState/Actions，差别只在骨架与行的外观：
- * 顶栏走 AppTopBar（COUI 内部是 COUIScrollBehavior + TopAppBar），
- * 分组走 AppCard（COUI 内部是 COUI Card），行一律用 AppSettingItem / AppSlider / AppDropdown。
+ * 顶栏走 CouiScreenTemplate（Scaffold + AppTopBar），分组走 AppCard，
+ * 行一律用 AppSettingItem / AppSlider / AppDropdown。
+ *
+ * 动态显隐（震动强度、返回动画样式/方向）保留 AnimatedVisibility，但收进 item 内部，
+ * 这样卡片边界与分隔线仍由 CardListGroup 统一计算。
  */
 
 package com.yunmei.vibe.ui.screen.subsettings
 
-import io.github.suqi8.coui.kmp.theme.COUITheme
-import androidx.compose.foundation.background
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,11 +35,6 @@ import androidx.compose.material.icons.twotone.Swipe
 import androidx.compose.material.icons.twotone.Vibration
 import androidx.compose.material.icons.twotone.ViewCarousel
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,10 +46,8 @@ import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSlider
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
-import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 
 /** 通知保留时长的档位，与 Material 版保持一致。 */
 private val NOTIFICATION_CLEAR_DELAYS = listOf(0, 5, 10, 20, 30)
@@ -70,29 +59,28 @@ fun InteractionAndGesturesCoui(
 ) {
     val uiState = state.uiState
     val topBar = rememberAppTopBarState()
-    val navBars = WindowInsets.navigationBars.asPaddingValues()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(COUITheme.colorScheme.surface)
-            .appTopBarNestedScroll(topBar)
+    CouiScreenTemplate(
+        title = stringResource(R.string.settings_open_interaction_gestures),
+        topBar = topBar,
+        onBack = actions.onBack,
     ) {
-        AppTopBar(
-            title = stringResource(R.string.settings_open_interaction_gestures),
-            state = topBar,
-            onBack = actions.onBack,
-        )
-
         Column(
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .animateContentSize()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
-            CouiGroupHeader(stringResource(R.string.settings_interaction_haptics))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            AppCard {
+            val clearDelayItems = listOf(
+                stringResource(R.string.settings_notification_clear_never),
+                stringResource(R.string.settings_notification_clear_5s),
+                stringResource(R.string.settings_notification_clear_10s),
+                stringResource(R.string.settings_notification_clear_20s),
+                stringResource(R.string.settings_notification_clear_30s),
+            )
+
+            AppCard(title = stringResource(R.string.settings_interaction_haptics)) {
                 item {
                     AppSettingItem(
                         icon = Icons.TwoTone.Vibration,
@@ -103,13 +91,8 @@ fun InteractionAndGesturesCoui(
                         onCheckedChange = actions.onSetEnableHaptics,
                     )
                 }
-            }
-
-            AnimatedVisibility(visible = uiState.enableHaptics) {
-                AppCard(
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    item {
+                item {
+                    AnimatedVisibility(visible = uiState.enableHaptics) {
                         AppSlider(
                             icon = Icons.TwoTone.GraphicEq,
                             title = stringResource(R.string.settings_haptic_intensity),
@@ -123,18 +106,6 @@ fun InteractionAndGesturesCoui(
                         )
                     }
                 }
-            }
-
-            val clearDelayItems = listOf(
-                stringResource(R.string.settings_notification_clear_never),
-                stringResource(R.string.settings_notification_clear_5s),
-                stringResource(R.string.settings_notification_clear_10s),
-                stringResource(R.string.settings_notification_clear_20s),
-                stringResource(R.string.settings_notification_clear_30s),
-            )
-            AppCard(
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
                 item {
                     AppDropdown(
                         icon = Icons.TwoTone.NotificationsActive,
@@ -159,8 +130,6 @@ fun InteractionAndGesturesCoui(
                 }
             }
 
-            CouiGroupHeader(stringResource(R.string.settings_interaction_gestures))
-
             val animations = PredictiveBackAnimation.entries
             val directions = PredictiveBackExitDirection.entries
             val currentAnimation = PredictiveBackAnimation.fromValueOrDefault(uiState.predictiveBackAnimation)
@@ -177,7 +146,7 @@ fun InteractionAndGesturesCoui(
                 stringResource(R.string.settings_predictive_back_direction_always_left),
             )
 
-            AppCard {
+            AppCard(title = stringResource(R.string.settings_interaction_gestures)) {
                 item {
                     AppSettingItem(
                         icon = Icons.AutoMirrored.TwoTone.MenuOpen,
@@ -193,13 +162,8 @@ fun InteractionAndGesturesCoui(
                         onCheckedChange = actions.onSetEnablePredictiveBack,
                     )
                 }
-            }
-
-            AnimatedVisibility(visible = uiState.enablePredictiveBack) {
-                AppCard(
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    item {
+                item {
+                    AnimatedVisibility(visible = uiState.enablePredictiveBack) {
                         AppDropdown(
                             icon = Icons.TwoTone.Description,
                             title = stringResource(R.string.settings_predictive_back_animation),
@@ -210,25 +174,23 @@ fun InteractionAndGesturesCoui(
                             },
                         )
                     }
-                    item {
-                        AnimatedVisibility(visible = currentAnimation == PredictiveBackAnimation.SCALE) {
-                            AppDropdown(
-                                icon = Icons.TwoTone.SwapHoriz,
-                                title = stringResource(R.string.settings_predictive_back_direction),
-                                items = directionItems,
-                                selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
-                                onItemSelected = { index ->
-                                    actions.onSetPredictiveBackExitDirection(directions[index].value)
-                                },
-                            )
-                        }
+                }
+                item {
+                    AnimatedVisibility(
+                        visible = uiState.enablePredictiveBack &&
+                            currentAnimation == PredictiveBackAnimation.SCALE
+                    ) {
+                        AppDropdown(
+                            icon = Icons.TwoTone.SwapHoriz,
+                            title = stringResource(R.string.settings_predictive_back_direction),
+                            items = directionItems,
+                            selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
+                            onItemSelected = { index ->
+                                actions.onSetPredictiveBackExitDirection(directions[index].value)
+                            },
+                        )
                     }
                 }
-            }
-
-            AppCard(
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
                 item {
                     AppSettingItem(
                         icon = Icons.TwoTone.Swipe,
@@ -253,9 +215,7 @@ fun InteractionAndGesturesCoui(
                 }
             }
 
-            CouiGroupHeader(stringResource(R.string.settings_interaction_home))
-
-            AppCard {
+            AppCard(title = stringResource(R.string.settings_interaction_home)) {
                 item {
                     AppSettingItem(
                         icon = Icons.TwoTone.LocationOff,
@@ -274,16 +234,7 @@ fun InteractionAndGesturesCoui(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp + navBars.calculateBottomPadding()))
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
-}
-
-/** 分组小标题：与 AppCard 的标题间距口径一致（上 20 / 下 8）。 */
-@Composable
-private fun CouiGroupHeader(text: String) {
-    CouiText(
-        text = text,
-        modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 8.dp),
-    )
 }

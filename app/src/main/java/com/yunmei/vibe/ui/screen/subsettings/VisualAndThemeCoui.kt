@@ -1,10 +1,11 @@
 /*
  * 云莓氛围 (YunmeiVibe)
+ * Copyright (C) 2026 JustJoy
  *
  * 「视觉与主题」二级页 —— COUI 实现。
  *
  * 与 Material / Miuix 两版共用同一份状态与 Actions，差异只在渲染层：
- *  - 顶栏、卡片组走 AppTopBar / AppCard 中间件；
+ *  - 骨架走 CouiScreenTemplate（Scaffold + topBar 插槽），分组走 AppCard；
  *  - 开关、下拉、滑块走 AppSettingItem / AppDropdown / AppSlider；
  *  - 预览卡与取色色板复用 VisualAndThemeMaterial 里已验证的推导逻辑（internal），
  *    避免三份 material-kolor 计算各写一遍、色板与实际主题对不上；
@@ -13,39 +14,33 @@
 
 package com.yunmei.vibe.ui.screen.subsettings
 
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.twotone.AspectRatio
 import androidx.compose.material.icons.twotone.BlurOn
 import androidx.compose.material.icons.twotone.CallToAction
@@ -56,52 +51,36 @@ import androidx.compose.material.icons.twotone.Style
 import androidx.compose.material.icons.twotone.Tune
 import androidx.compose.material.icons.twotone.WaterDrop
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.materialkolor.PaletteStyle
+import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.R
-import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.data.repository.SettingsRepository
+import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSlider
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
-import com.yunmei.vibe.core.AppHaptics
-import com.yunmei.vibe.core.HapticType
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.theme.ColorMode
 import com.yunmei.vibe.ui.theme.keyColorOptions
-import com.materialkolor.PaletteStyle
+import com.yunmei.vibe.core.AppHaptics
+import com.yunmei.vibe.core.HapticType
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card as CouiCard
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import com.materialkolor.dynamiccolor.ColorSpec
 import kotlin.math.roundToInt
-
-/** 分组小标题：与 Material / Miuix 两版同一套间距口径（上方 12，下方由 AppCard 的 8 补齐）。 */
-@Composable
-private fun CouiGroupHeader(text: String) {
-    CouiText(
-        text = text,
-        modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 0.dp),
-        color = COUITheme.colorScheme.primary,
-        fontSize = 14.sp,
-    )
-}
 
 @Composable
 internal fun VisualAndThemeCoui(
@@ -115,47 +94,37 @@ internal fun VisualAndThemeCoui(
     val colorStyle = state.currentPaletteStyle
     val colorSpec = state.currentColorSpec
     val context = LocalContext.current
-    val navBars = WindowInsets.navigationBars.asPaddingValues()
-    val captionBar = WindowInsets.captionBar.asPaddingValues()
 
     val isDark = currentColorMode.isDark ||
         currentColorMode.isSystem && isSystemInDarkTheme()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(COUITheme.colorScheme.surface)
-            .appTopBarNestedScroll(topBar)
+    CouiScreenTemplate(
+        title = stringResource(R.string.settings_open_visual_theme),
+        topBar = topBar,
+        onBack = actions.onBack,
     ) {
-        AppTopBar(
-            title = stringResource(R.string.settings_open_visual_theme),
-            state = topBar,
-            onBack = actions.onBack,
-        )
-
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // 预览卡：COUI 里用 Card 兜一层底色，避免浅色背景下白卡片贴在页面上看不见边界。
+            // 预览卡：套一层 COUI Card 兜底色，避免浅色背景下白卡片看不出边界。
             CouiCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
-                Column {
-                    CouiThemePreview()
-                }
+                CouiThemePreview()
             }
 
-            // 取色横排与深色模式三档：裸行、不套卡片，排在所有卡组之前。
-            // COUI 没有等价的色板预览组件，这里直接复用 Material 版那套
-            // material-kolor 推导（同一份进程级缓存），保证选出来的色板与实际主题一致。
+            // 取色横排与深色模式三档：裸行、不套卡片。
+            // COUI 没有等价的色板预览组件，这里复用 Material 版那套 material-kolor 推导
+            // （同一份进程级缓存），保证选出来的色板与实际主题一致。
             LazyRow(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -182,11 +151,12 @@ internal fun VisualAndThemeCoui(
             }
 
             // 深色模式三档：COUI 没有 Segmented / Tab，用三个等宽 CouiButton 模拟分段按钮，
-            // 选中态用主色按钮，未选中用默认按钮。
+            // 圆角与字阶都用 COUI 自己的默认值（Button 的 CornerRadius 来自 ButtonDefaults）。
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 0.dp)
+                    .padding(bottom = 16.dp),
             ) {
                 val options = listOf(
                     ColorMode.SYSTEM to stringResource(R.string.settings_theme_mode_system),
@@ -220,18 +190,13 @@ internal fun VisualAndThemeCoui(
                                 ButtonDefaults.buttonColors()
                             },
                         ) {
-                            CouiText(text = label)
+                            CouiText(text = label, style = COUITheme.textStyles.buttonM)
                         }
                     }
                 }
             }
 
-            CouiGroupHeader(text = stringResource(R.string.settings_visual_theme_color))
-
-            // 界面风格、AMOLED、色彩风格、色彩标准、莫奈取色共用一张卡。
-            AppCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) {
+            AppCard(title = stringResource(R.string.settings_visual_theme_color)) {
                 item {
                     AppDropdown(
                         icon = Icons.TwoTone.Style,
@@ -288,14 +253,10 @@ internal fun VisualAndThemeCoui(
                 }
             }
 
-            CouiGroupHeader(text = stringResource(R.string.settings_visual_theme_material))
-
-            // 页面缩放：COUI 的 AppSlider 分支没有数值输入弹窗（holdDownState / onClickValue 被忽略），
-            // 这里只保留拖动 + 当前百分比显示。
-            AppCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) {
+            AppCard(title = stringResource(R.string.settings_visual_theme_material)) {
                 item {
+                    // 页面缩放：COUI 的 AppSlider 分支没有数值输入弹窗（holdDownState / onClickValue 被忽略），
+                    // 这里只保留拖动 + 当前百分比显示。
                     AppSlider(
                         icon = Icons.TwoTone.AspectRatio,
                         title = stringResource(R.string.settings_page_scale),
@@ -307,12 +268,6 @@ internal fun VisualAndThemeCoui(
                         onValueChangeFinished = { actions.onSetPageScale(it) },
                     )
                 }
-            }
-
-            // 模糊 / 模糊样式 / 悬浮底栏 / 液态玻璃：与 Miuix 版同一组开关，条件显示保持一致。
-            AppCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) {
                 item {
                     AppSettingItem(
                         icon = Icons.TwoTone.BlurOn,
@@ -369,11 +324,7 @@ internal fun VisualAndThemeCoui(
                 }
             }
 
-            Spacer(
-                modifier = Modifier.height(
-                    16.dp + navBars.calculateBottomPadding() + captionBar.calculateBottomPadding()
-                )
-            )
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -404,7 +355,7 @@ private fun CouiThemePreview() {
         ) {
             CouiText(
                 text = stringResource(R.string.app_name),
-                fontSize = 11.sp,
+                style = COUITheme.textStyles.caption,
                 color = colors.labelPrimary,
                 maxLines = 1,
             )

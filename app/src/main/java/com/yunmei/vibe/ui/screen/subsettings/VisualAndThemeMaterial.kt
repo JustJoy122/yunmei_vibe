@@ -291,55 +291,54 @@ fun VisualAndThemeMaterial(
             // 界面风格挪到列表卡片的第一行，四行共用一张卡。
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                items = listOf(
-                    {
-                        AppDropdown(
-                            icon = Icons.TwoTone.Style,
-                            title = stringResource(R.string.settings_ui_mode),
-                            items = listOf("Miuix", "Material", "COUI"),
-                            selectedIndex = when (uiState.uiMode) {
-                                "material" -> 1
-                                UiMode.Coui.value -> 2
-                                else -> 0
-                            },
-                            onItemSelected = actions.onSetUiModeIndex,
-                        )
-                    },
-                    {
-                        SegmentedSwitchItem(
-                            icon = Icons.TwoTone.DarkMode,
-                            title = stringResource(R.string.settings_amoled),
-                            summary = stringResource(R.string.settings_amoled_summary),
-                            checked = uiState.amoled,
-                            onCheckedChange = actions.onSetAmoled,
-                        )
-                    },
-                    {
-                        val styles = PaletteStyle.entries
-                        AppDropdown(
-                            icon = Icons.TwoTone.Style,
-                            title = stringResource(R.string.settings_color_style),
-                            items = styles.map { it.name },
-                            selectedIndex = styles.indexOf(colorStyle),
-                            onItemSelected = { index ->
-                                actions.onSetColorStyle(styles[index].name)
-                            }
-                        )
-                    },
-                    {
-                        val specs = ColorSpec.SpecVersion.entries
-                        AppDropdown(
-                            icon = Icons.TwoTone.DesignServices,
-                            title = stringResource(R.string.settings_color_spec),
-                            items = specs.map { it.name },
-                            selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
-                            onItemSelected = { index ->
-                                actions.onSetColorSpec(specs[index].name)
-                            }
-                        )
-                    },
-                )
-            )
+            ) {
+                item {
+                    AppDropdown(
+                        icon = Icons.TwoTone.Style,
+                        title = stringResource(R.string.settings_ui_mode),
+                        items = listOf("Miuix", "Material", "COUI"),
+                        selectedIndex = when (uiState.uiMode) {
+                            "material" -> 1
+                            UiMode.Coui.value -> 2
+                            else -> 0
+                        },
+                        onItemSelected = actions.onSetUiModeIndex,
+                    )
+                }
+                item {
+                    SegmentedSwitchItem(
+                        icon = Icons.TwoTone.DarkMode,
+                        title = stringResource(R.string.settings_amoled),
+                        summary = stringResource(R.string.settings_amoled_summary),
+                        checked = uiState.amoled,
+                        onCheckedChange = actions.onSetAmoled,
+                    )
+                }
+                item {
+                    val styles = PaletteStyle.entries
+                    AppDropdown(
+                        icon = Icons.TwoTone.Style,
+                        title = stringResource(R.string.settings_color_style),
+                        items = styles.map { it.name },
+                        selectedIndex = styles.indexOf(colorStyle),
+                        onItemSelected = { index ->
+                            actions.onSetColorStyle(styles[index].name)
+                        }
+                    )
+                }
+                item {
+                    val specs = ColorSpec.SpecVersion.entries
+                    AppDropdown(
+                        icon = Icons.TwoTone.DesignServices,
+                        title = stringResource(R.string.settings_color_spec),
+                        items = specs.map { it.name },
+                        selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
+                        onItemSelected = { index ->
+                            actions.onSetColorSpec(specs[index].name)
+                        }
+                    )
+                }
+            }
 
             // 模糊与材质效果为 Miuix 及 miuix-blur 专属，Material 3 无此原生规范：
             // 本组只保留「页面缩放」，其余四项仅出现在 VisualAndThemeMiuix。
@@ -347,30 +346,29 @@ fun VisualAndThemeMaterial(
 
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                items = listOf(
-                    {
-                        var showScaleDialog by rememberSaveable { mutableStateOf(false) }
-                        AppSlider(
-                            icon = Icons.TwoTone.AspectRatio,
-                            title = stringResource(R.string.settings_page_scale),
-                            value = uiState.pageScale,
-                            valueRange = 0.8f..1.1f,
-                            valueText = "${(uiState.pageScale * 100).roundToInt()}%",
-                            onClickValue = { showScaleDialog = true },
-                            holdDownState = showScaleDialog,
-                            keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
-                            magnetThreshold = 0.01f,
-                            onValueChangeFinished = { actions.onSetPageScale(it) },
-                        )
-                        ScaleDialogMaterial(
-                            show = showScaleDialog,
-                            onDismissRequest = { showScaleDialog = false },
-                            volumeState = { uiState.pageScale },
-                            onVolumeChange = { actions.onSetPageScale(it) },
-                        )
-                    },
-                ),
-            )
+            ) {
+                item {
+                    var showScaleDialog by rememberSaveable { mutableStateOf(false) }
+                    AppSlider(
+                        icon = Icons.TwoTone.AspectRatio,
+                        title = stringResource(R.string.settings_page_scale),
+                        value = uiState.pageScale,
+                        valueRange = 0.8f..1.1f,
+                        valueText = "${(uiState.pageScale * 100).roundToInt()}%",
+                        onClickValue = { showScaleDialog = true },
+                        holdDownState = showScaleDialog,
+                        keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
+                        magnetThreshold = 0.01f,
+                        onValueChangeFinished = { actions.onSetPageScale(it) },
+                    )
+                    ScaleDialogMaterial(
+                        show = showScaleDialog,
+                        onDismissRequest = { showScaleDialog = false },
+                        volumeState = { uiState.pageScale },
+                        onVolumeChange = { actions.onSetPageScale(it) },
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp + navBars.calculateBottomPadding() + captionBar.calculateBottomPadding()))
         }

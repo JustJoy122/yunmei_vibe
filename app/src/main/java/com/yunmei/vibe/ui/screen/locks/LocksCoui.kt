@@ -300,24 +300,22 @@ private fun CouiAccountCard(state: LocksUiState, actions: LocksActions) {
 /** 添加门锁：扫码与粘贴链接两个同级入口，扫码会唤起 `ScanAddLockMenu`。 */
 @Composable
 private fun CouiAddLockCard(actions: LocksActions) {
-    AppCard(
-        items = listOf(
-            {
-                AppSettingRow(
-                    title = stringResource(R.string.locks_add_scan),
-                    summary = stringResource(R.string.locks_add_scan_hint),
-                    icon = Icons.TwoTone.QrCodeScanner,
-                    onClick = actions.onAddScan,
-                )
-            },
-            {
-                AppSettingRow(
-                    title = stringResource(R.string.scan_paste_link),
-                    summary = stringResource(R.string.scan_paste_link_hint),
-                    icon = Icons.TwoTone.ContentPaste,
-                    onClick = actions.onPasteLink,
-                )
-            },
-        ),
-    )
+    AppCard {
+        item {
+            AppSettingRow(
+                title = stringResource(R.string.locks_add_scan),
+                summary = stringResource(R.string.locks_add_scan_hint),
+                icon = Icons.TwoTone.QrCodeScanner,
+                onClick = actions.onAddScan,
+            )
+        }
+        item {
+            AppSettingRow(
+                title = stringResource(R.string.scan_paste_link),
+                summary = stringResource(R.string.scan_paste_link_hint),
+                icon = Icons.TwoTone.ContentPaste,
+                onClick = actions.onPasteLink,
+            )
+        }
+    }
 }

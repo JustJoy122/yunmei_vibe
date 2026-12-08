@@ -68,38 +68,36 @@ fun CodeAndSignSettingsCoui(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            AppCard(
-                items = listOf(
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.Key,
-                            title = stringResource(R.string.settings_auto_code),
-                            summary = stringResource(R.string.settings_auto_code_summary),
-                            checked = state.settings.autoCode,
-                            onCheckedChange = actions.onSetAutoCode,
-                        )
-                    },
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.SupervisorAccount,
-                            title = stringResource(R.string.settings_always_code),
-                            checked = state.settings.alwaysCode,
-                            onCheckedChange = actions.onSetAlwaysCode,
-                        )
-                    },
-                    {
-                        AppDropdown(
-                            icon = Icons.TwoTone.LocationOn,
-                            title = stringResource(R.string.settings_sign_location_mode),
-                            items = signLocationItems,
-                            selectedIndex = SignLocationMode
-                                .fromValue(state.settings.signLocationMode)
-                                .ordinal,
-                            onItemSelected = actions.onSetSignLocationMode,
-                        )
-                    },
-                )
-            )
+            AppCard {
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.Key,
+                        title = stringResource(R.string.settings_auto_code),
+                        summary = stringResource(R.string.settings_auto_code_summary),
+                        checked = state.settings.autoCode,
+                        onCheckedChange = actions.onSetAutoCode,
+                    )
+                }
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.SupervisorAccount,
+                        title = stringResource(R.string.settings_always_code),
+                        checked = state.settings.alwaysCode,
+                        onCheckedChange = actions.onSetAlwaysCode,
+                    )
+                }
+                item {
+                    AppDropdown(
+                        icon = Icons.TwoTone.LocationOn,
+                        title = stringResource(R.string.settings_sign_location_mode),
+                        items = signLocationItems,
+                        selectedIndex = SignLocationMode
+                            .fromValue(state.settings.signLocationMode)
+                            .ordinal,
+                        onItemSelected = actions.onSetSignLocationMode,
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp + navBarPadding.calculateBottomPadding()))
         }

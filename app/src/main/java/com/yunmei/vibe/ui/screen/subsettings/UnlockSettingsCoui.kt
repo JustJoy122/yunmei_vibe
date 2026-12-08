@@ -64,36 +64,34 @@ fun UnlockSettingsCoui(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            AppCard(
-                items = listOf(
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.Bluetooth,
-                            title = stringResource(R.string.unlock_quick_connect),
-                            summary = stringResource(R.string.unlock_quick_connect_summary),
-                            checked = state.settings.quickConnect,
-                            onCheckedChange = actions.onSetQuickConnect,
-                        )
-                    },
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.LockOpen,
-                            title = stringResource(R.string.settings_auto_connect),
-                            summary = stringResource(R.string.settings_auto_connect_summary),
-                            checked = state.settings.autoConnect,
-                            onCheckedChange = actions.onSetAutoConnect,
-                        )
-                    },
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.PowerSettingsNew,
-                            title = stringResource(R.string.settings_auto_exit),
-                            checked = state.settings.autoExit,
-                            onCheckedChange = actions.onSetAutoExit,
-                        )
-                    },
-                )
-            )
+            AppCard {
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.Bluetooth,
+                        title = stringResource(R.string.unlock_quick_connect),
+                        summary = stringResource(R.string.unlock_quick_connect_summary),
+                        checked = state.settings.quickConnect,
+                        onCheckedChange = actions.onSetQuickConnect,
+                    )
+                }
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.LockOpen,
+                        title = stringResource(R.string.settings_auto_connect),
+                        summary = stringResource(R.string.settings_auto_connect_summary),
+                        checked = state.settings.autoConnect,
+                        onCheckedChange = actions.onSetAutoConnect,
+                    )
+                }
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.PowerSettingsNew,
+                        title = stringResource(R.string.settings_auto_exit),
+                        checked = state.settings.autoExit,
+                        onCheckedChange = actions.onSetAutoExit,
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp + navBarPadding.calculateBottomPadding()))
         }

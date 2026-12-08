@@ -231,63 +231,62 @@ internal fun VisualAndThemeCoui(
             // 界面风格、AMOLED、色彩风格、色彩标准、莫奈取色共用一张卡。
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                items = listOf(
-                    {
-                        AppDropdown(
-                            icon = Icons.TwoTone.Style,
-                            title = stringResource(R.string.settings_ui_mode),
-                            items = listOf("Miuix", "Material", "COUI"),
-                            selectedIndex = when (uiState.uiMode) {
-                                "material" -> 1
-                                UiMode.Coui.value -> 2
-                                else -> 0
-                            },
-                            onItemSelected = actions.onSetUiModeIndex,
-                        )
-                    },
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.DarkMode,
-                            title = stringResource(R.string.settings_amoled),
-                            summary = stringResource(R.string.settings_amoled_summary),
-                            checked = uiState.amoled,
-                            onCheckedChange = actions.onSetAmoled,
-                        )
-                    },
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.Palette,
-                            title = stringResource(R.string.settings_monet),
-                            checked = uiState.miuixMonet,
-                            onCheckedChange = actions.onSetMiuixMonet,
-                        )
-                    },
-                    {
-                        val styles = PaletteStyle.entries
-                        AppDropdown(
-                            icon = Icons.TwoTone.Style,
-                            title = stringResource(R.string.settings_color_style),
-                            items = styles.map { it.name },
-                            selectedIndex = styles.indexOf(colorStyle),
-                            onItemSelected = { index ->
-                                actions.onSetColorStyle(styles[index].name)
-                            },
-                        )
-                    },
-                    {
-                        val specs = ColorSpec.SpecVersion.entries
-                        AppDropdown(
-                            icon = Icons.TwoTone.DesignServices,
-                            title = stringResource(R.string.settings_color_spec),
-                            items = specs.map { it.name },
-                            selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
-                            onItemSelected = { index ->
-                                actions.onSetColorSpec(specs[index].name)
-                            },
-                        )
-                    },
-                ),
-            )
+            ) {
+                item {
+                    AppDropdown(
+                        icon = Icons.TwoTone.Style,
+                        title = stringResource(R.string.settings_ui_mode),
+                        items = listOf("Miuix", "Material", "COUI"),
+                        selectedIndex = when (uiState.uiMode) {
+                            "material" -> 1
+                            UiMode.Coui.value -> 2
+                            else -> 0
+                        },
+                        onItemSelected = actions.onSetUiModeIndex,
+                    )
+                }
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.DarkMode,
+                        title = stringResource(R.string.settings_amoled),
+                        summary = stringResource(R.string.settings_amoled_summary),
+                        checked = uiState.amoled,
+                        onCheckedChange = actions.onSetAmoled,
+                    )
+                }
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.Palette,
+                        title = stringResource(R.string.settings_monet),
+                        checked = uiState.miuixMonet,
+                        onCheckedChange = actions.onSetMiuixMonet,
+                    )
+                }
+                item {
+                    val styles = PaletteStyle.entries
+                    AppDropdown(
+                        icon = Icons.TwoTone.Style,
+                        title = stringResource(R.string.settings_color_style),
+                        items = styles.map { it.name },
+                        selectedIndex = styles.indexOf(colorStyle),
+                        onItemSelected = { index ->
+                            actions.onSetColorStyle(styles[index].name)
+                        },
+                    )
+                }
+                item {
+                    val specs = ColorSpec.SpecVersion.entries
+                    AppDropdown(
+                        icon = Icons.TwoTone.DesignServices,
+                        title = stringResource(R.string.settings_color_spec),
+                        items = specs.map { it.name },
+                        selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
+                        onItemSelected = { index ->
+                            actions.onSetColorSpec(specs[index].name)
+                        },
+                    )
+                }
+            }
 
             CouiGroupHeader(text = stringResource(R.string.settings_visual_theme_material))
 
@@ -295,82 +294,80 @@ internal fun VisualAndThemeCoui(
             // 这里只保留拖动 + 当前百分比显示。
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                items = listOf(
-                    {
-                        AppSlider(
-                            icon = Icons.TwoTone.AspectRatio,
-                            title = stringResource(R.string.settings_page_scale),
-                            value = uiState.pageScale,
-                            valueRange = 0.8f..1.1f,
-                            valueText = "${(uiState.pageScale * 100).roundToInt()}%",
-                            keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
-                            magnetThreshold = 0.01f,
-                            onValueChangeFinished = { actions.onSetPageScale(it) },
-                        )
-                    },
-                ),
-            )
+            ) {
+                item {
+                    AppSlider(
+                        icon = Icons.TwoTone.AspectRatio,
+                        title = stringResource(R.string.settings_page_scale),
+                        value = uiState.pageScale,
+                        valueRange = 0.8f..1.1f,
+                        valueText = "${(uiState.pageScale * 100).roundToInt()}%",
+                        keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
+                        magnetThreshold = 0.01f,
+                        onValueChangeFinished = { actions.onSetPageScale(it) },
+                    )
+                }
+            }
 
             // 模糊 / 模糊样式 / 悬浮底栏 / 液态玻璃：与 Miuix 版同一组开关，条件显示保持一致。
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                items = listOf(
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.BlurOn,
-                            title = stringResource(R.string.settings_enable_blur),
-                            summary = stringResource(R.string.settings_enable_blur_summary),
-                            checked = uiState.enableBlur,
-                            onCheckedChange = actions.onSetEnableBlur,
+            ) {
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.BlurOn,
+                        title = stringResource(R.string.settings_enable_blur),
+                        summary = stringResource(R.string.settings_enable_blur_summary),
+                        checked = uiState.enableBlur,
+                        onCheckedChange = actions.onSetEnableBlur,
+                    )
+                }
+                item {
+                    AnimatedVisibility(visible = uiState.enableBlur) {
+                        AppDropdown(
+                            icon = Icons.TwoTone.Tune,
+                            title = stringResource(R.string.settings_blur_style),
+                            items = listOf(
+                                stringResource(R.string.settings_blur_style_gaussian),
+                                stringResource(R.string.settings_blur_style_progressive),
+                            ),
+                            selectedIndex = if (uiState.blurStyle == SettingsRepository.BLUR_STYLE_PROGRESSIVE) 1 else 0,
+                            onItemSelected = { index ->
+                                actions.onSetBlurStyle(
+                                    if (index == 1) {
+                                        SettingsRepository.BLUR_STYLE_PROGRESSIVE
+                                    } else {
+                                        SettingsRepository.BLUR_STYLE_GAUSSIAN
+                                    }
+                                )
+                            },
                         )
-                    },
-                    {
-                        AnimatedVisibility(visible = uiState.enableBlur) {
-                            AppDropdown(
-                                icon = Icons.TwoTone.Tune,
-                                title = stringResource(R.string.settings_blur_style),
-                                items = listOf(
-                                    stringResource(R.string.settings_blur_style_gaussian),
-                                    stringResource(R.string.settings_blur_style_progressive),
-                                ),
-                                selectedIndex = if (uiState.blurStyle == SettingsRepository.BLUR_STYLE_PROGRESSIVE) 1 else 0,
-                                onItemSelected = { index ->
-                                    actions.onSetBlurStyle(
-                                        if (index == 1) {
-                                            SettingsRepository.BLUR_STYLE_PROGRESSIVE
-                                        } else {
-                                            SettingsRepository.BLUR_STYLE_GAUSSIAN
-                                        }
-                                    )
-                                },
-                            )
-                        }
-                    },
-                    {
+                    }
+                }
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.CallToAction,
+                        title = stringResource(R.string.settings_floating_bottom_bar),
+                        summary = stringResource(R.string.settings_floating_bottom_bar_summary),
+                        checked = uiState.enableFloatingBottomBar,
+                        onCheckedChange = actions.onSetEnableFloatingBottomBar,
+                    )
+                }
+                item {
+                    AnimatedVisibility(
+                        visible = uiState.enableFloatingBottomBar &&
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    ) {
                         AppSettingItem(
-                            icon = Icons.TwoTone.CallToAction,
-                            title = stringResource(R.string.settings_floating_bottom_bar),
-                            summary = stringResource(R.string.settings_floating_bottom_bar_summary),
-                            checked = uiState.enableFloatingBottomBar,
-                            onCheckedChange = actions.onSetEnableFloatingBottomBar,
+                            icon = Icons.TwoTone.WaterDrop,
+                            title = stringResource(R.string.settings_enable_glass),
+                            summary = stringResource(R.string.settings_enable_glass_summary),
+                            checked = uiState.enableFloatingBottomBarBlur,
+                            onCheckedChange = actions.onSetEnableFloatingBottomBarBlur,
                         )
-                    },
-                    {
-                        AnimatedVisibility(
-                            visible = uiState.enableFloatingBottomBar &&
-                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                        ) {
-                            AppSettingItem(
-                                icon = Icons.TwoTone.WaterDrop,
-                                title = stringResource(R.string.settings_enable_glass),
-                                summary = stringResource(R.string.settings_enable_glass_summary),
-                                checked = uiState.enableFloatingBottomBarBlur,
-                                onCheckedChange = actions.onSetEnableFloatingBottomBarBlur,
-                            )
-                        }
-                    },
-                ),
-            )
+                    }
+                }
+            }
 
             Spacer(
                 modifier = Modifier.height(

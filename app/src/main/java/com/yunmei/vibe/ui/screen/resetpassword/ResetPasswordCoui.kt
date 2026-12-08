@@ -84,97 +84,95 @@ fun ResetPasswordCoui(
                     )
                 }
 
-                AppCard(
-                    items = listOf(
-                        {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                                AppTextField(
-                                    label = stringResource(R.string.reset_password_tel),
-                                    value = state.tel,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Phone,
-                                    ),
-                                )
-                            }
-                        },
-                        {
-                            // 验证码输入区占满剩余宽度，「获取验证码」固定在右侧。
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    AppTextField(
-                                        label = stringResource(R.string.reset_password_code),
-                                        value = state.code,
-                                        onValueChange = actions.onCodeChange,
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(
-                                            keyboardType = KeyboardType.Number,
-                                        ),
-                                    )
-                                }
-                                CouiButton(
-                                    onClick = actions.onSendCode,
-                                    enabled = state.canSendCode,
-                                    modifier = Modifier
-                                        .padding(start = 8.dp)
-                                        .height(36.dp),
-                                    colors = ButtonDefaults.buttonColorsPrimary(),
-                                ) {
-                                    CouiText(
-                                        text = if (state.countdown > 0) {
-                                            stringResource(
-                                                R.string.reset_password_resend,
-                                                state.countdown,
-                                            )
-                                        } else {
-                                            stringResource(R.string.reset_password_get_code)
-                                        },
-                                        fontSize = 13.sp,
-                                    )
-                                }
-                            }
-                        },
-                        {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                                AppTextField(
-                                    label = stringResource(R.string.reset_password_new_password),
-                                    value = state.password,
-                                    onValueChange = actions.onPasswordChange,
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Password,
-                                    ),
-                                    visualTransformation = if (state.showPassword) {
-                                        VisualTransformation.None
-                                    } else {
-                                        PasswordVisualTransformation()
-                                    },
-                                )
-                                CouiText(
-                                    text = stringResource(R.string.reset_password_rule),
-                                    modifier = Modifier.padding(top = 4.dp),
-                                    fontSize = 12.sp,
-                                    color = COUITheme.colorScheme.labelSecondary,
-                                )
-                            }
-                        },
-                        {
-                            AppSettingItem(
-                                icon = Icons.TwoTone.Visibility,
-                                title = stringResource(R.string.reset_password_show),
-                                checked = state.showPassword,
-                                onCheckedChange = { actions.onToggleShowPassword() },
+                AppCard {
+                    item {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            AppTextField(
+                                label = stringResource(R.string.reset_password_tel),
+                                value = state.tel,
+                                onValueChange = {},
+                                readOnly = true,
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Phone,
+                                ),
                             )
-                        },
-                    )
-                )
+                        }
+                    }
+                    item {
+                        // 验证码输入区占满剩余宽度，「获取验证码」固定在右侧。
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                AppTextField(
+                                    label = stringResource(R.string.reset_password_code),
+                                    value = state.code,
+                                    onValueChange = actions.onCodeChange,
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Number,
+                                    ),
+                                )
+                            }
+                            CouiButton(
+                                onClick = actions.onSendCode,
+                                enabled = state.canSendCode,
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
+                                    .height(36.dp),
+                                colors = ButtonDefaults.buttonColorsPrimary(),
+                            ) {
+                                CouiText(
+                                    text = if (state.countdown > 0) {
+                                        stringResource(
+                                            R.string.reset_password_resend,
+                                            state.countdown,
+                                        )
+                                    } else {
+                                        stringResource(R.string.reset_password_get_code)
+                                    },
+                                    fontSize = 13.sp,
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            AppTextField(
+                                label = stringResource(R.string.reset_password_new_password),
+                                value = state.password,
+                                onValueChange = actions.onPasswordChange,
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                ),
+                                visualTransformation = if (state.showPassword) {
+                                    VisualTransformation.None
+                                } else {
+                                    PasswordVisualTransformation()
+                                },
+                            )
+                            CouiText(
+                                text = stringResource(R.string.reset_password_rule),
+                                modifier = Modifier.padding(top = 4.dp),
+                                fontSize = 12.sp,
+                                color = COUITheme.colorScheme.labelSecondary,
+                            )
+                        }
+                    }
+                    item {
+                        AppSettingItem(
+                            icon = Icons.TwoTone.Visibility,
+                            title = stringResource(R.string.reset_password_show),
+                            checked = state.showPassword,
+                            onCheckedChange = { actions.onToggleShowPassword() },
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
             }

@@ -90,20 +90,18 @@ fun InteractionAndGesturesMaterial(
             GroupHeader(stringResource(R.string.settings_interaction_haptics))
 
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                AppCard(
-                    items = listOf(
-                        {
-                            SegmentedSwitchItem(
-                                icon = Icons.TwoTone.Vibration,
-                                title = stringResource(R.string.settings_enable_haptics),
-                                summary = stringResource(R.string.settings_enable_haptics_summary),
-                                checked = uiState.enableHaptics,
-                                hapticScene = HapticType.TOGGLE,
-                                onCheckedChange = actions.onSetEnableHaptics,
-                            )
-                        },
-                    )
-                )
+                AppCard {
+                    item {
+                        SegmentedSwitchItem(
+                            icon = Icons.TwoTone.Vibration,
+                            title = stringResource(R.string.settings_enable_haptics),
+                            summary = stringResource(R.string.settings_enable_haptics_summary),
+                            checked = uiState.enableHaptics,
+                            hapticScene = HapticType.TOGGLE,
+                            onCheckedChange = actions.onSetEnableHaptics,
+                        )
+                    }
+                }
 
                 // 强度只在总开关开启时出现；用 AnimatedVisibility 保证展开/收起有过渡，
                 // 而不是瞬间插入一行导致下方内容跳变。
@@ -111,35 +109,34 @@ fun InteractionAndGesturesMaterial(
                     var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
                     AppCard(
                         modifier = Modifier.padding(top = 8.dp),
-                        items = listOf(
-                            {
-                                SegmentedSliderItem(
-                                    icon = Icons.TwoTone.GraphicEq,
-                                    title = stringResource(R.string.settings_haptic_intensity),
-                                    summary = stringResource(R.string.settings_haptic_intensity_summary),
-                                    value = uiState.hapticIntensity.toFloat(),
-                                    valueRange = 0f..100f,
-                                    steps = 0,
-                                    valueText = "${uiState.hapticIntensity}%",
-                                    onClickValue = { showIntensityDialog = true },
-                                    onValueChangeFinished = {
-                                        actions.onSetHapticIntensity(it.roundToInt())
-                                    },
-                                )
-                                ScaleDialogMaterial(
-                                    show = showIntensityDialog,
-                                    onDismissRequest = { showIntensityDialog = false },
-                                    volumeState = { uiState.hapticIntensity / 100f },
-                                    onVolumeChange = {
-                                        actions.onSetHapticIntensity((it * 100).roundToInt())
-                                    },
-                                    title = stringResource(R.string.settings_haptic_intensity),
-                                    minPercent = 0,
-                                    maxPercent = 100,
-                                )
-                            },
-                        )
-                    )
+                    ) {
+                        item {
+                            SegmentedSliderItem(
+                                icon = Icons.TwoTone.GraphicEq,
+                                title = stringResource(R.string.settings_haptic_intensity),
+                                summary = stringResource(R.string.settings_haptic_intensity_summary),
+                                value = uiState.hapticIntensity.toFloat(),
+                                valueRange = 0f..100f,
+                                steps = 0,
+                                valueText = "${uiState.hapticIntensity}%",
+                                onClickValue = { showIntensityDialog = true },
+                                onValueChangeFinished = {
+                                    actions.onSetHapticIntensity(it.roundToInt())
+                                },
+                            )
+                            ScaleDialogMaterial(
+                                show = showIntensityDialog,
+                                onDismissRequest = { showIntensityDialog = false },
+                                volumeState = { uiState.hapticIntensity / 100f },
+                                onVolumeChange = {
+                                    actions.onSetHapticIntensity((it * 100).roundToInt())
+                                },
+                                title = stringResource(R.string.settings_haptic_intensity),
+                                minPercent = 0,
+                                maxPercent = 100,
+                            )
+                        }
+                    }
                 }
 
                 val clearDelayItems = listOf(
@@ -151,31 +148,30 @@ fun InteractionAndGesturesMaterial(
                 )
                 AppCard(
                     modifier = Modifier.padding(top = 8.dp),
-                    items = listOf(
-                        {
-                            SegmentedDropdownItem(
-                                icon = Icons.TwoTone.NotificationsActive,
-                                title = stringResource(R.string.settings_notification_clear_delay),
-                                items = clearDelayItems,
-                                selectedIndex = NOTIFICATION_CLEAR_DELAYS
-                                    .indexOf(uiState.notificationClearDelaySec)
-                                    .coerceAtLeast(0),
-                                onItemSelected = { index ->
-                                    actions.onSetNotificationClearDelaySec(NOTIFICATION_CLEAR_DELAYS[index])
-                                },
-                            )
-                        },
-                        {
-                            SegmentedSwitchItem(
-                                icon = Icons.TwoTone.NotificationsOff,
-                                title = stringResource(R.string.settings_auto_clear_on_success),
-                                summary = stringResource(R.string.settings_auto_clear_on_success_summary),
-                                checked = uiState.autoClearOnSuccess,
-                                onCheckedChange = actions.onSetAutoClearOnSuccess,
-                            )
-                        },
-                    )
-                )
+                ) {
+                    item {
+                        SegmentedDropdownItem(
+                            icon = Icons.TwoTone.NotificationsActive,
+                            title = stringResource(R.string.settings_notification_clear_delay),
+                            items = clearDelayItems,
+                            selectedIndex = NOTIFICATION_CLEAR_DELAYS
+                                .indexOf(uiState.notificationClearDelaySec)
+                                .coerceAtLeast(0),
+                            onItemSelected = { index ->
+                                actions.onSetNotificationClearDelaySec(NOTIFICATION_CLEAR_DELAYS[index])
+                            },
+                        )
+                    }
+                    item {
+                        SegmentedSwitchItem(
+                            icon = Icons.TwoTone.NotificationsOff,
+                            title = stringResource(R.string.settings_auto_clear_on_success),
+                            summary = stringResource(R.string.settings_auto_clear_on_success_summary),
+                            checked = uiState.autoClearOnSuccess,
+                            onCheckedChange = actions.onSetAutoClearOnSuccess,
+                        )
+                    }
+                }
             }
 
             GroupHeader(stringResource(R.string.settings_interaction_gestures))
@@ -198,112 +194,106 @@ fun InteractionAndGesturesMaterial(
                 )
 
                 // 预测性返回：全版本显示。Android 14 以下没有系统跟手预览，summary 里说明差异。
-                AppCard(
-                    items = listOf(
-                        {
-                            SegmentedSwitchItem(
-                                icon = Icons.AutoMirrored.TwoTone.MenuOpen,
-                                title = stringResource(id = R.string.settings_enable_predictive_back),
-                                summary = stringResource(
-                                    id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                        R.string.settings_enable_predictive_back_summary
-                                    } else {
-                                        R.string.settings_enable_predictive_back_summary_legacy
-                                    }
-                                ),
-                                checked = uiState.enablePredictiveBack,
-                                onCheckedChange = actions.onSetEnablePredictiveBack,
-                            )
-                        },
-                    )
-                )
+                AppCard {
+                    item {
+                        SegmentedSwitchItem(
+                            icon = Icons.AutoMirrored.TwoTone.MenuOpen,
+                            title = stringResource(id = R.string.settings_enable_predictive_back),
+                            summary = stringResource(
+                                id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                    R.string.settings_enable_predictive_back_summary
+                                } else {
+                                    R.string.settings_enable_predictive_back_summary_legacy
+                                }
+                            ),
+                            checked = uiState.enablePredictiveBack,
+                            onCheckedChange = actions.onSetEnablePredictiveBack,
+                        )
+                    }
+                }
 
                 AnimatedVisibility(visible = uiState.enablePredictiveBack) {
                     AppCard(
                         modifier = Modifier.padding(top = 8.dp),
                         visibleLen = if (currentAnimation == PredictiveBackAnimation.SCALE) 2 else 1,
-                        items = listOf(
-                            {
+                    ) {
+                        item {
+                            SegmentedDropdownItem(
+                                icon = Icons.TwoTone.Description,
+                                title = stringResource(R.string.settings_predictive_back_animation),
+                                items = animationItems,
+                                selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
+                                onItemSelected = { index ->
+                                    actions.onSetPredictiveBackAnimation(animations[index].value)
+                                },
+                            )
+                        }
+                        item {
+                            // 返回方向仅对「缩放」档生效。
+                            AnimatedVisibility(visible = currentAnimation == PredictiveBackAnimation.SCALE) {
                                 SegmentedDropdownItem(
-                                    icon = Icons.TwoTone.Description,
-                                    title = stringResource(R.string.settings_predictive_back_animation),
-                                    items = animationItems,
-                                    selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
+                                    icon = Icons.TwoTone.SwapHoriz,
+                                    title = stringResource(R.string.settings_predictive_back_direction),
+                                    items = directionItems,
+                                    selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
                                     onItemSelected = { index ->
-                                        actions.onSetPredictiveBackAnimation(animations[index].value)
+                                        actions.onSetPredictiveBackExitDirection(directions[index].value)
                                     },
                                 )
-                            },
-                            {
-                                // 返回方向仅对「缩放」档生效。
-                                AnimatedVisibility(visible = currentAnimation == PredictiveBackAnimation.SCALE) {
-                                    SegmentedDropdownItem(
-                                        icon = Icons.TwoTone.SwapHoriz,
-                                        title = stringResource(R.string.settings_predictive_back_direction),
-                                        items = directionItems,
-                                        selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
-                                        onItemSelected = { index ->
-                                            actions.onSetPredictiveBackExitDirection(directions[index].value)
-                                        },
-                                    )
-                                }
-                            },
-                        )
-                    )
+                            }
+                        }
+                    }
                 }
 
                 AppCard(
                     modifier = Modifier.padding(top = 8.dp),
-                    items = listOf(
-                        {
-                            SegmentedSwitchItem(
-                                icon = Icons.TwoTone.Swipe,
-                                title = stringResource(id = R.string.settings_enable_swipe_dismiss),
-                                summary = stringResource(id = R.string.settings_enable_swipe_dismiss_summary),
-                                checked = uiState.enableSwipeDismiss,
-                                onCheckedChange = actions.onSetEnableSwipeDismiss,
-                            )
-                        },
-                        {
-                            SegmentedDropdownItem(
-                                icon = Icons.TwoTone.ViewCarousel,
-                                title = stringResource(id = R.string.settings_pager_gesture_mode),
-                                items = listOf(
-                                    stringResource(id = R.string.settings_pager_gesture_native),
-                                    stringResource(id = R.string.settings_pager_gesture_cross_axis),
-                                    stringResource(id = R.string.settings_pager_gesture_ios_like),
-                                ),
-                                selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
-                                onItemSelected = actions.onSetPagerInterceptionMode,
-                            )
-                        },
-                    )
-                )
+                ) {
+                    item {
+                        SegmentedSwitchItem(
+                            icon = Icons.TwoTone.Swipe,
+                            title = stringResource(id = R.string.settings_enable_swipe_dismiss),
+                            summary = stringResource(id = R.string.settings_enable_swipe_dismiss_summary),
+                            checked = uiState.enableSwipeDismiss,
+                            onCheckedChange = actions.onSetEnableSwipeDismiss,
+                        )
+                    }
+                    item {
+                        SegmentedDropdownItem(
+                            icon = Icons.TwoTone.ViewCarousel,
+                            title = stringResource(id = R.string.settings_pager_gesture_mode),
+                            items = listOf(
+                                stringResource(id = R.string.settings_pager_gesture_native),
+                                stringResource(id = R.string.settings_pager_gesture_cross_axis),
+                                stringResource(id = R.string.settings_pager_gesture_ios_like),
+                            ),
+                            selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
+                            onItemSelected = actions.onSetPagerInterceptionMode,
+                        )
+                    }
+                }
             }
 
             GroupHeader(stringResource(R.string.settings_interaction_home))
 
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                AppCard(
-                    items = listOf(
-                        {
-                            SegmentedSwitchItem(
-                                icon = Icons.TwoTone.LocationOff,
-                                title = stringResource(R.string.settings_hide_sign),
-                                checked = state.hideSign,
-                                onCheckedChange = actions.onSetHideSign,
-                            )
-                        },
-                        {
-                            SegmentedSwitchItem(
-                                icon = Icons.TwoTone.KeyOff,
-                                title = stringResource(R.string.settings_hide_code),
-                                checked = state.hideCode,
-                                onCheckedChange = actions.onSetHideCode,
-                            )
-                        },
-                    )
-                )
+                AppCard {
+                    item {
+                        SegmentedSwitchItem(
+                            icon = Icons.TwoTone.LocationOff,
+                            title = stringResource(R.string.settings_hide_sign),
+                            checked = state.hideSign,
+                            onCheckedChange = actions.onSetHideSign,
+                        )
+                    }
+                    item {
+                        SegmentedSwitchItem(
+                            icon = Icons.TwoTone.KeyOff,
+                            title = stringResource(R.string.settings_hide_code),
+                            checked = state.hideCode,
+                            onCheckedChange = actions.onSetHideCode,
+                        )
+                    }
+                }
             }
 
             Spacer(

@@ -69,76 +69,72 @@ fun AboutScreenCoui(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            AppCard(
-                items = listOf(
-                    {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 24.dp, horizontal = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            CouiIcon(
-                                painter = painterResource(R.drawable.ic_launcher_monochrome),
-                                contentDescription = state.appName,
-                                modifier = Modifier.size(56.dp),
-                                tint = COUITheme.colorScheme.primary,
-                            )
-                            CouiText(text = state.appName, fontSize = 20.sp)
-                            CouiText(text = state.versionInfo, fontSize = 13.sp)
-                        }
-                    },
-                )
-            )
+            AppCard {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp, horizontal = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CouiIcon(
+                            painter = painterResource(R.drawable.ic_launcher_monochrome),
+                            contentDescription = state.appName,
+                            modifier = Modifier.size(56.dp),
+                            tint = COUITheme.colorScheme.primary,
+                        )
+                        CouiText(text = state.appName, fontSize = 20.sp)
+                        CouiText(text = state.versionInfo, fontSize = 13.sp)
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             AppCard(
                 title = stringResource(R.string.about_group_open_source),
-                items = listOf(
-                    {
-                        AppSettingRow(
-                            icon = Icons.TwoTone.Code,
-                            title = stringResource(R.string.about_view_source_code),
-                            summary = stringResource(R.string.about_view_source_code_summary),
-                            onClick = actions.onOpenSource,
-                        )
-                    },
-                    {
-                        AppSettingRow(
-                            icon = Icons.TwoTone.Copyright,
-                            title = stringResource(R.string.about_open_source_license),
-                            summary = stringResource(R.string.about_open_source_license_summary),
-                            onClick = actions.onOpenLicense,
-                        )
-                    },
-                )
-            )
+            ) {
+                item {
+                    AppSettingRow(
+                        icon = Icons.TwoTone.Code,
+                        title = stringResource(R.string.about_view_source_code),
+                        summary = stringResource(R.string.about_view_source_code_summary),
+                        onClick = actions.onOpenSource,
+                    )
+                }
+                item {
+                    AppSettingRow(
+                        icon = Icons.TwoTone.Copyright,
+                        title = stringResource(R.string.about_open_source_license),
+                        summary = stringResource(R.string.about_open_source_license_summary),
+                        onClick = actions.onOpenLicense,
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             AppCard(
                 title = stringResource(R.string.about_group_official_terms),
-                items = listOf(
-                    {
-                        AppSettingRow(
-                            icon = Icons.TwoTone.Description,
-                            title = stringResource(R.string.about_service_agreement),
-                            summary = stringResource(R.string.about_service_agreement_summary),
-                            onClick = actions.onOpenServiceAgreement,
-                        )
-                    },
-                    {
-                        AppSettingRow(
-                            icon = Icons.TwoTone.PrivacyTip,
-                            title = stringResource(R.string.about_privacy_policy),
-                            summary = stringResource(R.string.about_privacy_policy_summary),
-                            onClick = actions.onOpenPrivacyPolicy,
-                        )
-                    },
-                )
-            )
+            ) {
+                item {
+                    AppSettingRow(
+                        icon = Icons.TwoTone.Description,
+                        title = stringResource(R.string.about_service_agreement),
+                        summary = stringResource(R.string.about_service_agreement_summary),
+                        onClick = actions.onOpenServiceAgreement,
+                    )
+                }
+                item {
+                    AppSettingRow(
+                        icon = Icons.TwoTone.PrivacyTip,
+                        title = stringResource(R.string.about_privacy_policy),
+                        summary = stringResource(R.string.about_privacy_policy_summary),
+                        onClick = actions.onOpenPrivacyPolicy,
+                    )
+                }
+            }
 
             CouiText(
                 text = stringResource(R.string.about_icp_notice),

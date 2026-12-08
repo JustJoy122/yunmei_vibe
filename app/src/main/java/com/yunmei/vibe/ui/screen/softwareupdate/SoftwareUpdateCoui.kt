@@ -131,91 +131,88 @@ internal fun SoftwareUpdateCoui(
                     Spacer(modifier = Modifier.height(20.dp))
 
                     if (state.hasUpdate && info != null) {
-                        AppCard(
-                            items = listOf(
-                                {
-                                    Column(modifier = Modifier.padding(16.dp)) {
-                                        CouiText(text = info.versionName, fontSize = 16.sp)
-                                        val meta = buildList {
-                                            if (info.size > 0L) {
-                                                add(Formatter.formatShortFileSize(context, info.size))
-                                            }
-                                            if (info.publishedAt.isNotBlank()) {
-                                                add(info.publishedAt.take(10))
-                                            }
-                                        }.joinToString(" · ")
-                                        if (meta.isNotEmpty()) {
-                                            CouiText(
-                                                text = meta,
-                                                modifier = Modifier.padding(top = 2.dp),
-                                                fontSize = 12.sp,
-                                            )
+                        AppCard {
+                            item {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    CouiText(text = info.versionName, fontSize = 16.sp)
+                                    val meta = buildList {
+                                        if (info.size > 0L) {
+                                            add(Formatter.formatShortFileSize(context, info.size))
                                         }
-                                        val groups = state.changelogGroups
-                                        if (groups.isEmpty()) {
+                                        if (info.publishedAt.isNotBlank()) {
+                                            add(info.publishedAt.take(10))
+                                        }
+                                    }.joinToString(" · ")
+                                    if (meta.isNotEmpty()) {
+                                        CouiText(
+                                            text = meta,
+                                            modifier = Modifier.padding(top = 2.dp),
+                                            fontSize = 12.sp,
+                                        )
+                                    }
+                                    val groups = state.changelogGroups
+                                    if (groups.isEmpty()) {
+                                        CouiText(
+                                            text = stringResource(R.string.software_update_changelog_empty),
+                                            modifier = Modifier.padding(top = 8.dp),
+                                            fontSize = 13.sp,
+                                        )
+                                    } else {
+                                        groups.forEach { group ->
                                             CouiText(
-                                                text = stringResource(R.string.software_update_changelog_empty),
-                                                modifier = Modifier.padding(top = 8.dp),
+                                                text = group.title,
+                                                modifier = Modifier.padding(top = 10.dp),
                                                 fontSize = 13.sp,
                                             )
-                                        } else {
-                                            groups.forEach { group ->
+                                            group.items.forEach { item ->
                                                 CouiText(
-                                                    text = group.title,
-                                                    modifier = Modifier.padding(top = 10.dp),
+                                                    text = "· $item",
+                                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp),
                                                     fontSize = 13.sp,
                                                 )
-                                                group.items.forEach { item ->
-                                                    CouiText(
-                                                        text = "· $item",
-                                                        modifier = Modifier.padding(start = 8.dp, top = 2.dp),
-                                                        fontSize = 13.sp,
-                                                    )
-                                                }
                                             }
                                         }
                                     }
-                                },
-                            )
-                        )
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
                     AppCard(
                         title = stringResource(R.string.software_update_settings),
-                        items = listOf(
-                            {
-                                AppSettingItem(
-                                    icon = Icons.TwoTone.Update,
-                                    title = stringResource(R.string.software_update_auto_check),
-                                    summary = stringResource(R.string.software_update_auto_check_summary),
-                                    checked = state.autoCheckUpdate,
-                                    onCheckedChange = actions.onToggleAutoCheck,
-                                )
-                            },
-                            {
-                                AppDropdown(
-                                    icon = Icons.TwoTone.SwapVert,
-                                    title = stringResource(R.string.software_update_channel),
-                                    summary = stringResource(R.string.software_update_channel_summary),
-                                    items = listOf(
-                                        stringResource(R.string.software_update_channel_stable),
-                                        stringResource(R.string.software_update_channel_beta),
-                                    ),
-                                    selectedIndex = state.channelIndex,
-                                    onItemSelected = actions.onSelectChannel,
-                                )
-                            },
-                            {
-                                AppSettingRow(
-                                    icon = Icons.TwoTone.Download,
-                                    title = stringResource(R.string.software_update_source_title),
-                                    summary = couiSourceSummary(state),
-                                    onClick = { showSourceDialog = true },
-                                )
-                            },
-                        )
-                    )
+                    ) {
+                        item {
+                            AppSettingItem(
+                                icon = Icons.TwoTone.Update,
+                                title = stringResource(R.string.software_update_auto_check),
+                                summary = stringResource(R.string.software_update_auto_check_summary),
+                                checked = state.autoCheckUpdate,
+                                onCheckedChange = actions.onToggleAutoCheck,
+                            )
+                        }
+                        item {
+                            AppDropdown(
+                                icon = Icons.TwoTone.SwapVert,
+                                title = stringResource(R.string.software_update_channel),
+                                summary = stringResource(R.string.software_update_channel_summary),
+                                items = listOf(
+                                    stringResource(R.string.software_update_channel_stable),
+                                    stringResource(R.string.software_update_channel_beta),
+                                ),
+                                selectedIndex = state.channelIndex,
+                                onItemSelected = actions.onSelectChannel,
+                            )
+                        }
+                        item {
+                            AppSettingRow(
+                                icon = Icons.TwoTone.Download,
+                                title = stringResource(R.string.software_update_source_title),
+                                summary = couiSourceSummary(state),
+                                onClick = { showSourceDialog = true },
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(24.dp))
                 }

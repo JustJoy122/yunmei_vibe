@@ -79,19 +79,17 @@ internal fun UnlockRecordsCoui(
 
             item {
                 Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    AppCard(
-                        items = listOf(
-                            {
-                                AppSettingItem(
-                                    icon = Icons.Rounded.CloudUpload,
-                                    title = stringResource(R.string.unlock_records_upload),
-                                    summary = stringResource(R.string.unlock_records_upload_summary),
-                                    checked = state.recordUpload,
-                                    onCheckedChange = actions.onSetRecordUpload,
-                                )
-                            },
-                        )
-                    )
+                    AppCard {
+                        item {
+                            AppSettingItem(
+                                icon = Icons.Rounded.CloudUpload,
+                                title = stringResource(R.string.unlock_records_upload),
+                                summary = stringResource(R.string.unlock_records_upload_summary),
+                                checked = state.recordUpload,
+                                onCheckedChange = actions.onSetRecordUpload,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -151,28 +149,27 @@ private fun CouiRecordCard(
 ) {
     AppCard(
         modifier = modifier,
-        items = listOf(
-            {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    CouiText(
-                        text = record.headline(),
-                        fontSize = 16.sp,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    CouiText(
-                        text = record.realName.ifBlank { stringResource(R.string.lock_label_unknown) },
-                        fontSize = 13.sp,
-                        color = COUITheme.colorScheme.labelSecondary,
-                    )
-                    CouiText(
-                        text = record.lockTime,
-                        fontSize = 12.sp,
-                        color = COUITheme.colorScheme.labelTertiary,
-                    )
-                }
-            },
-        ),
-    )
+    ) {
+        item {
+            Column(modifier = Modifier.padding(16.dp)) {
+                CouiText(
+                    text = record.headline(),
+                    fontSize = 16.sp,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                CouiText(
+                    text = record.realName.ifBlank { stringResource(R.string.lock_label_unknown) },
+                    fontSize = 13.sp,
+                    color = COUITheme.colorScheme.labelSecondary,
+                )
+                CouiText(
+                    text = record.lockTime,
+                    fontSize = 12.sp,
+                    color = COUITheme.colorScheme.labelTertiary,
+                )
+            }
+        }
+    }
 }
 
 /** 与 Material/Miuix 版同一条规则：楼栋 + 房间，空则退化为占位。 */

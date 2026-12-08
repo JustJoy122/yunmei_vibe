@@ -107,7 +107,8 @@ internal fun LockDetailScreenCoui(
             // 第一组「操作」：设为默认 / AES 密钥 / 删除。
             AppCard(
                 title = stringResource(R.string.lock_detail_actions_group),
-                items = listOf({
+            ) {
+                item {
                     AppSettingItem(
                         icon = Icons.TwoTone.Star,
                         title = stringResource(R.string.locks_set_default),
@@ -135,13 +136,14 @@ internal fun LockDetailScreenCoui(
                         color = colorScheme.error,
                         onClick = actions.onDelete,
                     )
-                }),
-            )
+                }
+            }
 
             // 第二组「分享」：系统分享 / 复制链接 / 生成二维码。
             AppCard(
                 title = stringResource(R.string.lock_detail_share_group),
-                items = listOf({
+            ) {
+                item {
                     AppSettingRow(
                         title = stringResource(R.string.lock_detail_share),
                         icon = Icons.TwoTone.Share,
@@ -157,13 +159,14 @@ internal fun LockDetailScreenCoui(
                         icon = Icons.TwoTone.QrCode2,
                         onClick = onToggleQr,
                     )
-                }),
-            )
+                }
+            }
 
             // 第三组「信息」：字段为空时整行不出现。
             AppCard(
                 title = stringResource(R.string.lock_detail_info_group),
-                items = listOf({
+            ) {
+                item {
                     val battery = lock.lockElectricity
                     val updated = lock.updateTime
                     if (battery != null || !updated.isNullOrBlank()) {
@@ -208,8 +211,8 @@ internal fun LockDetailScreenCoui(
                             ),
                         )
                     }
-                }),
-            )
+                }
+            }
 
             Spacer(Modifier.height(16.dp))
         }

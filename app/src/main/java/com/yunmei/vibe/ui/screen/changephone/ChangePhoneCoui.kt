@@ -80,80 +80,78 @@ fun ChangePhoneCoui(
                     )
                 }
 
-                AppCard(
-                    items = listOf(
-                        {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                AppCard {
+                    item {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            AppTextField(
+                                label = stringResource(R.string.change_phone_current_tel),
+                                value = state.currentTel.ifBlank {
+                                    stringResource(R.string.change_phone_current_tel_missing)
+                                },
+                                onValueChange = {},
+                                readOnly = true,
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Phone,
+                                ),
+                            )
+                        }
+                    }
+                    item {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            AppTextField(
+                                label = stringResource(R.string.change_phone_new_tel),
+                                value = state.newTel,
+                                onValueChange = actions.onNewTelChange,
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Phone,
+                                ),
+                            )
+                        }
+                    }
+                    item {
+                        // 验证码与「获取验证码」同一行：输入区占满剩余宽度，按钮固定在右侧。
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
                                 AppTextField(
-                                    label = stringResource(R.string.change_phone_current_tel),
-                                    value = state.currentTel.ifBlank {
-                                        stringResource(R.string.change_phone_current_tel_missing)
-                                    },
-                                    onValueChange = {},
-                                    readOnly = true,
+                                    label = stringResource(R.string.change_phone_code),
+                                    value = state.code,
+                                    onValueChange = actions.onCodeChange,
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Phone,
+                                        keyboardType = KeyboardType.Number,
                                     ),
                                 )
                             }
-                        },
-                        {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                                AppTextField(
-                                    label = stringResource(R.string.change_phone_new_tel),
-                                    value = state.newTel,
-                                    onValueChange = actions.onNewTelChange,
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Phone,
-                                    ),
-                                )
-                            }
-                        },
-                        {
-                            // 验证码与「获取验证码」同一行：输入区占满剩余宽度，按钮固定在右侧。
-                            Row(
+                            CouiButton(
+                                onClick = actions.onSendCode,
+                                enabled = state.canSendCode,
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                    .padding(start = 8.dp)
+                                    .height(36.dp),
+                                colors = ButtonDefaults.buttonColorsPrimary(),
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    AppTextField(
-                                        label = stringResource(R.string.change_phone_code),
-                                        value = state.code,
-                                        onValueChange = actions.onCodeChange,
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(
-                                            keyboardType = KeyboardType.Number,
-                                        ),
-                                    )
-                                }
-                                CouiButton(
-                                    onClick = actions.onSendCode,
-                                    enabled = state.canSendCode,
-                                    modifier = Modifier
-                                        .padding(start = 8.dp)
-                                        .height(36.dp),
-                                    colors = ButtonDefaults.buttonColorsPrimary(),
-                                ) {
-                                    CouiText(
-                                        text = if (state.countdown > 0) {
-                                            stringResource(
-                                                R.string.change_phone_resend,
-                                                state.countdown,
-                                            )
-                                        } else {
-                                            stringResource(R.string.change_phone_get_code)
-                                        },
-                                        fontSize = 13.sp,
-                                    )
-                                }
+                                CouiText(
+                                    text = if (state.countdown > 0) {
+                                        stringResource(
+                                            R.string.change_phone_resend,
+                                            state.countdown,
+                                        )
+                                    } else {
+                                        stringResource(R.string.change_phone_get_code)
+                                    },
+                                    fontSize = 13.sp,
+                                )
                             }
-                        },
-                    )
-                )
+                        }
+                    }
+                }
 
                 CouiText(
                     text = stringResource(R.string.change_phone_notice),

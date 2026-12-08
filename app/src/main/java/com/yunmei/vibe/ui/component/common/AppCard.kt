@@ -8,67 +8,105 @@
 
 package com.yunmei.vibe.ui.component.common
 
-import io.github.suqi8.coui.kmp.basic.Text as CouiText
-import io.github.suqi8.coui.kmp.basic.Card as CouiCard
-import io.github.suqi8.coui.kmp.basic.CardDefaults as CouiCardDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
+import io.github.suqi8.coui.kmp.basic.Card as CouiCard
+import io.github.suqi8.coui.kmp.basic.CardDefaults as CouiCardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListGroup as CouiCardListGroup
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory as CouiPreferenceCategory
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 
 /**
+ * [AppCard] 的行作用域。
+ *
+ * 一行就是一段「可以独立成形的条目」：Material 需要按条目计算首行/中间行/末行的圆角，
+ * COUI 需要把它交给 `CardListGroup` 去画分隔线与按下态，Miuix 则直接平铺。
+ * 因此这里不能收成一个 `@Composable ColumnScope.() -> Unit`。
+ */
+@Stable
+interface AppCardScope {
+    /**
+     * 添加一行。
+     *
+     * @param key 稳定标识。COUI 的 `CardListGroup` 用 key 保留每一行的交互状态，
+     *   条件渲染的行务必传 key，否则状态会在行增减时错位。
+     */
+    fun item(key: Any? = null, content: @Composable () -> Unit)
+}
+
+private class AppCardItem(val key: Any?, val content: @Composable () -> Unit)
+
+private class AppCardScopeImpl : AppCardScope {
+    val items = mutableListOf<AppCardItem>()
+
+    override fun item(key: Any?, content: @Composable () -> Unit) {
+        items += AppCardItem(key, content)
+    }
+}
+
+/**
  * 通用卡片容器。
  *
- * 对外统一成「标题 + 若干行」，内部两种模式各用各的原生容器：
- * - Material 走 [SegmentedColumn]，每个 `items` 元素就是一段可独立成形的行，
- *   圆角、按下态、行间距全部由 `SegmentedColumn` 与 `SegmentedListItem` 决定；
- * - Miuix 走 [SmallTitle] + [Card]，标题与卡片的间距沿用设置页既有口径
- *   （标题 `top = 20.dp`、卡片 `top = 8.dp`），圆角与底色由 `Card` 默认值决定。
+ * 对外统一成「标题 + 若干行」，内部三种模式各用各的原生容器：
+ * - Material：走 [SegmentedColumn]，每一行独立参与分段圆角计算；
+ * - COUI：标题走 `PreferenceCategory`，卡片走 `Card` + `CardListGroup`
+ *   （分隔线起点对齐图标、终点距卡片 16dp，都由 `CardListGroup` 负责）；
+ * - Miuix：走 [SmallTitle] + [Card]，标题与卡片间距沿用设置页既有口径。
  *
- * 之所以用 `items: List<@Composable () -> Unit>` 而不是 `content: @Composable ColumnScope.() -> Unit`：
- * Material 的分段卡片需要把每一行当成独立条目参与圆角计算，合并成一个 lambda 就没法分段了。
+ * 用法：
+ * ```
+ * AppCard(title = "分组标题") {
+ *     item { AppSettingItem(...) }
+ *     item(key = "aes") { AppSettingRow(...) }
+ * }
+ * ```
  */
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
     title: String = "",
     visibleLen: Int = 0,
-    items: List<@Composable () -> Unit>,
+    content: AppCardScope.() -> Unit,
 ) {
+    val scope = AppCardScopeImpl().apply(content)
     when (LocalUiMode.current) {
         UiMode.Material -> SegmentedColumn(
             modifier = modifier,
             title = title,
             visibleLen = visibleLen,
-            content = items,
+            content = scope.items.map { it.content },
         )
 
         UiMode.Coui -> Column(modifier = modifier) {
             if (title.isNotEmpty()) {
-                CouiText(
-                    text = title,
-                    modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 28.dp),
-                )
+                CouiPreferenceCategory(title = title)
             }
             CouiCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
+                cornerRadius = 24.dp,
                 insideMargin = PaddingValues(0.dp),
                 colors = CouiCardDefaults.defaultColors(
-                    color = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.cardBackground,
+                    color = COUITheme.colorScheme.cardBackground,
                 ),
             ) {
-                Column {
-                    items.forEach { item -> item() }
+                CouiCardListGroup {
+                    scope.items.forEach { item ->
+                        item(key = item.key) { item.content() }
+                    }
                 }
             }
         }
@@ -91,7 +129,7 @@ fun AppCard(
                     .padding(top = 8.dp)
             ) {
                 Column {
-                    items.forEach { item -> item() }
+                    scope.items.forEach { item -> item.content() }
                 }
             }
         }

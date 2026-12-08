@@ -120,294 +120,291 @@ fun InteractionAndGesturesMiuix(
                     AppCard(
                         title = stringResource(R.string.settings_interaction_haptics),
                         modifier = Modifier.animateContentSize(),
-                        items = listOf(
-                            {
-                                SwitchPreference(
-                                    title = stringResource(R.string.settings_enable_haptics),
-                                    summary = stringResource(R.string.settings_enable_haptics_summary),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.Vibration,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(R.string.settings_enable_haptics),
-                                            tint = colorScheme.onBackground,
-                                        )
-                                    },
-                                    checked = uiState.enableHaptics,
-                                    onCheckedChange = {
-                                        actions.onSetEnableHaptics(it)
-                                        AppHaptics.perform(context, HapticType.TOGGLE)
-                                    },
-                                )
+                    ) {
+                        item {
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_enable_haptics),
+                                summary = stringResource(R.string.settings_enable_haptics_summary),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Vibration,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.settings_enable_haptics),
+                                        tint = colorScheme.onBackground,
+                                    )
+                                },
+                                checked = uiState.enableHaptics,
+                                onCheckedChange = {
+                                    actions.onSetEnableHaptics(it)
+                                    AppHaptics.perform(context, HapticType.TOGGLE)
+                                },
+                            )
 
-                                // 强度只在总开关开启时出现；拖动期间只改本地值，松手才写偏好。
-                                AnimatedVisibility(visible = uiState.enableHaptics) {
-                                    var sliderValue by remember(uiState.hapticIntensity) {
-                                        mutableFloatStateOf(uiState.hapticIntensity.toFloat())
-                                    }
-                                    var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
-                                    ArrowPreference(
-                                        title = stringResource(R.string.settings_haptic_intensity),
-                                        summary = stringResource(R.string.settings_haptic_intensity_summary),
-                                        startAction = {
-                                            Icon(
-                                                Icons.Rounded.GraphicEq,
-                                                modifier = Modifier.padding(end = 6.dp),
-                                                contentDescription = stringResource(R.string.settings_haptic_intensity),
-                                                tint = colorScheme.onBackground,
-                                            )
-                                        },
-                                        endActions = {
-                                            Text(
-                                                text = "${sliderValue.roundToInt()}%",
-                                                color = colorScheme.onSurfaceVariantActions,
-                                            )
-                                        },
-                                        onClick = { showIntensityDialog = !showIntensityDialog },
-                                        holdDownState = showIntensityDialog,
-                                        bottomAction = {
-                                            Slider(
-                                                value = sliderValue,
-                                                onValueChange = { sliderValue = it },
-                                                onValueChangeFinished = {
-                                                    AppHaptics.perform(context, HapticType.TAP)
-                                                    actions.onSetHapticIntensity(sliderValue.roundToInt())
-                                                },
-                                                valueRange = 0f..100f,
-                                                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                                            )
-                                        },
-                                    )
-                                    ScaleDialog(
-                                        show = showIntensityDialog,
-                                        onDismissRequest = { showIntensityDialog = false },
-                                        volumeState = { uiState.hapticIntensity / 100f },
-                                        onVolumeChange = { actions.onSetHapticIntensity((it * 100).roundToInt()) },
-                                        title = stringResource(R.string.settings_haptic_intensity),
-                                        minPercent = 0,
-                                        maxPercent = 100,
-                                    )
+                            // 强度只在总开关开启时出现；拖动期间只改本地值，松手才写偏好。
+                            AnimatedVisibility(visible = uiState.enableHaptics) {
+                                var sliderValue by remember(uiState.hapticIntensity) {
+                                    mutableFloatStateOf(uiState.hapticIntensity.toFloat())
                                 }
+                                var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
+                                ArrowPreference(
+                                    title = stringResource(R.string.settings_haptic_intensity),
+                                    summary = stringResource(R.string.settings_haptic_intensity_summary),
+                                    startAction = {
+                                        Icon(
+                                            Icons.Rounded.GraphicEq,
+                                            modifier = Modifier.padding(end = 6.dp),
+                                            contentDescription = stringResource(R.string.settings_haptic_intensity),
+                                            tint = colorScheme.onBackground,
+                                        )
+                                    },
+                                    endActions = {
+                                        Text(
+                                            text = "${sliderValue.roundToInt()}%",
+                                            color = colorScheme.onSurfaceVariantActions,
+                                        )
+                                    },
+                                    onClick = { showIntensityDialog = !showIntensityDialog },
+                                    holdDownState = showIntensityDialog,
+                                    bottomAction = {
+                                        Slider(
+                                            value = sliderValue,
+                                            onValueChange = { sliderValue = it },
+                                            onValueChangeFinished = {
+                                                AppHaptics.perform(context, HapticType.TAP)
+                                                actions.onSetHapticIntensity(sliderValue.roundToInt())
+                                            },
+                                            valueRange = 0f..100f,
+                                            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+                                        )
+                                    },
+                                )
+                                ScaleDialog(
+                                    show = showIntensityDialog,
+                                    onDismissRequest = { showIntensityDialog = false },
+                                    volumeState = { uiState.hapticIntensity / 100f },
+                                    onVolumeChange = { actions.onSetHapticIntensity((it * 100).roundToInt()) },
+                                    title = stringResource(R.string.settings_haptic_intensity),
+                                    minPercent = 0,
+                                    maxPercent = 100,
+                                )
+                            }
 
-                                val clearDelayItems = listOf(
-                                    stringResource(R.string.settings_notification_clear_never),
-                                    stringResource(R.string.settings_notification_clear_5s),
-                                    stringResource(R.string.settings_notification_clear_10s),
-                                    stringResource(R.string.settings_notification_clear_20s),
-                                    stringResource(R.string.settings_notification_clear_30s),
-                                )
-                                OverlayDropdownPreference(
-                                    title = stringResource(R.string.settings_notification_clear_delay),
-                                    items = clearDelayItems,
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.NotificationsActive,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(R.string.settings_notification_clear_delay),
-                                            tint = colorScheme.onBackground,
-                                        )
-                                    },
-                                    selectedIndex = NOTIFICATION_CLEAR_DELAYS
-                                        .indexOf(uiState.notificationClearDelaySec)
-                                        .coerceAtLeast(0),
-                                    onSelectedIndexChange = { index ->
-                                    AppHaptics.perform(context, HapticType.TAP)
-                                        actions.onSetNotificationClearDelaySec(NOTIFICATION_CLEAR_DELAYS[index])
-                                    },
-                                )
-                                SwitchPreference(
-                                    title = stringResource(R.string.settings_auto_clear_on_success),
-                                    summary = stringResource(R.string.settings_auto_clear_on_success_summary),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.NotificationsOff,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(R.string.settings_auto_clear_on_success),
-                                            tint = colorScheme.onBackground,
-                                        )
-                                    },
-                                    checked = uiState.autoClearOnSuccess,
-                                    onCheckedChange = { value ->
-                                        AppHaptics.perform(context, HapticType.TOGGLE)
-                                        actions.onSetAutoClearOnSuccess(value)
-                                    },
-                                )
-                            },
-                        ),
-                    )
+                            val clearDelayItems = listOf(
+                                stringResource(R.string.settings_notification_clear_never),
+                                stringResource(R.string.settings_notification_clear_5s),
+                                stringResource(R.string.settings_notification_clear_10s),
+                                stringResource(R.string.settings_notification_clear_20s),
+                                stringResource(R.string.settings_notification_clear_30s),
+                            )
+                            OverlayDropdownPreference(
+                                title = stringResource(R.string.settings_notification_clear_delay),
+                                items = clearDelayItems,
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.NotificationsActive,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.settings_notification_clear_delay),
+                                        tint = colorScheme.onBackground,
+                                    )
+                                },
+                                selectedIndex = NOTIFICATION_CLEAR_DELAYS
+                                    .indexOf(uiState.notificationClearDelaySec)
+                                    .coerceAtLeast(0),
+                                onSelectedIndexChange = { index ->
+                                AppHaptics.perform(context, HapticType.TAP)
+                                    actions.onSetNotificationClearDelaySec(NOTIFICATION_CLEAR_DELAYS[index])
+                                },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_auto_clear_on_success),
+                                summary = stringResource(R.string.settings_auto_clear_on_success_summary),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.NotificationsOff,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.settings_auto_clear_on_success),
+                                        tint = colorScheme.onBackground,
+                                    )
+                                },
+                                checked = uiState.autoClearOnSuccess,
+                                onCheckedChange = { value ->
+                                    AppHaptics.perform(context, HapticType.TOGGLE)
+                                    actions.onSetAutoClearOnSuccess(value)
+                                },
+                            )
+                        }
+                    }
 
                     // ── 手势与返回 ──────────────────────────────────────────────
                     AppCard(
                         title = stringResource(R.string.settings_interaction_gestures),
                         modifier = Modifier.animateContentSize(),
-                        items = listOf(
-                            {
-                                // 预测性返回：全版本显示。Android 14 以下没有系统跟手预览，summary 里说明差异。
-                                SwitchPreference(
-                                    title = stringResource(id = R.string.settings_enable_predictive_back),
-                                    summary = stringResource(
-                                        id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                            R.string.settings_enable_predictive_back_summary
-                                        } else {
-                                            R.string.settings_enable_predictive_back_summary_legacy
-                                        }
-                                    ),
-                                    startAction = {
-                                        Icon(
-                                            Icons.AutoMirrored.Rounded.MenuOpen,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(id = R.string.settings_enable_predictive_back),
-                                            tint = colorScheme.onBackground,
-                                        )
-                                    },
-                                    checked = uiState.enablePredictiveBack,
-                                    onCheckedChange = { value ->
-                                        AppHaptics.perform(context, HapticType.TOGGLE)
-                                        actions.onSetEnablePredictiveBack(value)
-                                    },
-                                )
-                                // 开关 + 菜单联动：开关关闭即不启用返回动画，两条菜单整组收起。
-                                AnimatedVisibility(visible = uiState.enablePredictiveBack) {
-                                    Column {
-                                        val animations = PredictiveBackAnimation.entries
-                                        val directions = PredictiveBackExitDirection.entries
-                                        val currentAnimation =
-                                            PredictiveBackAnimation.fromValueOrDefault(uiState.predictiveBackAnimation)
-                                        val currentDirection =
-                                            PredictiveBackExitDirection.fromValueOrDefault(uiState.predictiveBackExitDirection)
-                                        val animationItems = listOf(
-                                            stringResource(R.string.settings_predictive_back_animation_aosp),
-                                            stringResource(R.string.settings_predictive_back_animation_miuix),
-                                            stringResource(R.string.settings_predictive_back_animation_scale),
-                                            stringResource(R.string.settings_predictive_back_animation_classic),
-                                        )
-                                        val directionItems = listOf(
-                                            stringResource(R.string.settings_predictive_back_direction_follow_gesture),
-                                            stringResource(R.string.settings_predictive_back_direction_always_right),
-                                            stringResource(R.string.settings_predictive_back_direction_always_left),
-                                        )
-                                        OverlayDropdownPreference(
-                                            title = stringResource(R.string.settings_predictive_back_animation),
-                                            items = animationItems,
-                                            startAction = {
-                                                Icon(
-                                                    Icons.Rounded.Description,
-                                                    modifier = Modifier.padding(end = 6.dp),
-                                                    contentDescription = stringResource(R.string.settings_predictive_back_animation),
-                                                    tint = colorScheme.onBackground,
-                                                )
-                                            },
-                                            selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
-                                            onSelectedIndexChange = { index ->
-                                            AppHaptics.perform(context, HapticType.TAP)
-                                                actions.onSetPredictiveBackAnimation(animations[index].value)
-                                            },
-                                        )
-                                        AnimatedVisibility(visible = currentAnimation == PredictiveBackAnimation.SCALE) {
-                                            OverlayDropdownPreference(
-                                                title = stringResource(R.string.settings_predictive_back_direction),
-                                                items = directionItems,
-                                                startAction = {
-                                                    Icon(
-                                                        Icons.Rounded.SwapHoriz,
-                                                        modifier = Modifier.padding(end = 6.dp),
-                                                        contentDescription = stringResource(R.string.settings_predictive_back_direction),
-                                                        tint = colorScheme.onBackground,
+                    ) {
+                        item {
+                                                    // 预测性返回：全版本显示。Android 14 以下没有系统跟手预览，summary 里说明差异。
+                                                    SwitchPreference(
+                                                        title = stringResource(id = R.string.settings_enable_predictive_back),
+                                                        summary = stringResource(
+                                                            id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                                                R.string.settings_enable_predictive_back_summary
+                                                            } else {
+                                                                R.string.settings_enable_predictive_back_summary_legacy
+                                                            }
+                                                        ),
+                                                        startAction = {
+                                                            Icon(
+                                                                Icons.AutoMirrored.Rounded.MenuOpen,
+                                                                modifier = Modifier.padding(end = 6.dp),
+                                                                contentDescription = stringResource(id = R.string.settings_enable_predictive_back),
+                                                                tint = colorScheme.onBackground,
+                                                            )
+                                                        },
+                                                        checked = uiState.enablePredictiveBack,
+                                                        onCheckedChange = { value ->
+                                                            AppHaptics.perform(context, HapticType.TOGGLE)
+                                                            actions.onSetEnablePredictiveBack(value)
+                                                        },
                                                     )
-                                                },
-                                                selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
-                                                onSelectedIndexChange = { index ->
-                                                AppHaptics.perform(context, HapticType.TAP)
-                                                    actions.onSetPredictiveBackExitDirection(directions[index].value)
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
+                                                    // 开关 + 菜单联动：开关关闭即不启用返回动画，两条菜单整组收起。
+                                                    AnimatedVisibility(visible = uiState.enablePredictiveBack) {
+                                                        Column {
+                                                            val animations = PredictiveBackAnimation.entries
+                                                            val directions = PredictiveBackExitDirection.entries
+                                                            val currentAnimation =
+                                                                PredictiveBackAnimation.fromValueOrDefault(uiState.predictiveBackAnimation)
+                                                            val currentDirection =
+                                                                PredictiveBackExitDirection.fromValueOrDefault(uiState.predictiveBackExitDirection)
+                                                            val animationItems = listOf(
+                                                                stringResource(R.string.settings_predictive_back_animation_aosp),
+                                                                stringResource(R.string.settings_predictive_back_animation_miuix),
+                                                                stringResource(R.string.settings_predictive_back_animation_scale),
+                                                                stringResource(R.string.settings_predictive_back_animation_classic),
+                                                            )
+                                                            val directionItems = listOf(
+                                                                stringResource(R.string.settings_predictive_back_direction_follow_gesture),
+                                                                stringResource(R.string.settings_predictive_back_direction_always_right),
+                                                                stringResource(R.string.settings_predictive_back_direction_always_left),
+                                                            )
+                                                            OverlayDropdownPreference(
+                                                                title = stringResource(R.string.settings_predictive_back_animation),
+                                                                items = animationItems,
+                                                                startAction = {
+                                                                    Icon(
+                                                                        Icons.Rounded.Description,
+                                                                        modifier = Modifier.padding(end = 6.dp),
+                                                                        contentDescription = stringResource(R.string.settings_predictive_back_animation),
+                                                                        tint = colorScheme.onBackground,
+                                                                    )
+                                                                },
+                                                                selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
+                                                                onSelectedIndexChange = { index ->
+                                                                AppHaptics.perform(context, HapticType.TAP)
+                                                                    actions.onSetPredictiveBackAnimation(animations[index].value)
+                                                                },
+                                                            )
+                                                            AnimatedVisibility(visible = currentAnimation == PredictiveBackAnimation.SCALE) {
+                                                                OverlayDropdownPreference(
+                                                                    title = stringResource(R.string.settings_predictive_back_direction),
+                                                                    items = directionItems,
+                                                                    startAction = {
+                                                                        Icon(
+                                                                            Icons.Rounded.SwapHoriz,
+                                                                            modifier = Modifier.padding(end = 6.dp),
+                                                                            contentDescription = stringResource(R.string.settings_predictive_back_direction),
+                                                                            tint = colorScheme.onBackground,
+                                                                        )
+                                                                    },
+                                                                    selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
+                                                                    onSelectedIndexChange = { index ->
+                                                                    AppHaptics.perform(context, HapticType.TAP)
+                                                                        actions.onSetPredictiveBackExitDirection(directions[index].value)
+                                                                    },
+                                                                )
+                                                            }
+                                                        }
+                                                    }
 
-                                SwitchPreference(
-                                    title = stringResource(id = R.string.settings_enable_swipe_dismiss),
-                                    summary = stringResource(id = R.string.settings_enable_swipe_dismiss_summary),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.Swipe,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(id = R.string.settings_enable_swipe_dismiss),
-                                            tint = colorScheme.onBackground,
-                                        )
-                                    },
-                                    checked = uiState.enableSwipeDismiss,
-                                    onCheckedChange = { value ->
-                                        AppHaptics.perform(context, HapticType.TOGGLE)
-                                        actions.onSetEnableSwipeDismiss(value)
-                                    },
-                                )
-                                OverlayDropdownPreference(
-                                    title = stringResource(id = R.string.settings_pager_gesture_mode),
-                                    items = listOf(
-                                        stringResource(id = R.string.settings_pager_gesture_native),
-                                        stringResource(id = R.string.settings_pager_gesture_cross_axis),
-                                        stringResource(id = R.string.settings_pager_gesture_ios_like),
-                                    ),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.ViewCarousel,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(id = R.string.settings_pager_gesture_mode),
-                                            tint = colorScheme.onBackground,
-                                        )
-                                    },
-                                    selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
-                                    onSelectedIndexChange = { index ->
-        AppHaptics.perform(context, HapticType.TAP)
-         actions.onSetPagerInterceptionMode(index)
-        },
-                                )
+                                                    SwitchPreference(
+                                                        title = stringResource(id = R.string.settings_enable_swipe_dismiss),
+                                                        summary = stringResource(id = R.string.settings_enable_swipe_dismiss_summary),
+                                                        startAction = {
+                                                            Icon(
+                                                                Icons.Rounded.Swipe,
+                                                                modifier = Modifier.padding(end = 6.dp),
+                                                                contentDescription = stringResource(id = R.string.settings_enable_swipe_dismiss),
+                                                                tint = colorScheme.onBackground,
+                                                            )
+                                                        },
+                                                        checked = uiState.enableSwipeDismiss,
+                                                        onCheckedChange = { value ->
+                                                            AppHaptics.perform(context, HapticType.TOGGLE)
+                                                            actions.onSetEnableSwipeDismiss(value)
+                                                        },
+                                                    )
+                                                    OverlayDropdownPreference(
+                                                        title = stringResource(id = R.string.settings_pager_gesture_mode),
+                                                        items = listOf(
+                                                            stringResource(id = R.string.settings_pager_gesture_native),
+                                                            stringResource(id = R.string.settings_pager_gesture_cross_axis),
+                                                            stringResource(id = R.string.settings_pager_gesture_ios_like),
+                                                        ),
+                                                        startAction = {
+                                                            Icon(
+                                                                Icons.Rounded.ViewCarousel,
+                                                                modifier = Modifier.padding(end = 6.dp),
+                                                                contentDescription = stringResource(id = R.string.settings_pager_gesture_mode),
+                                                                tint = colorScheme.onBackground,
+                                                            )
+                                                        },
+                                                        selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
+                                                        onSelectedIndexChange = { index ->
+                            AppHaptics.perform(context, HapticType.TAP)
+                             actions.onSetPagerInterceptionMode(index)
                             },
-                        ),
-                    )
+                                                    )
+                        }
+                    }
 
                     // ── 首页元素 ────────────────────────────────────────────────
                     AppCard(
                         title = stringResource(R.string.settings_interaction_home),
                         modifier = Modifier.animateContentSize(),
-                        items = listOf(
-                            {
-                                SwitchPreference(
-                                    title = stringResource(R.string.settings_hide_sign),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.LocationOff,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(R.string.settings_hide_sign),
-                                            tint = colorScheme.onBackground,
-                                        )
-                                    },
-                                    checked = state.hideSign,
-                                    onCheckedChange = { value ->
-                                        AppHaptics.perform(context, HapticType.TOGGLE)
-                                        actions.onSetHideSign(value)
-                                    },
-                                )
-                                SwitchPreference(
-                                    title = stringResource(R.string.settings_hide_code),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.KeyOff,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(R.string.settings_hide_code),
-                                            tint = colorScheme.onBackground,
-                                        )
-                                    },
-                                    checked = state.hideCode,
-                                    onCheckedChange = { value ->
-                                        AppHaptics.perform(context, HapticType.TOGGLE)
-                                        actions.onSetHideCode(value)
-                                    },
-                                )
-                            },
-                        ),
-                    )
+                    ) {
+                        item {
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_hide_sign),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.LocationOff,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.settings_hide_sign),
+                                        tint = colorScheme.onBackground,
+                                    )
+                                },
+                                checked = state.hideSign,
+                                onCheckedChange = { value ->
+                                    AppHaptics.perform(context, HapticType.TOGGLE)
+                                    actions.onSetHideSign(value)
+                                },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_hide_code),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.KeyOff,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.settings_hide_code),
+                                        tint = colorScheme.onBackground,
+                                    )
+                                },
+                                checked = state.hideCode,
+                                onCheckedChange = { value ->
+                                    AppHaptics.perform(context, HapticType.TOGGLE)
+                                    actions.onSetHideCode(value)
+                                },
+                            )
+                        }
+                    }
 
                     Spacer(Modifier.height(12.dp))
                 }

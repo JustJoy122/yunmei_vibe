@@ -103,113 +103,105 @@ fun LoginScreenCoui(
                     state.schoolChoices?.let { schools ->
                         AppCard(
                             title = stringResource(R.string.login_choose_school),
-                            items = buildList {
-                                schools.forEach { school ->
-                                    add {
-                                        AppSettingRow(
-                                            title = school.school?.schoolName
-                                                ?: school.schoolNo.orEmpty(),
-                                            onClick = { actions.onPickSchool(school) },
-                                        )
-                                    }
-                                }
-                                add {
+                        ) {
+                            schools.forEach { school ->
+                                item {
                                     AppSettingRow(
-                                        title = stringResource(R.string.login_skip_selection),
-                                        summary = stringResource(R.string.login_skip_selection_hint),
-                                        onClick = actions.onSkipSelection,
+                                        title = school.school?.schoolName
+                                            ?: school.schoolNo.orEmpty(),
+                                        onClick = { actions.onPickSchool(school) },
                                     )
                                 }
-                            },
-                        )
+                            }
+                            item {
+                                AppSettingRow(
+                                    title = stringResource(R.string.login_skip_selection),
+                                    summary = stringResource(R.string.login_skip_selection_hint),
+                                    onClick = actions.onSkipSelection,
+                                )
+                            }
+                        }
                     }
 
                     state.lockChoices?.let { locks ->
                         AppCard(
                             title = stringResource(R.string.login_choose_lock),
-                            items = buildList {
-                                locks.forEach { lock ->
-                                    add {
-                                        AppSettingRow(
-                                            title = lock.label.ifBlank {
-                                                stringResource(R.string.home_status_empty_title)
-                                            },
-                                            onClick = { actions.onPickLock(lock) },
-                                        )
-                                    }
-                                }
-                                add {
+                        ) {
+                            locks.forEach { lock ->
+                                item {
                                     AppSettingRow(
-                                        title = stringResource(R.string.login_skip_selection),
-                                        summary = stringResource(R.string.login_skip_selection_hint),
-                                        onClick = actions.onSkipSelection,
+                                        title = lock.label.ifBlank {
+                                            stringResource(R.string.home_status_empty_title)
+                                        },
+                                        onClick = { actions.onPickLock(lock) },
                                     )
                                 }
-                            },
-                        )
+                            }
+                            item {
+                                AppSettingRow(
+                                    title = stringResource(R.string.login_skip_selection),
+                                    summary = stringResource(R.string.login_skip_selection_hint),
+                                    onClick = actions.onSkipSelection,
+                                )
+                            }
+                        }
                     }
 
-                    AppCard(
-                        items = listOf(
-                            {
-                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                    AppTextField(
-                                        label = stringResource(R.string.login_username),
-                                        value = state.username,
-                                        onValueChange = actions.onUsernameChange,
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(
-                                            keyboardType = KeyboardType.Text,
-                                        ),
-                                    )
-                                }
-                            },
-                        )
-                    )
-
-                    AppCard(
-                        items = listOf(
-                            {
-                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                    AppTextField(
-                                        label = stringResource(R.string.login_password),
-                                        value = state.password,
-                                        onValueChange = actions.onPasswordChange,
-                                        singleLine = true,
-                                        visualTransformation = if (state.showPassword) {
-                                            VisualTransformation.None
-                                        } else {
-                                            PasswordVisualTransformation()
-                                        },
-                                        keyboardOptions = KeyboardOptions(
-                                            keyboardType = KeyboardType.Password,
-                                        ),
-                                    )
-                                }
-                            },
-                        )
-                    )
-
-                    AppCard(
-                        items = listOf(
-                            {
-                                AppSettingItem(
-                                    icon = Icons.TwoTone.Visibility,
-                                    title = stringResource(R.string.login_show_password),
-                                    checked = state.showPassword,
-                                    onCheckedChange = actions.onToggleShowPassword,
+                    AppCard {
+                        item {
+                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                AppTextField(
+                                    label = stringResource(R.string.login_username),
+                                    value = state.username,
+                                    onValueChange = actions.onUsernameChange,
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Text,
+                                    ),
                                 )
-                            },
-                            {
-                                AppSettingItem(
-                                    icon = Icons.TwoTone.Person,
-                                    title = stringResource(R.string.login_save_current),
-                                    checked = state.saveCurrent,
-                                    onCheckedChange = actions.onSaveCurrentChange,
+                            }
+                        }
+                    }
+
+                    AppCard {
+                        item {
+                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                AppTextField(
+                                    label = stringResource(R.string.login_password),
+                                    value = state.password,
+                                    onValueChange = actions.onPasswordChange,
+                                    singleLine = true,
+                                    visualTransformation = if (state.showPassword) {
+                                        VisualTransformation.None
+                                    } else {
+                                        PasswordVisualTransformation()
+                                    },
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Password,
+                                    ),
                                 )
-                            },
-                        )
-                    )
+                            }
+                        }
+                    }
+
+                    AppCard {
+                        item {
+                            AppSettingItem(
+                                icon = Icons.TwoTone.Visibility,
+                                title = stringResource(R.string.login_show_password),
+                                checked = state.showPassword,
+                                onCheckedChange = actions.onToggleShowPassword,
+                            )
+                        }
+                        item {
+                            AppSettingItem(
+                                icon = Icons.TwoTone.Person,
+                                title = stringResource(R.string.login_save_current),
+                                checked = state.saveCurrent,
+                                onCheckedChange = actions.onSaveCurrentChange,
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(24.dp))
                 }

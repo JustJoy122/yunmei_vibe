@@ -105,8 +105,8 @@ fun SettingPagerMiuix(
                     AppCard(
                         title = stringResource(R.string.settings_group_personal),
                         modifier = Modifier.animateContentSize(),
-                        items = listOf(
-                            {
+                    ) {
+                        item {
                             ArrowPreference(
                                 title = stringResource(id = R.string.settings_open_visual_theme),
                                 summary = stringResource(id = R.string.settings_open_visual_theme_summary),
@@ -133,17 +133,16 @@ fun SettingPagerMiuix(
                                 },
                                 onClick = actions.onOpenInteractionAndGestures
                             )
-                            },
-                        ),
-                    )
+                        }
+                    }
 
                     // 开锁（二级页入口）
                     // 门锁行为（开锁 / 取码与打卡 两个二级页入口，合并为一张卡片）
                     AppCard(
                         title = stringResource(R.string.settings_group_lock_behavior),
                         modifier = Modifier.animateContentSize(),
-                        items = listOf(
-                            {
+                    ) {
+                        item {
                             ArrowPreference(
                                 title = stringResource(R.string.settings_group_unlock),
                                 startAction = {
@@ -168,17 +167,16 @@ fun SettingPagerMiuix(
                                 },
                                 onClick = actions.onOpenCodeAndSignSettings
                             )
-                            },
-                        ),
-                    )
+                        }
+                    }
 
 
                     // 通用（软件更新 / 关于）
                     AppCard(
                         title = stringResource(R.string.settings_group_general),
                         modifier = Modifier.animateContentSize(),
-                        items = listOf(
-                            {
+                    ) {
+                        item {
                             ArrowPreference(
                                 title = stringResource(id = R.string.settings_software_update),
                                 startAction = {
@@ -204,15 +202,14 @@ fun SettingPagerMiuix(
                                 },
                                 onClick = actions.onOpenAbout,
                             )
-                            },
-                        ),
-                    )
+                        }
+                    }
 
                     AppCard(
                         title = stringResource(R.string.settings_group_other),
                         modifier = Modifier.animateContentSize(),
-                        items = listOf(
-                            {
+                    ) {
+                        item {
                             ArrowPreference(
                                 title = stringResource(id = R.string.send_log),
                                 startAction = {
@@ -234,9 +231,8 @@ fun SettingPagerMiuix(
                             BackupSecureStoreWarning(show = !state.secureStoreAvailable)
                             // 「备份与还原」入口（含口令输入 / SAF 文件选择 / 覆盖确认）
                             BackupRestoreEntry()
-                            },
-                        ),
-                    )
+                        }
+                    }
                     Spacer(Modifier.height(bottomInnerPadding))
                 }
             }

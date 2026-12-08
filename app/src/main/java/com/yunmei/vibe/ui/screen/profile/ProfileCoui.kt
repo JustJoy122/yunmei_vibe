@@ -186,21 +186,20 @@ private fun CouiBasicGroup(state: ProfileUiState, actions: ProfileActions) {
     if (rows.isEmpty() && tel.isBlank()) return
     AppCard(
         title = stringResource(R.string.profile_group_basic),
-        items = buildList {
-            rows.forEach { row ->
-                add { CouiInfoRow(row.label, row.value) }
+    ) {
+        rows.forEach { row ->
+            item { CouiInfoRow(row.label, row.value) }
+        }
+        if (tel.isNotBlank()) {
+            item {
+                AppSettingRow(
+                    title = stringResource(R.string.profile_mobile),
+                    summary = tel,
+                    onClick = actions.onChangePhone,
+                )
             }
-            if (tel.isNotBlank()) {
-                add {
-                    AppSettingRow(
-                        title = stringResource(R.string.profile_mobile),
-                        summary = tel,
-                        onClick = actions.onChangePhone,
-                    )
-                }
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -208,28 +207,30 @@ private fun CouiInfoGroup(title: String, rows: List<ProfileRow>) {
     if (rows.isEmpty()) return
     AppCard(
         title = title,
-        items = rows.map { row ->
-            { CouiInfoRow(row.label, row.value) }
-        },
-    )
+    ) {
+        rows.forEach { row ->
+            item {
+                CouiInfoRow(row.label, row.value)
+            }
+        }
+    }
 }
 
 @Composable
 private fun CouiAccountGroup(state: ProfileUiState, actions: ProfileActions) {
     AppCard(
         title = stringResource(R.string.profile_group_account),
-        items = buildList {
-            state.accounts.forEach { account ->
-                add { CouiAccountRow(account, state, actions) }
-            }
-            add {
-                AppSettingRow(
-                    title = stringResource(R.string.profile_add_account),
-                    onClick = actions.onAddAccount,
-                )
-            }
-        },
-    )
+    ) {
+        state.accounts.forEach { account ->
+            item { CouiAccountRow(account, state, actions) }
+        }
+        item {
+            AppSettingRow(
+                title = stringResource(R.string.profile_add_account),
+                onClick = actions.onAddAccount,
+            )
+        }
+    }
 }
 
 /** 账号行：当前账号带「当前」小字与勾，右侧垃圾桶是直接动作。 */
@@ -272,24 +273,23 @@ private fun CouiAccountRow(
 private fun CouiSecurityGroup(state: ProfileUiState, actions: ProfileActions) {
     AppCard(
         title = stringResource(R.string.profile_group_security),
-        items = listOf(
-            {
-                AppSettingRow(
-                    title = stringResource(R.string.profile_reset_password),
-                    summary = stringResource(R.string.profile_reset_password_summary),
-                    icon = Icons.Rounded.Lock,
-                    onClick = actions.onResetPassword,
-                )
-            },
-            {
-                AppSettingRow(
-                    title = stringResource(R.string.profile_destroy_account),
-                    summary = stringResource(R.string.profile_destroy_account_summary),
-                    icon = Icons.Outlined.DeleteForever,
-                    enabled = !state.destroying,
-                    onClick = actions.onDestroyAccount,
-                )
-            },
-        ),
-    )
+    ) {
+        item {
+            AppSettingRow(
+                title = stringResource(R.string.profile_reset_password),
+                summary = stringResource(R.string.profile_reset_password_summary),
+                icon = Icons.Rounded.Lock,
+                onClick = actions.onResetPassword,
+            )
+        }
+        item {
+            AppSettingRow(
+                title = stringResource(R.string.profile_destroy_account),
+                summary = stringResource(R.string.profile_destroy_account_summary),
+                icon = Icons.Outlined.DeleteForever,
+                enabled = !state.destroying,
+                onClick = actions.onDestroyAccount,
+            )
+        }
+    }
 }

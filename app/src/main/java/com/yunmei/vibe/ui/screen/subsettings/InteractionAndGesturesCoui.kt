@@ -92,40 +92,37 @@ fun InteractionAndGesturesCoui(
         ) {
             CouiGroupHeader(stringResource(R.string.settings_interaction_haptics))
 
-            AppCard(
-                items = listOf(
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.Vibration,
-                            title = stringResource(R.string.settings_enable_haptics),
-                            summary = stringResource(R.string.settings_enable_haptics_summary),
-                            checked = uiState.enableHaptics,
-                            hapticScene = HapticType.TOGGLE,
-                            onCheckedChange = actions.onSetEnableHaptics,
-                        )
-                    },
-                )
-            )
+            AppCard {
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.Vibration,
+                        title = stringResource(R.string.settings_enable_haptics),
+                        summary = stringResource(R.string.settings_enable_haptics_summary),
+                        checked = uiState.enableHaptics,
+                        hapticScene = HapticType.TOGGLE,
+                        onCheckedChange = actions.onSetEnableHaptics,
+                    )
+                }
+            }
 
             AnimatedVisibility(visible = uiState.enableHaptics) {
                 AppCard(
                     modifier = Modifier.padding(top = 8.dp),
-                    items = listOf(
-                        {
-                            AppSlider(
-                                icon = Icons.TwoTone.GraphicEq,
-                                title = stringResource(R.string.settings_haptic_intensity),
-                                summary = stringResource(R.string.settings_haptic_intensity_summary),
-                                value = uiState.hapticIntensity.toFloat(),
-                                valueRange = 0f..100f,
-                                valueText = "${uiState.hapticIntensity}%",
-                                onValueChangeFinished = {
-                                    actions.onSetHapticIntensity(it.toInt())
-                                },
-                            )
-                        },
-                    )
-                )
+                ) {
+                    item {
+                        AppSlider(
+                            icon = Icons.TwoTone.GraphicEq,
+                            title = stringResource(R.string.settings_haptic_intensity),
+                            summary = stringResource(R.string.settings_haptic_intensity_summary),
+                            value = uiState.hapticIntensity.toFloat(),
+                            valueRange = 0f..100f,
+                            valueText = "${uiState.hapticIntensity}%",
+                            onValueChangeFinished = {
+                                actions.onSetHapticIntensity(it.toInt())
+                            },
+                        )
+                    }
+                }
             }
 
             val clearDelayItems = listOf(
@@ -137,31 +134,30 @@ fun InteractionAndGesturesCoui(
             )
             AppCard(
                 modifier = Modifier.padding(top = 8.dp),
-                items = listOf(
-                    {
-                        AppDropdown(
-                            icon = Icons.TwoTone.NotificationsActive,
-                            title = stringResource(R.string.settings_notification_clear_delay),
-                            items = clearDelayItems,
-                            selectedIndex = NOTIFICATION_CLEAR_DELAYS
-                                .indexOf(uiState.notificationClearDelaySec)
-                                .coerceAtLeast(0),
-                            onItemSelected = { index ->
-                                actions.onSetNotificationClearDelaySec(NOTIFICATION_CLEAR_DELAYS[index])
-                            },
-                        )
-                    },
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.NotificationsOff,
-                            title = stringResource(R.string.settings_auto_clear_on_success),
-                            summary = stringResource(R.string.settings_auto_clear_on_success_summary),
-                            checked = uiState.autoClearOnSuccess,
-                            onCheckedChange = actions.onSetAutoClearOnSuccess,
-                        )
-                    },
-                )
-            )
+            ) {
+                item {
+                    AppDropdown(
+                        icon = Icons.TwoTone.NotificationsActive,
+                        title = stringResource(R.string.settings_notification_clear_delay),
+                        items = clearDelayItems,
+                        selectedIndex = NOTIFICATION_CLEAR_DELAYS
+                            .indexOf(uiState.notificationClearDelaySec)
+                            .coerceAtLeast(0),
+                        onItemSelected = { index ->
+                            actions.onSetNotificationClearDelaySec(NOTIFICATION_CLEAR_DELAYS[index])
+                        },
+                    )
+                }
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.NotificationsOff,
+                        title = stringResource(R.string.settings_auto_clear_on_success),
+                        summary = stringResource(R.string.settings_auto_clear_on_success_summary),
+                        checked = uiState.autoClearOnSuccess,
+                        onCheckedChange = actions.onSetAutoClearOnSuccess,
+                    )
+                }
+            }
 
             CouiGroupHeader(stringResource(R.string.settings_interaction_gestures))
 
@@ -181,108 +177,102 @@ fun InteractionAndGesturesCoui(
                 stringResource(R.string.settings_predictive_back_direction_always_left),
             )
 
-            AppCard(
-                items = listOf(
-                    {
-                        AppSettingItem(
-                            icon = Icons.AutoMirrored.TwoTone.MenuOpen,
-                            title = stringResource(R.string.settings_enable_predictive_back),
-                            summary = stringResource(
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                    R.string.settings_enable_predictive_back_summary
-                                } else {
-                                    R.string.settings_enable_predictive_back_summary_legacy
-                                }
-                            ),
-                            checked = uiState.enablePredictiveBack,
-                            onCheckedChange = actions.onSetEnablePredictiveBack,
-                        )
-                    },
-                )
-            )
+            AppCard {
+                item {
+                    AppSettingItem(
+                        icon = Icons.AutoMirrored.TwoTone.MenuOpen,
+                        title = stringResource(R.string.settings_enable_predictive_back),
+                        summary = stringResource(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                R.string.settings_enable_predictive_back_summary
+                            } else {
+                                R.string.settings_enable_predictive_back_summary_legacy
+                            }
+                        ),
+                        checked = uiState.enablePredictiveBack,
+                        onCheckedChange = actions.onSetEnablePredictiveBack,
+                    )
+                }
+            }
 
             AnimatedVisibility(visible = uiState.enablePredictiveBack) {
                 AppCard(
                     modifier = Modifier.padding(top = 8.dp),
-                    items = listOf(
-                        {
+                ) {
+                    item {
+                        AppDropdown(
+                            icon = Icons.TwoTone.Description,
+                            title = stringResource(R.string.settings_predictive_back_animation),
+                            items = animationItems,
+                            selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
+                            onItemSelected = { index ->
+                                actions.onSetPredictiveBackAnimation(animations[index].value)
+                            },
+                        )
+                    }
+                    item {
+                        AnimatedVisibility(visible = currentAnimation == PredictiveBackAnimation.SCALE) {
                             AppDropdown(
-                                icon = Icons.TwoTone.Description,
-                                title = stringResource(R.string.settings_predictive_back_animation),
-                                items = animationItems,
-                                selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
+                                icon = Icons.TwoTone.SwapHoriz,
+                                title = stringResource(R.string.settings_predictive_back_direction),
+                                items = directionItems,
+                                selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
                                 onItemSelected = { index ->
-                                    actions.onSetPredictiveBackAnimation(animations[index].value)
+                                    actions.onSetPredictiveBackExitDirection(directions[index].value)
                                 },
                             )
-                        },
-                        {
-                            AnimatedVisibility(visible = currentAnimation == PredictiveBackAnimation.SCALE) {
-                                AppDropdown(
-                                    icon = Icons.TwoTone.SwapHoriz,
-                                    title = stringResource(R.string.settings_predictive_back_direction),
-                                    items = directionItems,
-                                    selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
-                                    onItemSelected = { index ->
-                                        actions.onSetPredictiveBackExitDirection(directions[index].value)
-                                    },
-                                )
-                            }
-                        },
-                    )
-                )
+                        }
+                    }
+                }
             }
 
             AppCard(
                 modifier = Modifier.padding(top = 8.dp),
-                items = listOf(
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.Swipe,
-                            title = stringResource(R.string.settings_enable_swipe_dismiss),
-                            summary = stringResource(R.string.settings_enable_swipe_dismiss_summary),
-                            checked = uiState.enableSwipeDismiss,
-                            onCheckedChange = actions.onSetEnableSwipeDismiss,
-                        )
-                    },
-                    {
-                        AppDropdown(
-                            icon = Icons.TwoTone.ViewCarousel,
-                            title = stringResource(R.string.settings_pager_gesture_mode),
-                            items = listOf(
-                                stringResource(R.string.settings_pager_gesture_native),
-                                stringResource(R.string.settings_pager_gesture_cross_axis),
-                                stringResource(R.string.settings_pager_gesture_ios_like),
-                            ),
-                            selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
-                            onItemSelected = actions.onSetPagerInterceptionMode,
-                        )
-                    },
-                )
-            )
+            ) {
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.Swipe,
+                        title = stringResource(R.string.settings_enable_swipe_dismiss),
+                        summary = stringResource(R.string.settings_enable_swipe_dismiss_summary),
+                        checked = uiState.enableSwipeDismiss,
+                        onCheckedChange = actions.onSetEnableSwipeDismiss,
+                    )
+                }
+                item {
+                    AppDropdown(
+                        icon = Icons.TwoTone.ViewCarousel,
+                        title = stringResource(R.string.settings_pager_gesture_mode),
+                        items = listOf(
+                            stringResource(R.string.settings_pager_gesture_native),
+                            stringResource(R.string.settings_pager_gesture_cross_axis),
+                            stringResource(R.string.settings_pager_gesture_ios_like),
+                        ),
+                        selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
+                        onItemSelected = actions.onSetPagerInterceptionMode,
+                    )
+                }
+            }
 
             CouiGroupHeader(stringResource(R.string.settings_interaction_home))
 
-            AppCard(
-                items = listOf(
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.LocationOff,
-                            title = stringResource(R.string.settings_hide_sign),
-                            checked = state.hideSign,
-                            onCheckedChange = actions.onSetHideSign,
-                        )
-                    },
-                    {
-                        AppSettingItem(
-                            icon = Icons.TwoTone.KeyOff,
-                            title = stringResource(R.string.settings_hide_code),
-                            checked = state.hideCode,
-                            onCheckedChange = actions.onSetHideCode,
-                        )
-                    },
-                )
-            )
+            AppCard {
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.LocationOff,
+                        title = stringResource(R.string.settings_hide_sign),
+                        checked = state.hideSign,
+                        onCheckedChange = actions.onSetHideSign,
+                    )
+                }
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.KeyOff,
+                        title = stringResource(R.string.settings_hide_code),
+                        checked = state.hideCode,
+                        onCheckedChange = actions.onSetHideCode,
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp + navBars.calculateBottomPadding()))
         }

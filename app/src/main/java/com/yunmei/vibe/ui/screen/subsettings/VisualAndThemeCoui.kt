@@ -69,7 +69,7 @@ import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSlider
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
-import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.CouiLazyScreenTemplate
 import com.yunmei.vibe.ui.theme.ColorMode
 import com.yunmei.vibe.ui.theme.keyColorOptions
 import com.yunmei.vibe.core.AppHaptics
@@ -98,16 +98,12 @@ internal fun VisualAndThemeCoui(
     val isDark = currentColorMode.isDark ||
         currentColorMode.isSystem && isSystemInDarkTheme()
 
-    CouiScreenTemplate(
+    CouiLazyScreenTemplate(
         title = stringResource(R.string.settings_open_visual_theme),
         topBar = topBar,
         onBack = actions.onBack,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-        ) {
+        item {
             // 预览卡：套一层 COUI Card 兜底色，避免浅色背景下白卡片看不出边界。
             CouiCard(
                 modifier = Modifier
@@ -117,7 +113,9 @@ internal fun VisualAndThemeCoui(
             ) {
                 CouiThemePreview()
             }
+        }
 
+        item {
             // 取色横排与深色模式三档：裸行、不套卡片。
             // COUI 没有等价的色板预览组件，这里复用 Material 版那套 material-kolor 推导
             // （同一份进程级缓存），保证选出来的色板与实际主题一致。
@@ -149,7 +147,9 @@ internal fun VisualAndThemeCoui(
                     )
                 }
             }
+        }
 
+        item {
             // 深色模式三档：COUI 没有 Segmented / Tab，用三个等宽 CouiButton 模拟分段按钮，
             // 圆角与字阶都用 COUI 自己的默认值（Button 的 CornerRadius 来自 ButtonDefaults）。
             Column(
@@ -195,7 +195,9 @@ internal fun VisualAndThemeCoui(
                     }
                 }
             }
+        }
 
+        item {
             AppCard(title = stringResource(R.string.settings_visual_theme_color)) {
                 item {
                     AppDropdown(
@@ -252,7 +254,9 @@ internal fun VisualAndThemeCoui(
                     )
                 }
             }
+        }
 
+        item {
             AppCard(title = stringResource(R.string.settings_visual_theme_material)) {
                 item {
                     // 页面缩放：COUI 的 AppSlider 分支没有数值输入弹窗（holdDownState / onClickValue 被忽略），
@@ -323,9 +327,9 @@ internal fun VisualAndThemeCoui(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
+
+        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
@@ -339,61 +343,61 @@ private fun CouiThemePreview() {
     val shape = RoundedCornerShape(22.dp)
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 24.dp),
+        .fillMaxWidth()
+        .padding(vertical = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier
-                .width(150.dp)
-                .aspectRatio(0.47f)
-                .clip(shape)
-                .background(colors.background)
-                .border(Dp.Hairline, colors.divider, shape)
-                .padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .width(150.dp)
+            .aspectRatio(0.47f)
+            .clip(shape)
+            .background(colors.background)
+            .border(Dp.Hairline, colors.divider, shape)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CouiText(
-                text = stringResource(R.string.app_name),
-                style = COUITheme.textStyles.caption,
-                color = colors.labelPrimary,
-                maxLines = 1,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.primary.copy(alpha = 0.18f)),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.card),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.card),
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                listOf(Icons.Rounded.Home, Icons.Rounded.Lock, Icons.Rounded.Settings).forEach { icon ->
-                    CouiIcon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = colors.labelSecondary,
-                    )
-                }
+        CouiText(
+            text = stringResource(R.string.app_name),
+            style = COUITheme.textStyles.caption,
+            color = colors.labelPrimary,
+            maxLines = 1,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.primary.copy(alpha = 0.18f)),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(26.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.card),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(26.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.card),
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            listOf(Icons.Rounded.Home, Icons.Rounded.Lock, Icons.Rounded.Settings).forEach { icon ->
+                CouiIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = colors.labelSecondary,
+                )
             }
+        }
         }
     }
 }

@@ -31,6 +31,14 @@ import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.Alignment
+import io.github.suqi8.coui.kmp.basic.VerticalScrollBar
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import io.github.suqi8.coui.kmp.basic.rememberScrollBarAdapter
 
 /** 内容区与底栏之间的收尾间距，对齐官方 `AppPageContentPadding` 的 12dp。 */
 private val ContentBottomTailGap = 12.dp
@@ -157,4 +165,84 @@ private class PageContentPadding(
         inner.calculateRightPadding(layoutDirection)
 
     override fun calculateBottomPadding(): Dp = bottom
+}
+
+/**
+ * COUI 标准页面模板的「长列表」版本。
+ *
+ * 与 [CouiScreenTemplate] 的区别只在内容区：
+ * - 内容用 [LazyColumn] 承载（官方 [AppPageList] 的做法），惰性组合，长列表不重建所有条目；
+ * - 挂官方 [rememberCOUIFlingBehavior] 的抛掷手感；
+ * - 右侧叠官方 [VerticalScrollBar]，滚动位置可见；
+ * - 内边距改由 `contentPadding` 提供（而不是给容器加 `padding`），
+ *   这样列表项能滚到顶栏下方、又被顶栏盖住，滚动条也能用同一份 `trackPadding` 对齐。
+ *
+ * 安全区、顶栏折叠联动、背景录制与 [CouiScreenTemplate] 共用同一套实现。
+ *
+ * @param content `LazyListScope` 内容，调用方用 `item { }` / `items( ) { }` 组织
+ */
+@Composable
+fun CouiLazyScreenTemplate(
+    title: String,
+    topBar: AppTopBarState,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    extraBottomPadding: Dp = 0.dp,
+    content: LazyListScope.() -> Unit,
+) {
+    CouiBackdropHost(modifier = modifier) { backdrop ->
+        CouiScaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                AppTopBar(
+                    title = title,
+                    state = topBar,
+                    onBack = onBack,
+                    actions = actions,
+                )
+            },
+            bottomBar = {
+                Box(modifier = Modifier.navigationBarsPadding()) {
+                    bottomBar()
+                }
+            },
+            containerColor = COUITheme.colorScheme.backgroundWithCard,
+        ) { paddingValues ->
+            val navigationBarBottom =
+                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val contentPadding = remember(paddingValues, navigationBarBottom, extraBottomPadding) {
+                PageContentPadding(
+                    inner = paddingValues,
+                    bottom = maxOf(
+                        paddingValues.calculateBottomPadding(),
+                        navigationBarBottom,
+                    ) + ContentBottomTailGap + extraBottomPadding,
+                )
+            }
+            val listState = rememberLazyListState()
+            Box(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .scrollEndHaptic()
+                        .overScrollVertical()
+                        .appTopBarNestedScroll(topBar)
+                        .couiRecordBackdrop(backdrop),
+                    state = listState,
+                    contentPadding = contentPadding,
+                    flingBehavior = rememberCOUIFlingBehavior(),
+                    content = content,
+                )
+                VerticalScrollBar(
+                    adapter = rememberScrollBarAdapter(listState),
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight(),
+                    trackPadding = contentPadding,
+                )
+            }
+        }
+    }
 }

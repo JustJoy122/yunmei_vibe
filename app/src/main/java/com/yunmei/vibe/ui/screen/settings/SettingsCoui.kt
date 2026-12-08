@@ -47,6 +47,7 @@ import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.material.SendLogBottomSheet
 import com.yunmei.vibe.ui.component.material.SnackBarHost
+import com.yunmei.vibe.ui.component.coui.CouiLazyScreenTemplate
 
 @Composable
 fun SettingPagerCoui(
@@ -54,22 +55,18 @@ fun SettingPagerCoui(
     actions: SettingsScreenActions,
     bottomInnerPadding: Dp,
 ) {
-    val topBar = rememberAppTopBarState()
+    val topBar = rememberAppTopBarState(settingsHome = true)
     val snackBarHost = remember { SnackbarHostState() }
     var showBottomSheet by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        CouiScreenTemplate(
+        CouiLazyScreenTemplate(
             title = stringResource(R.string.settings),
             topBar = topBar,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Spacer(modifier = Modifier.height(16.dp))
+            item { Spacer(modifier = Modifier.height(16.dp)) }
 
+            item {
                 AppCard(title = stringResource(R.string.settings_group_personal)) {
                     item {
                         AppSettingRow(
@@ -88,7 +85,9 @@ fun SettingPagerCoui(
                         )
                     }
                 }
+            }
 
+            item {
                 AppCard(title = stringResource(R.string.settings_group_lock_behavior)) {
                     item {
                         AppSettingRow(
@@ -105,7 +104,9 @@ fun SettingPagerCoui(
                         )
                     }
                 }
+            }
 
+            item {
                 AppCard(title = stringResource(R.string.settings_group_general)) {
                     item {
                         AppSettingRow(
@@ -122,11 +123,15 @@ fun SettingPagerCoui(
                         )
                     }
                 }
+            }
 
+            item {
                 Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                     BackupSecureStoreWarning(show = !state.secureStoreAvailable)
                 }
+            }
 
+            item {
                 AppCard(title = stringResource(R.string.settings_group_other)) {
                     item {
                         AppSettingRow(
@@ -139,9 +144,10 @@ fun SettingPagerCoui(
                         BackupRestoreEntry()
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
             }
+
+            item { Spacer(modifier = Modifier.height(16.dp)) }
+
         }
 
         SnackBarHost(

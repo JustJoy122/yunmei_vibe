@@ -187,10 +187,16 @@ internal fun LockDetailScreenCoui(
                         InfoRow(title = stringResource(R.string.lock_detail_lock_no), value = lockNoText)
                     }
                     if (lock.serviceUuid.isNotBlank()) {
-                        InfoRow(title = stringResource(R.string.lock_detail_service_uuid), value = lock.serviceUuid)
+                        InfoRowStacked(
+                            title = stringResource(R.string.lock_detail_service_uuid),
+                            value = lock.serviceUuid,
+                        )
                     }
                     if (lock.writeUuid.isNotBlank()) {
-                        InfoRow(title = stringResource(R.string.lock_detail_write_uuid), value = lock.writeUuid)
+                        InfoRowStacked(
+                            title = stringResource(R.string.lock_detail_write_uuid),
+                            value = lock.writeUuid,
+                        )
                     }
                     if (lock.usernameMd5.isNotBlank()) {
                         InfoRow(
@@ -226,6 +232,29 @@ private fun InfoRow(title: String, value: String) {
     CouiStatusPreference(
         title = title,
         status = value,
+    )
+}
+
+/**
+ * 两行版信息行：标题在上、取值在下并允许换行。
+ *
+ * [InfoRow] 用的是 [CouiStatusPreference]，取值固定在右侧单行，36 字符的 UUID 会被截断，
+ * 因此 UUID 这类长值改用本函数（官方 Preference 里没有「副标题换行」的等价物，
+ * 这里用 [CouiStatusPreference] 的 `bottomAction` 槽承载取值，保持行内边距与分隔线一致）。
+ */
+@Composable
+private fun InfoRowStacked(title: String, value: String) {
+    CouiStatusPreference(
+        title = title,
+        status = "",
+        bottomAction = {
+            CouiText(
+                text = value,
+                style = COUITheme.textStyles.bodyS,
+                color = COUITheme.colorScheme.labelSecondary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+            )
+        },
     )
 }
 

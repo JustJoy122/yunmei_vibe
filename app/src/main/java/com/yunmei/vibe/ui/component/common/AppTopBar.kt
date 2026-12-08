@@ -50,6 +50,10 @@ import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import io.github.suqi8.coui.kmp.basic.TopAppBarDefaults as CouiTopAppBarDefaults
+import androidx.compose.ui.unit.dp
 
 /**
  * 顶栏滚动行为的持有者。
@@ -69,18 +73,22 @@ sealed interface AppTopBarState {
      * `ScrollBehavior`（`coui-ui` 目前没有对外暴露 remember 工厂），
      * 因此这里先使用不折叠的 `SmallTopAppBar`。
      */
-    class Coui(val scrollBehavior: io.github.suqi8.coui.kmp.basic.ScrollBehavior) : AppTopBarState
+    class Coui(
+        val scrollBehavior: io.github.suqi8.coui.kmp.basic.ScrollBehavior,
+        /** COUI 17 设置首页的大标题样式：116dp 高、40sp 标题、24dp 侧边距。18dp 底边距。 */
+        val settingsHome: Boolean = false,
+    ) : AppTopBarState
 }
 
 /** 按当前界面模式创建对应的顶栏状态。 */
 @Composable
-fun rememberAppTopBarState(): AppTopBarState {
+fun rememberAppTopBarState(settingsHome: Boolean = false): AppTopBarState {
     return when (LocalUiMode.current) {
         UiMode.Material -> AppTopBarState.Material(
             TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
         )
 
-        UiMode.Coui -> AppTopBarState.Coui(COUIScrollBehavior())
+        UiMode.Coui -> AppTopBarState.Coui(COUIScrollBehavior(), settingsHome = settingsHome)
 
         else -> AppTopBarState.Miuix(MiuixScrollBehavior())
     }
@@ -143,6 +151,11 @@ fun AppTopBar(
                 },
                 // 官方 AppPageTopBar：遵从「渐变模糊开启时隐藏顶栏分隔线」。
                 showDivider = backdrop == null,
+                // COUI 17 设置首页的大标题尺寸（官方 AppPage.kt:370-376）。
+                expandedHeight = if (state.settingsHome) 116.dp else CouiTopAppBarDefaults.ExpandedHeight,
+                largeTitleFontSize = if (state.settingsHome) 40.sp else CouiTopAppBarDefaults.largeTitleFontSize(),
+                titlePadding = if (state.settingsHome) 24.dp else Dp.Unspecified,
+                largeTitleBottomMargin = if (state.settingsHome) 18.dp else Dp.Unspecified,
                 // 官方「凝光」层：模糊 + 逐层渐变，只有能采到 backdrop 时才开启。
                 glow = if (backdrop != null) {
                     {

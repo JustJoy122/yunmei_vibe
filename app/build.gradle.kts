@@ -141,6 +141,7 @@ dependencies {
     implementation(libs.coui.ui)
     implementation(libs.coui.icons)
     implementation(libs.coui.preference)
+    implementation(libs.coui.blur)
     // Custom Tabs：服务协议 / 隐私政策页面
     implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime.ktx)

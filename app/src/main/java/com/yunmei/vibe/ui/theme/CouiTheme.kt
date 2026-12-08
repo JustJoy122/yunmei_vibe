@@ -4,100 +4,166 @@
  *
  * 本文件属于 COUI 主题分支（实验）。
  *
- * COUI 的根主题：把「云莓自己算出来的 Material 配色」映射进 COUI 的 Colors，
- * 这样强调色、莫奈取色、深浅模式与色彩风格在三条渲染路径上是同一套来源，
- * 不会出现「首页是蓝的、二级页是 COUI 默认蓝、深色模式不生效」这类分叉。
+ * COUI 的根主题：不再自己算颜色，而是把云莓的设置交给官方的 ThemeController，
+ * 由 COUI 内部用 colorsFromSeed / platformDynamicColors 产出整套 Colors。
+ * 这样强调色、莫奈取色、深浅模式、配色风格与色彩标准都由库负责，
+ * 云莓只提供「模式 / 种子色 / 色板 / 标准」四个参数。
  */
 
 package com.yunmei.vibe.ui.theme
 
 import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
+import com.materialkolor.dynamiccolor.ColorSpec
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.theme.Colors
-import io.github.suqi8.coui.kmp.theme.darkColorScheme
-import io.github.suqi8.coui.kmp.theme.lightColorScheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as CouiColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.Colors as CouiColors
+import io.github.suqi8.coui.kmp.theme.ThemeColorSpec as CouiColorSpec
+import io.github.suqi8.coui.kmp.theme.ThemeController as CouiThemeController
+import io.github.suqi8.coui.kmp.theme.ThemePaletteStyle as CouiPaletteStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 
 /**
- * 把 [ColorScheme] 映射为 COUI 的 [Colors]。
+ * 云莓的 [ColorMode] 映射到 COUI 的 [CouiColorSchemeMode]。
  *
- * 只映射云莓实际用到的角色：强调色、错误色、页面/卡片底色、三档文字色、分隔线与按钮底色。
- * COUI 内建的那批固定语义色（红/橙/紫等）保持它自己的默认值，不强行覆盖。
+ * 莫奈三档（MONET_*）对应 COUI 的 Monet 分支：有种子色就用种子色推导，
+ * 没有种子色时由库回落到系统动态取色（`platformDynamicColors`）。
  */
-private fun ColorScheme.toCouiColors(darkTheme: Boolean): Colors {
-    val base = if (darkTheme) darkColorScheme() else lightColorScheme()
+internal fun AppSettings.toCouiColorSchemeMode(): CouiColorSchemeMode = when (colorMode) {
+    ColorMode.SYSTEM -> CouiColorSchemeMode.System
+    ColorMode.LIGHT -> CouiColorSchemeMode.Light
+    ColorMode.DARK, ColorMode.DARK_AMOLED -> CouiColorSchemeMode.Dark
+    ColorMode.MONET_SYSTEM -> CouiColorSchemeMode.MonetSystem
+    ColorMode.MONET_LIGHT -> CouiColorSchemeMode.MonetLight
+    ColorMode.MONET_DARK -> CouiColorSchemeMode.MonetDark
+}
+
+/**
+ * 给 controller 的 [CouiThemeController.isDark]：`null` 表示跟随系统。
+ */
+internal fun AppSettings.toCouiIsDark(): Boolean? = when (colorMode) {
+    ColorMode.SYSTEM, ColorMode.MONET_SYSTEM -> null
+    ColorMode.LIGHT, ColorMode.MONET_LIGHT -> false
+    ColorMode.DARK, ColorMode.DARK_AMOLED, ColorMode.MONET_DARK -> true
+}
+
+/**
+ * 种子色：只有莫奈模式且用户手选了强调色时才给，否则交给库（系统取色或默认色板）。
+ */
+internal fun AppSettings.toCouiKeyColor(): Color? =
+    if (colorMode.isMonet && keyColor != 0) Color(keyColor) else null
+
+/**
+ * 色板风格：两边枚举名一一对应（TonalSpot / Neutral / Vibrant / …），
+ * 用名字映射即可；未知名字回落到 TonalSpot。
+ */
+internal fun AppSettings.toCouiPaletteStyle(): CouiPaletteStyle =
+    runCatching { CouiPaletteStyle.valueOf(paletteStyle.name) }
+        .getOrDefault(CouiPaletteStyle.TonalSpot)
+
+/**
+ * 色彩标准：沿用云莓既有规则——Spec2025 只对部分色板成立，其余降级 Spec2021。
+ */
+internal fun AppSettings.toCouiColorSpec(): CouiColorSpec {
+    val effective = colorSpec.effectiveFor(paletteStyle)
+    return if (effective == ColorSpec.SpecVersion.SPEC_2025) {
+        CouiColorSpec.Spec2025
+    } else {
+        CouiColorSpec.Spec2021
+    }
+}
+
+/**
+ * COUI 的 [CouiColors] 反向映射出一份 Material [ColorScheme]。
+ *
+ * 只映射云莓仍在使用的少量 Material 组件（发送日志面板、头像选择面板、Snackbar、
+ * 以及首页里未迁移的 Material 实现）需要的角色，其余角色保留 Material 默认值。
+ * 页面底色不在这里决定 —— 由 COUI `Scaffold` 的 `backgroundWithCard` 提供。
+ */
+private fun CouiColors.toMaterialScheme(dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = primary,
         onPrimary = onPrimary,
+        primaryContainer = secondaryContainer,
+        onPrimaryContainer = labelPrimary,
+        secondary = secondary,
+        onSecondary = labelPrimary,
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = labelPrimary,
         error = error,
         onError = onError,
-        background = surface,
+        background = background,
+        onBackground = labelPrimary,
         surface = surface,
-        backgroundWithCard = surface,
-        card = surfaceContainer,
-        cardBackground = surfaceContainer,
-        cardPressed = surfaceContainerHigh,
-        bar = surfaceContainer,
-        bottomBar = surfaceContainer,
-        secondaryButton = surfaceContainerHigh,
-        sliderBackground = surfaceVariant,
-        containerSolid = surfaceContainerHigh,
-        fillSolid = surfaceContainerHigh,
-        labelPrimary = onBackground,
-        labelSecondary = onSurfaceVariant,
-        labelTertiary = outline,
-        divider = outlineVariant,
+        onSurface = labelPrimary,
+        surfaceVariant = containerSolid,
+        onSurfaceVariant = labelSecondary,
+        surfaceContainerLowest = background,
+        surfaceContainerLow = backgroundWithCard,
+        surfaceContainer = card,
+        surfaceContainerHigh = cardPressed,
+        surfaceContainerHighest = surfaceContainerHighest,
+        surfaceBright = surface,
         outline = outline,
-        isDark = darkTheme,
+        outlineVariant = divider,
     )
 }
 
 /**
  * COUI 主题入口。
  *
- * 与 [MaterialTemplateTheme] 共用 [rememberAppThemeColors]，因此：
- * - 选了强调色 / 莫奈取色 → COUI 的主色与卡片底色同步变化；
- * - 切深色 → [Colors.isDark] 与整套底色同时切换；
- * - AMOLED → 页面底色沿用 Material 侧的纯黑结果。
+ * 三层嵌套的顺序保持不变，原因：COUI 模式下仍有页面/组件复用另外两套实现
+ * （底栏与侧栏走 Miuix，发送日志面板与头像菜单走 Material），
+ * 若不铺这两层，它们会落回各自的默认浅色。
  *
- * 同时把 Material 与 Miuix 两套主题一起铺上同一份配色：COUI 分支里仍有页面复用
- * Material 实现（首页），底栏与侧栏复用 Miuix 实现，若不铺这两层，它们会落到
- * 各自的默认浅色上（表现为「底栏是日间样式、没有取色」）。
+ * @param appSettings 云莓当前的外观设置，只在它变化时重建 [CouiThemeController]。
  */
 @Composable
 fun CouiTemplateTheme(
     appSettings: AppSettings,
     content: @Composable () -> Unit
 ) {
-    val theme = rememberAppThemeColors(appSettings)
-    val colors = remember(theme.colorScheme, theme.darkTheme) {
-        theme.colorScheme.toCouiColors(theme.darkTheme)
+    val controller = remember(appSettings) {
+        CouiThemeController(
+            colorSchemeMode = appSettings.toCouiColorSchemeMode(),
+            keyColor = appSettings.toCouiKeyColor(),
+            colorSpec = appSettings.toCouiColorSpec(),
+            paletteStyle = appSettings.toCouiPaletteStyle(),
+            isDark = appSettings.toCouiIsDark(),
+        )
     }
-    val miuixColors = remember(theme.colorScheme, theme.darkTheme) {
-        val base = if (theme.darkTheme) miuixDarkColorScheme() else miuixLightColorScheme()
-        base.mappedFrom(theme.colorScheme)
+    val isDark = appSettings.toCouiIsDark() ?: isSystemInDarkTheme()
+    val couiColors = controller.currentColors()
+    val materialScheme = remember(couiColors, isDark) { couiColors.toMaterialScheme(isDark) }
+    val miuixColors = remember(materialScheme, isDark) {
+        val base = if (isDark) miuixDarkColorScheme() else miuixLightColorScheme()
+        base.mappedFrom(materialScheme)
     }
     val context = LocalContext.current
 
-    MaterialTheme(colorScheme = theme.colorScheme) {
+    MaterialTheme(colorScheme = materialScheme) {
         MiuixTheme(colors = miuixColors) {
             COUITheme(
-                colors = colors,
+                controller = controller,
                 content = {
-                    LaunchedEffect(theme.darkTheme) {
+                    LaunchedEffect(isDark) {
                         val window = (context as? Activity)?.window ?: return@LaunchedEffect
                         WindowInsetsControllerCompat(window, window.decorView).apply {
-                            isAppearanceLightStatusBars = !theme.darkTheme
-                            isAppearanceLightNavigationBars = !theme.darkTheme
+                            isAppearanceLightStatusBars = !isDark
+                            isAppearanceLightNavigationBars = !isDark
                         }
                     }
                     content()

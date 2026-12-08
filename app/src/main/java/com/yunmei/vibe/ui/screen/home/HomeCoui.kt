@@ -6,6 +6,7 @@
  *
  * 首页的 COUI 实现：结构对齐 Material 版（状态 Banner → 开门 → 打卡 → 取码），
  * 但容器、进度环与文字全部换成 COUI 的组件与配色。
+ * 卡片间距不再由页面手写，全部交给 `AppCard`（左右 16、下 16）。
  */
 
 package com.yunmei.vibe.ui.screen.home
@@ -44,33 +45,32 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.data.model.UnitCodes
+import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
-import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /**
  * 首页的 COUI 渲染。
  *
  * 与 Material 版保持同一信息结构（状态 Banner → 开门 → 打卡 → 取码），
- * 差异只在容器与配色：COUI 的 `Card` 自带走圆角与卡片色，进度环用 Canvas 自绘，
- * 保证在 COUI 的取景（背景 / 卡片 / 强调色）下仍是同一套色板。
+ * 差异只在容器与配色：普通卡片走 [AppCard]，状态 Banner 是彩色底所以仍用
+ * COUI [Card] 自定 `colors`；进度环用 Canvas 自绘，颜色取强调色。
  */
 @Composable
 fun HomePagerCoui(
@@ -80,22 +80,14 @@ fun HomePagerCoui(
 ) {
     val topBar = rememberAppTopBarState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(COUITheme.colorScheme.surface)
-            .appTopBarNestedScroll(topBar),
+    CouiScreenTemplate(
+        title = stringResource(R.string.app_name),
+        topBar = topBar,
     ) {
-        AppTopBar(
-            title = stringResource(R.string.app_name),
-            state = topBar,
-        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .verticalScroll(rememberScrollState()),
         ) {
             CouiLockStatusCard(state = state, actions = actions)
             CouiUnlockCard(state = state, actions = actions)
@@ -105,7 +97,7 @@ fun HomePagerCoui(
             if (state.showCodeButton) {
                 CouiCodeCard(state = state, actions = actions)
             }
-            Spacer(Modifier.height(bottomInnerPadding + 12.dp))
+            Spacer(Modifier.height(bottomInnerPadding))
         }
     }
 
@@ -130,7 +122,7 @@ fun HomePagerCoui(
     }
 }
 
-/** 顶部状态 Banner：默认门锁就绪 / 未设置默认 / 无门锁。 */
+/** 顶部状态 Banner：默认门锁就绪 / 未设置默认 / 无门锁。彩色底，所以不套 AppCard。 */
 @Composable
 private fun CouiLockStatusCard(
     state: HomeUiState,
@@ -158,8 +150,10 @@ private fun CouiLockStatusCard(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        cornerRadius = COUIRoundCorner.XXL,
         colors = CardDefaults.defaultColors(color = container),
     ) {
         Row(
@@ -180,25 +174,29 @@ private fun CouiLockStatusCard(
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                CouiText(text = title, fontSize = 15.sp, color = content, fontWeight = FontWeight(600))
-                Spacer(Modifier.height(2.dp))
+                CouiText(
+                    text = title,
+                    style = COUITheme.textStyles.bodyL,
+                    color = content,
+                )
                 CouiText(
                     text = summary,
-                    fontSize = 12.sp,
+                    style = COUITheme.textStyles.bodyS,
                     color = content.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
             if (ready) {
                 Box(
                     modifier = Modifier
-                        .background(scheme.primary, RoundedCornerShape(6.dp))
+                        .background(scheme.primary, RoundedCornerShape(COUIRoundCorner.XS))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     CouiText(
                         text = default!!.label.ifBlank { default.mac },
-                        fontSize = 11.sp,
+                        style = COUITheme.textStyles.caption,
                         color = scheme.onPrimary,
                         maxLines = 1,
                     )
@@ -226,61 +224,57 @@ private fun CouiUnlockCard(
     val context = LocalContext.current
     val shownBattery = state.battery ?: state.lock?.lockElectricity
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-        colors = CardDefaults.defaultColors(color = scheme.cardBackground),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = enabled) {
-                    AppHaptics.perform(context, HapticType.TAP)
-                    actions.onOpenDoor()
-                }
-                .padding(vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(124.dp)) {
-                if (enabled) {
-                    CouiProgressRing(progress = state.progress / 100f)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    AppCard {
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = enabled) {
+                        AppHaptics.perform(context, HapticType.TAP)
+                        actions.onOpenDoor()
+                    }
+                    .padding(vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(124.dp)) {
                     if (enabled) {
+                        CouiProgressRing(progress = state.progress / 100f)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (enabled) {
+                            CouiText(
+                                text = "${state.progress}%",
+                                style = COUITheme.textStyles.headlineM,
+                                color = scheme.labelPrimary,
+                            )
+                        }
                         CouiText(
-                            text = "${state.progress}%",
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight(700),
-                            color = scheme.labelPrimary,
+                            text = stringResource(R.string.unlock_open),
+                            style = COUITheme.textStyles.bodyS,
+                            color = scheme.labelSecondary,
                         )
                     }
+                }
+                CouiText(
+                    text = state.statusText.ifBlank { stringResource(R.string.unlock_ready) },
+                    style = COUITheme.textStyles.bodyL,
+                    color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                if (shownBattery != null) {
                     CouiText(
-                        text = stringResource(R.string.unlock_open),
-                        fontSize = 12.sp,
+                        text = stringResource(R.string.unlock_battery) + "：$shownBattery%",
+                        style = COUITheme.textStyles.bodyS,
                         color = scheme.labelSecondary,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            CouiText(
-                text = state.statusText.ifBlank { stringResource(R.string.unlock_ready) },
-                fontSize = 15.sp,
-                fontWeight = FontWeight(600),
-                color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
-            )
-            if (shownBattery != null) {
-                Spacer(Modifier.height(4.dp))
-                CouiText(
-                    text = stringResource(R.string.unlock_battery) + "：$shownBattery%",
-                    fontSize = 12.sp,
-                    color = scheme.labelSecondary,
-                )
             }
         }
     }
 }
 
-/** 自绘进度环：COUI 没有现成的线性/环形进度，用 Canvas 画轨道 + 弧。 */
+/** 自绘进度环：COUI 没有现成的环形进度，用 Canvas 画轨道 + 弧，颜色全取主题。 */
 @Composable
 private fun CouiProgressRing(progress: Float) {
     val scheme = COUITheme.colorScheme
@@ -331,44 +325,42 @@ private fun CouiSignCard(
         else -> null
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-        colors = CardDefaults.defaultColors(color = scheme.cardBackground),
-    ) {
-        CouiRow(
-            enabled = enabled,
-            onClick = {
-                AppHaptics.perform(context, HapticType.TAP)
-                actions.onSign()
-            },
-            icon = Icons.TwoTone.WhereToVote,
-            titleContent = {
-                CouiText(
-                    text = stringResource(R.string.unlock_sign),
-                    fontSize = 15.sp,
-                    color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
-                )
-                if (status != null) {
-                    Spacer(Modifier.width(8.dp))
-                    CouiBadge(signed = status.signed, enabled = enabled)
-                }
-            },
-            supporting = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    windowText?.let {
-                        CouiMeta(icon = Icons.Outlined.Schedule, text = it, enabled = enabled)
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    CouiMeta(
-                        icon = Icons.Outlined.LocationOn,
-                        text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f, fill = false),
+    AppCard {
+        item {
+            CouiRow(
+                enabled = enabled,
+                onClick = {
+                    AppHaptics.perform(context, HapticType.TAP)
+                    actions.onSign()
+                },
+                icon = Icons.TwoTone.WhereToVote,
+                titleContent = {
+                    CouiText(
+                        text = stringResource(R.string.unlock_sign),
+                        style = COUITheme.textStyles.bodyL,
+                        color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
                     )
-                }
-            },
-        )
+                    if (status != null) {
+                        Spacer(Modifier.width(8.dp))
+                        CouiBadge(signed = status.signed, enabled = enabled)
+                    }
+                },
+                supporting = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        windowText?.let {
+                            CouiMeta(icon = Icons.Outlined.Schedule, text = it, enabled = enabled)
+                            Spacer(Modifier.width(10.dp))
+                        }
+                        CouiMeta(
+                            icon = Icons.Outlined.LocationOn,
+                            text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -382,39 +374,37 @@ private fun CouiCodeCard(
     val scheme = COUITheme.colorScheme
     val context = LocalContext.current
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-        colors = CardDefaults.defaultColors(color = scheme.cardBackground),
-    ) {
-        CouiRow(
-            enabled = enabled,
-            onClick = {
-                AppHaptics.perform(context, HapticType.TAP)
-                actions.onGetCode()
-            },
-            icon = Icons.TwoTone.Key,
-            titleContent = {
-                CouiText(
-                    text = stringResource(R.string.unlock_get_code),
-                    fontSize = 15.sp,
-                    color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
-                )
-            },
-            supporting = {
-                CouiText(
-                    text = state.code ?: state.codeError ?: stringResource(R.string.unlock_code_hint),
-                    fontSize = 12.sp,
-                    color = when {
-                        state.codeError != null -> scheme.error
-                        state.code != null -> scheme.primary
-                        else -> scheme.labelSecondary
-                    },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-        )
+    AppCard {
+        item {
+            CouiRow(
+                enabled = enabled,
+                onClick = {
+                    AppHaptics.perform(context, HapticType.TAP)
+                    actions.onGetCode()
+                },
+                icon = Icons.TwoTone.Key,
+                titleContent = {
+                    CouiText(
+                        text = stringResource(R.string.unlock_get_code),
+                        style = COUITheme.textStyles.bodyL,
+                        color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
+                    )
+                },
+                supporting = {
+                    CouiText(
+                        text = state.code ?: state.codeError ?: stringResource(R.string.unlock_code_hint),
+                        style = COUITheme.textStyles.bodyS,
+                        color = when {
+                            state.codeError != null -> scheme.error
+                            state.code != null -> scheme.primary
+                            else -> scheme.labelSecondary
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
+        }
     }
 }
 
@@ -444,8 +434,7 @@ private fun CouiRow(
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) { titleContent() }
-            Spacer(Modifier.height(3.dp))
-            supporting()
+            Box(modifier = Modifier.padding(top = 3.dp)) { supporting() }
         }
     }
 }
@@ -466,14 +455,14 @@ private fun CouiBadge(signed: Boolean, enabled: Boolean) {
     }
     Box(
         modifier = Modifier
-            .background(container, RoundedCornerShape(50))
+            .background(container, RoundedCornerShape(COUIRoundCorner.Full))
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         CouiText(
             text = stringResource(
                 if (signed) R.string.unlock_sign_badge_signed else R.string.unlock_sign_badge_unsigned
             ),
-            fontSize = 11.sp,
+            style = COUITheme.textStyles.caption,
             color = content,
         )
     }
@@ -499,7 +488,7 @@ private fun CouiMeta(
         Spacer(Modifier.width(4.dp))
         CouiText(
             text = text,
-            fontSize = 12.sp,
+            style = COUITheme.textStyles.bodyS,
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

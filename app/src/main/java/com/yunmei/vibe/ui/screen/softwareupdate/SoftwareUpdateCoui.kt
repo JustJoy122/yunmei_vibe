@@ -5,8 +5,8 @@
  * COUI 主题下的「软件更新」页。
  *
  * 与 Material/Miuix 同构：居中展示区 → 更新日志卡 → 设置卡 → 底部主按钮。
- * 底部按钮用 COUI 的 `Button`（`buttonColorsPrimary()`），下载中在按钮上方叠一条进度槽，
- * 因为 COUI 的按钮不支持内置进度填充。
+ * 主按钮放在 Scaffold 的 bottomBar 插槽里；COUI 的 Button 不支持内置进度填充，
+ * 所以下载进度用按钮上方一条 4dp 的进度槽单独表达。
  */
 
 package com.yunmei.vibe.ui.screen.softwareupdate
@@ -19,12 +19,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -47,15 +45,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSettingRow
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
@@ -63,6 +59,7 @@ import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Switch as CouiSwitch
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import io.github.suqi8.coui.kmp.window.WindowDialog as CouiWindowDialog
 
 @Composable
@@ -72,194 +69,192 @@ internal fun SoftwareUpdateCoui(
 ) {
     val topBar = rememberAppTopBarState()
     val context = LocalContext.current
-    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
     val info = state.latestVersionInfo
     var showSourceDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.surface)) {
-        Box(modifier = Modifier.weight(1f)) {
+    CouiScreenTemplate(
+        title = stringResource(R.string.settings_software_update),
+        topBar = topBar,
+        onBack = actions.onBack,
+        bottomBar = {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .appTopBarNestedScroll(topBar)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                AppTopBar(
-                    title = stringResource(R.string.settings_software_update),
-                    state = topBar,
-                    onBack = actions.onBack,
-                )
+                state.message?.let { message ->
+                    CouiText(
+                        text = message,
+                        style = COUITheme.textStyles.bodyXS,
+                        color = COUITheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
 
-                Column(
-                    modifier = Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)
-                ) {
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                val percent = state.downloadPercent ?: 0
+                if (percent > 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(COUIRoundCorner.XS))
+                            .background(COUITheme.colorScheme.secondaryButton),
                     ) {
-                        CouiIcon(
-                            painter = painterResource(R.drawable.ic_launcher_monochrome),
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp),
-                            tint = COUITheme.colorScheme.primary,
-                        )
-                        CouiText(
-                            text = stringResource(R.string.app_name),
-                            fontSize = 22.sp,
-                        )
-                        CouiText(
-                            text = stringResource(R.string.software_update_current_version_label) +
-                                "：" + com.yunmei.vibe.BuildConfig.VERSION_NAME,
-                            fontSize = 13.sp,
-                        )
-                        CouiText(
-                            text = when {
-                                state.isChecking -> stringResource(R.string.software_update_checking)
-                                state.hasUpdate && info != null ->
-                                    stringResource(R.string.update_available_title) + " " + info.versionName
-                                else -> stringResource(R.string.software_update_latest)
-                            },
-                            fontSize = 13.sp,
-                            color = COUITheme.colorScheme.primary,
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(percent / 100f)
+                                .height(4.dp)
+                                .background(COUITheme.colorScheme.primary),
                         )
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                CouiButton(
+                    onClick = { couiUpdateAction(state, actions) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    enabled = !state.isBusy,
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    CouiText(text = couiActionLabel(state), style = COUITheme.textStyles.buttonL)
+                }
+            }
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            Spacer(modifier = Modifier.height(24.dp))
 
-                    if (state.hasUpdate && info != null) {
-                        AppCard {
-                            item {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    CouiText(text = info.versionName, fontSize = 16.sp)
-                                    val meta = buildList {
-                                        if (info.size > 0L) {
-                                            add(Formatter.formatShortFileSize(context, info.size))
-                                        }
-                                        if (info.publishedAt.isNotBlank()) {
-                                            add(info.publishedAt.take(10))
-                                        }
-                                    }.joinToString(" · ")
-                                    if (meta.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CouiIcon(
+                    painter = painterResource(R.drawable.ic_launcher_monochrome),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    tint = COUITheme.colorScheme.primary,
+                )
+                CouiText(
+                    text = stringResource(R.string.app_name),
+                    style = COUITheme.textStyles.headlineM,
+                )
+                CouiText(
+                    text = stringResource(R.string.software_update_current_version_label) +
+                        "：" + com.yunmei.vibe.BuildConfig.VERSION_NAME,
+                    style = COUITheme.textStyles.bodyS,
+                    color = COUITheme.colorScheme.labelSecondary,
+                )
+                CouiText(
+                    text = when {
+                        state.isChecking -> stringResource(R.string.software_update_checking)
+                        state.hasUpdate && info != null ->
+                            stringResource(R.string.update_available_title) + " " + info.versionName
+                        else -> stringResource(R.string.software_update_latest)
+                    },
+                    style = COUITheme.textStyles.bodyS,
+                    color = COUITheme.colorScheme.primary,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            if (state.hasUpdate && info != null) {
+                AppCard {
+                    item {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            CouiText(text = info.versionName, style = COUITheme.textStyles.bodyL)
+                            val meta = buildList {
+                                if (info.size > 0L) {
+                                    add(Formatter.formatShortFileSize(context, info.size))
+                                }
+                                if (info.publishedAt.isNotBlank()) {
+                                    add(info.publishedAt.take(10))
+                                }
+                            }.joinToString(" · ")
+                            if (meta.isNotEmpty()) {
+                                CouiText(
+                                    text = meta,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                    style = COUITheme.textStyles.bodyXS,
+                                    color = COUITheme.colorScheme.labelSecondary,
+                                )
+                            }
+                            val groups = state.changelogGroups
+                            if (groups.isEmpty()) {
+                                CouiText(
+                                    text = stringResource(R.string.software_update_changelog_empty),
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    style = COUITheme.textStyles.bodyS,
+                                    color = COUITheme.colorScheme.labelSecondary,
+                                )
+                            } else {
+                                groups.forEach { group ->
+                                    CouiText(
+                                        text = group.title,
+                                        modifier = Modifier.padding(top = 12.dp),
+                                        style = COUITheme.textStyles.bodyM,
+                                        color = COUITheme.colorScheme.labelPrimary,
+                                    )
+                                    group.items.forEach { item ->
                                         CouiText(
-                                            text = meta,
-                                            modifier = Modifier.padding(top = 2.dp),
-                                            fontSize = 12.sp,
+                                            text = "· $item",
+                                            modifier = Modifier
+                                                .padding(start = 8.dp, top = 4.dp)
+                                                .fillMaxWidth(),
+                                            style = COUITheme.textStyles.bodyS,
+                                            color = COUITheme.colorScheme.labelSecondary,
                                         )
-                                    }
-                                    val groups = state.changelogGroups
-                                    if (groups.isEmpty()) {
-                                        CouiText(
-                                            text = stringResource(R.string.software_update_changelog_empty),
-                                            modifier = Modifier.padding(top = 8.dp),
-                                            fontSize = 13.sp,
-                                        )
-                                    } else {
-                                        groups.forEach { group ->
-                                            CouiText(
-                                                text = group.title,
-                                                modifier = Modifier.padding(top = 10.dp),
-                                                fontSize = 13.sp,
-                                            )
-                                            group.items.forEach { item ->
-                                                CouiText(
-                                                    text = "· $item",
-                                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp),
-                                                    fontSize = 13.sp,
-                                                )
-                                            }
-                                        }
                                     }
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
-
-                    AppCard(
-                        title = stringResource(R.string.software_update_settings),
-                    ) {
-                        item {
-                            AppSettingItem(
-                                icon = Icons.TwoTone.Update,
-                                title = stringResource(R.string.software_update_auto_check),
-                                summary = stringResource(R.string.software_update_auto_check_summary),
-                                checked = state.autoCheckUpdate,
-                                onCheckedChange = actions.onToggleAutoCheck,
-                            )
-                        }
-                        item {
-                            AppDropdown(
-                                icon = Icons.TwoTone.SwapVert,
-                                title = stringResource(R.string.software_update_channel),
-                                summary = stringResource(R.string.software_update_channel_summary),
-                                items = listOf(
-                                    stringResource(R.string.software_update_channel_stable),
-                                    stringResource(R.string.software_update_channel_beta),
-                                ),
-                                selectedIndex = state.channelIndex,
-                                onItemSelected = actions.onSelectChannel,
-                            )
-                        }
-                        item {
-                            AppSettingRow(
-                                icon = Icons.TwoTone.Download,
-                                title = stringResource(R.string.software_update_source_title),
-                                summary = couiSourceSummary(state),
-                                onClick = { showSourceDialog = true },
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
-        }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            state.message?.let { message ->
-                CouiText(text = message, fontSize = 12.sp, color = COUITheme.colorScheme.error)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            val percent = state.downloadPercent ?: 0
-            if (percent > 0) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(COUITheme.colorScheme.secondaryButton),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(percent / 100f)
-                            .height(4.dp)
-                            .background(COUITheme.colorScheme.primary),
+            AppCard(title = stringResource(R.string.software_update_settings)) {
+                item {
+                    AppSettingItem(
+                        icon = Icons.TwoTone.Update,
+                        title = stringResource(R.string.software_update_auto_check),
+                        summary = stringResource(R.string.software_update_auto_check_summary),
+                        checked = state.autoCheckUpdate,
+                        onCheckedChange = actions.onToggleAutoCheck,
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                item {
+                    AppDropdown(
+                        icon = Icons.TwoTone.SwapVert,
+                        title = stringResource(R.string.software_update_channel),
+                        summary = stringResource(R.string.software_update_channel_summary),
+                        items = listOf(
+                            stringResource(R.string.software_update_channel_stable),
+                            stringResource(R.string.software_update_channel_beta),
+                        ),
+                        selectedIndex = state.channelIndex,
+                        onItemSelected = actions.onSelectChannel,
+                    )
+                }
+                item {
+                    AppSettingRow(
+                        icon = Icons.TwoTone.Download,
+                        title = stringResource(R.string.software_update_source_title),
+                        summary = couiSourceSummary(state),
+                        onClick = { showSourceDialog = true },
+                    )
+                }
             }
 
-            CouiButton(
-                onClick = { couiUpdateAction(state, actions) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                enabled = !state.isBusy,
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                CouiText(text = couiActionLabel(state))
-            }
-
-            Spacer(modifier = Modifier.height(navBarPadding.calculateBottomPadding()))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
@@ -279,6 +274,7 @@ internal fun SoftwareUpdateCoui(
                 ) {
                     CouiText(
                         text = stringResource(R.string.software_update_auto_mirror),
+                        style = COUITheme.textStyles.bodyM,
                         modifier = Modifier.weight(1f),
                     )
                     CouiSwitch(
@@ -292,6 +288,7 @@ internal fun SoftwareUpdateCoui(
                     } else {
                         stringResource(R.string.software_update_refresh_speed)
                     },
+                    style = COUITheme.textStyles.bodyM,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { actions.onRefreshMirrors() }
@@ -312,6 +309,7 @@ internal fun SoftwareUpdateCoui(
                     ) {
                         CouiText(
                             text = "${hostOf(url)}  ($latency ms)",
+                            style = COUITheme.textStyles.bodyM,
                             modifier = Modifier.weight(1f),
                         )
                         if (selected) {

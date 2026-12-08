@@ -10,6 +10,7 @@ package com.yunmei.vibe.ui.component.coui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
  * @param topBar 由 `rememberAppTopBarState()` 得到的顶栏状态，必须与内容共用同一个
  * @param modifier 外层修饰符
  * @param onBack 返回回调，`null` 时不渲染返回键
+ * @param actions 顶栏右侧动作（图标按钮等），默认没有
  * @param bottomBar 底部固定区域（主按钮等），可空
  * @param content 页面内容，已经处理过安全区与滚动行为
  */
@@ -46,6 +48,7 @@ fun CouiScreenTemplate(
     topBar: AppTopBarState,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -57,6 +60,7 @@ fun CouiScreenTemplate(
                     title = title,
                     state = topBar,
                     onBack = onBack,
+                    actions = actions,
                 )
             },
             bottomBar = bottomBar,

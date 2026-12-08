@@ -7,7 +7,6 @@
 
 package com.yunmei.vibe.ui.screen.lockdetail
 
-import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -41,22 +40,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSettingRow
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.couiDialogBlur
+import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider as CouiHorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.window.WindowDialog as CouiWindowDialog
 
 /**
  * 门锁详情（COUI 分支）。
@@ -64,7 +63,8 @@ import io.github.suqi8.coui.kmp.window.WindowDialog as CouiWindowDialog
  * 三组卡的字段与另外两套完全一致，只是：
  * - 「设为默认」用 [AppSettingItem]（开关）；
  * - 「删除」自绘一行，标题与图标用 `error` 色（[AppSettingRow] 不支持着色）；
- * - 「生成二维码」走 [CouiWindowDialog]，正文里放 220dp 二维码与两个按钮。
+ * - 「生成二维码」走 [CouiOverlayDialog]，并套上与 [com.yunmei.vibe.ui.component.common.AppDialog]
+ *   相同的对话框材质（`backgroundModifier` 挂模糊、底色条件透明、`materialStroke`）。
  */
 @Composable
 internal fun LockDetailScreenCoui(
@@ -84,30 +84,18 @@ internal fun LockDetailScreenCoui(
     val locationText = locationTextOf(lock)
     val protocolText = protocolTextOf(lock)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(COUITheme.colorScheme.surface)
-            .appTopBarNestedScroll(topBar),
+    CouiScreenTemplate(
+        title = lock.label.ifBlank { stringResource(R.string.home_status_empty_title) },
+        topBar = topBar,
+        onBack = onBack,
     ) {
-        AppTopBar(
-            title = lock.label.ifBlank { stringResource(R.string.home_status_empty_title) },
-            state = topBar,
-            onBack = onBack,
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .verticalScroll(rememberScrollState()),
         ) {
-            Spacer(Modifier.height(8.dp))
-
             // 第一组「操作」：设为默认 / AES 密钥 / 删除。
-            AppCard(
-                title = stringResource(R.string.lock_detail_actions_group),
-            ) {
+            AppCard(title = stringResource(R.string.lock_detail_actions_group)) {
                 item {
                     AppSettingItem(
                         icon = Icons.TwoTone.Star,
@@ -115,7 +103,9 @@ internal fun LockDetailScreenCoui(
                         checked = isDefault,
                         onCheckedChange = actions.onSetDefault,
                     )
-                    if (lock.aesSupport == true) {
+                }
+                if (lock.aesSupport == true) {
+                    item {
                         AppSettingRow(
                             title = stringResource(R.string.lock_detail_aes_key),
                             summary = stringResource(
@@ -129,6 +119,8 @@ internal fun LockDetailScreenCoui(
                             onClick = actions.onShowAesKey,
                         )
                     }
+                }
+                item {
                     CouiHorizontalDivider()
                     DestructiveRow(
                         text = stringResource(R.string.locks_delete),
@@ -140,20 +132,22 @@ internal fun LockDetailScreenCoui(
             }
 
             // 第二组「分享」：系统分享 / 复制链接 / 生成二维码。
-            AppCard(
-                title = stringResource(R.string.lock_detail_share_group),
-            ) {
+            AppCard(title = stringResource(R.string.lock_detail_share_group)) {
                 item {
                     AppSettingRow(
                         title = stringResource(R.string.lock_detail_share),
                         icon = Icons.TwoTone.Share,
                         onClick = actions.onShare,
                     )
+                }
+                item {
                     AppSettingRow(
                         title = stringResource(R.string.lock_detail_copy_link),
                         icon = Icons.TwoTone.ContentCopy,
                         onClick = actions.onCopyLink,
                     )
+                }
+                item {
                     AppSettingRow(
                         title = stringResource(R.string.lock_detail_generate_qr),
                         icon = Icons.TwoTone.QrCode2,
@@ -163,9 +157,7 @@ internal fun LockDetailScreenCoui(
             }
 
             // 第三组「信息」：字段为空时整行不出现。
-            AppCard(
-                title = stringResource(R.string.lock_detail_info_group),
-            ) {
+            AppCard(title = stringResource(R.string.lock_detail_info_group)) {
                 item {
                     val battery = lock.lockElectricity
                     val updated = lock.updateTime
@@ -236,8 +228,8 @@ private fun InfoRow(title: String, value: String) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        CouiText(text = title, fontSize = 13.sp, color = colorScheme.labelSecondary)
-        CouiText(text = value, fontSize = 15.sp, color = colorScheme.labelPrimary)
+        CouiText(text = title, style = COUITheme.textStyles.bodyS, color = colorScheme.labelSecondary)
+        CouiText(text = value, style = COUITheme.textStyles.bodyM, color = colorScheme.labelPrimary)
     }
 }
 
@@ -257,7 +249,7 @@ private fun DestructiveRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         CouiIcon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-        CouiText(text = text, fontSize = 15.sp, color = color)
+        CouiText(text = text, style = COUITheme.textStyles.bodyL, color = color)
         Spacer(Modifier.weight(1f))
         CouiIcon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -271,9 +263,9 @@ private fun DestructiveRow(
 /**
  * 二维码弹窗（COUI）。
  *
- * COUI 没有 `AlertDialog` 这类「标题 + 正文 + 双按钮」的现成壳子，`WindowDialog` 的
- * `content` 就是正文插槽，所以这里把 220dp 二维码、提示文案与两个按钮全部塞进 `content`，
- * 标题交给 `WindowDialog(title = …)`。
+ * COUI 的 `AppConfirmDialog` 只接受「标题 + 文本 + 双按钮」，没有自定义正文插槽，
+ * 二维码是位图，塞不进去；这里用 [CouiOverlayDialog] 并把材质做成与 `AppDialog`
+ * 完全一致的三件套（`backgroundModifier` 挂 dialog 模糊、底色条件透明、`materialStroke`）。
  */
 @Composable
 private fun QrDialogCoui(
@@ -290,10 +282,14 @@ private fun QrDialogCoui(
         label = "qrFadeCoui",
     )
     val colorScheme = COUITheme.colorScheme
-    CouiWindowDialog(
+    val backdropActive = isCouiBackdropActive()
+    CouiOverlayDialog(
         show = show,
         title = stringResource(R.string.lock_detail_share_qr),
         onDismissRequest = onToggle,
+        backgroundModifier = Modifier.couiDialogBlur(),
+        backgroundColor = if (backdropActive) Color.Transparent else colorScheme.backgroundWithCard,
+        materialStroke = true,
         content = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -311,10 +307,12 @@ private fun QrDialogCoui(
                 Spacer(Modifier.height(12.dp))
                 CouiText(
                     text = stringResource(R.string.lock_detail_share_qr_hint),
-                    fontSize = 13.sp,
+                    style = COUITheme.textStyles.bodyS,
                     color = colorScheme.labelSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(
@@ -325,13 +323,13 @@ private fun QrDialogCoui(
                         onClick = { onShare(); onToggle() },
                         modifier = Modifier.weight(1f).height(44.dp),
                     ) {
-                        CouiText(text = stringResource(R.string.lock_detail_share), fontSize = 15.sp)
+                        CouiText(text = stringResource(R.string.lock_detail_share), style = COUITheme.textStyles.buttonM)
                     }
                     CouiButton(
                         onClick = { onCopyLink(); onToggle() },
                         modifier = Modifier.weight(1f).height(44.dp),
                     ) {
-                        CouiText(text = stringResource(R.string.lock_detail_copy_link), fontSize = 15.sp)
+                        CouiText(text = stringResource(R.string.lock_detail_copy_link), style = COUITheme.textStyles.buttonM)
                     }
                 }
             }

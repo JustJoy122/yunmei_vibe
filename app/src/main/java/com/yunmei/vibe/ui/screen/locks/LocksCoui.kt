@@ -4,11 +4,10 @@
  *
  * COUI 主题下的门锁列表页。
  *
- * COUI 的 Card 是「整块圆角 + 无内部分割线」的形态（CardDefaults.CornerRadius = 16.1dp，
- * InsideMargin = 0），所以门锁卡片用 Card + 自己排的 Column 组合：
- * 标题/单位/电量 → 默认标签 → HorizontalDivider → 底部三个动作按钮。
- * 分隔线用 COUI 自己的 HorizontalDivider（它按 Dp 画 Canvas，和 Material 的 Hairline 不同），
- * 这样在 COUI 下线条粗细与系统一致。
+ * 每张卡都走 `AppCard`（单 item → 卡片级 Full 圆角），卡与卡之间、卡与屏幕边缘的间距
+ * 全部由 `AppCard` 提供，页面不再手写 `padding` / `Spacer`。
+ * 卡片内部仍是自绘结构：信息区 → 默认标签 → 分隔线 → 动作行，
+ * 因为 COUI 的 `CardListGroup` 只负责「一行一个控件」的形态，放不下图标按钮行。
  */
 
 package com.yunmei.vibe.ui.screen.locks
@@ -42,23 +41,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
-import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
@@ -68,76 +64,62 @@ fun LocksPagerCoui(
     bottomInnerPadding: Dp,
 ) {
     val topBar = rememberAppTopBarState()
-    val colorScheme = COUITheme.colorScheme
 
-    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.surface)) {
+    CouiScreenTemplate(
+        title = stringResource(R.string.locks),
+        topBar = topBar,
+        actions = {
+            CouiIconButton(onClick = actions.onOpenRecords) {
+                CouiIcon(
+                    imageVector = Icons.AutoMirrored.Outlined.Article,
+                    contentDescription = stringResource(R.string.unlock_records),
+                )
+            }
+        },
+    ) {
         Column(
             modifier = Modifier
-                .weight(1f)
-                .appTopBarNestedScroll(topBar)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
-            AppTopBar(
-                title = stringResource(R.string.locks),
-                state = topBar,
-                actions = {
-                    CouiIconButton(onClick = actions.onOpenRecords) {
-                        CouiIcon(
-                            imageVector = Icons.AutoMirrored.Outlined.Article,
-                            contentDescription = stringResource(R.string.unlock_records),
-                        )
-                    }
-                },
-            )
-
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-            ) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (state.locks.isEmpty()) {
-                    CouiEmptyCard()
-                } else {
-                    state.locks.forEach { lock ->
-                        CouiLockCard(
-                            lock = lock,
-                            isDefault = lock.label == state.defaultLabel,
-                            actions = actions,
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                    }
+            if (state.locks.isEmpty()) {
+                CouiEmptyCard()
+            } else {
+                state.locks.forEach { lock ->
+                    CouiLockCard(
+                        lock = lock,
+                        isDefault = lock.label == state.defaultLabel,
+                        actions = actions,
+                    )
                 }
-
-                Spacer(modifier = Modifier.height(4.dp))
-                CouiAccountCard(state, actions)
-                Spacer(modifier = Modifier.height(8.dp))
-                CouiAddLockCard(actions)
-
-                Spacer(modifier = Modifier.height(bottomInnerPadding))
             }
+
+            CouiAccountCard(state, actions)
+            CouiAddLockCard(actions)
+
+            Spacer(modifier = Modifier.height(bottomInnerPadding))
         }
     }
 }
 
-/** 空态：COUI 没有 Material 的 TonalCard，用普通 Card + 48dp 内边距表达同样的留白。 */
+/** 空态：单 item 卡片，内容自带 24dp 内边距。 */
 @Composable
 private fun CouiEmptyCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(24.dp),
-    ) {
-        CouiText(
-            text = stringResource(R.string.locks_empty),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        CouiText(
-            text = stringResource(R.string.locks_empty_hint),
-            fontSize = 14.sp,
-            color = COUITheme.colorScheme.labelSecondary,
-        )
+    AppCard {
+        item {
+            Column(modifier = Modifier.padding(24.dp)) {
+                CouiText(
+                    text = stringResource(R.string.locks_empty),
+                    style = COUITheme.textStyles.bodyL,
+                )
+                CouiText(
+                    text = stringResource(R.string.locks_empty_hint),
+                    style = COUITheme.textStyles.bodyM,
+                    color = COUITheme.colorScheme.labelSecondary,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
     }
 }
 
@@ -145,8 +127,7 @@ private fun CouiEmptyCard() {
  * 门锁卡片。
  *
  * 结构照 KernelSU 的 ModuleItem：信息区（标题/单位/电量）+ 默认标签 + 分隔线 + 动作行。
- * COUI 的 Card 没有分块圆角，所以分隔线用组件自带的 [HorizontalDivider]，
- * 左右不留额外内缩，与该系统卡片列表的分割线一致。
+ * 外壳交给 [AppCard]，卡片底色与圆角随 COUI 主题走；内部仍用 COUI 自己的 [HorizontalDivider]。
  */
 @Composable
 private fun CouiLockCard(
@@ -155,85 +136,88 @@ private fun CouiLockCard(
     actions: LocksActions,
 ) {
     val colorScheme = COUITheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(0.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 6.dp)
-        ) {
-            CouiText(
-                text = lock.label.ifBlank { stringResource(R.string.home_status_empty_title) },
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            CouiText(
-                text = lock.schoolName,
-                fontSize = 13.sp,
-                color = colorScheme.labelSecondary,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            CouiText(
-                text = stringResource(R.string.unlock_battery) + "：" +
-                    (lock.lockElectricity?.let { "$it%" } ?: stringResource(R.string.lock_label_unknown)),
-                fontSize = 14.sp,
-                color = colorScheme.labelSecondary,
-            )
-            if (isDefault) {
-                Spacer(modifier = Modifier.height(6.dp))
-                CouiDefaultTag()
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider()
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    CouiIconButton(onClick = { actions.onOpenDetail(lock) }) {
-                        CouiIcon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = stringResource(R.string.locks),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    CouiIconButton(onClick = { actions.onOpenMembers(lock) }) {
-                        CouiIcon(
-                            imageVector = Icons.Outlined.People,
-                            contentDescription = stringResource(R.string.dorm_members),
-                            modifier = Modifier.size(20.dp),
-                        )
+
+    AppCard {
+        item {
+            Column {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 6.dp),
+                ) {
+                    CouiText(
+                        text = lock.label.ifBlank { stringResource(R.string.home_status_empty_title) },
+                        style = COUITheme.textStyles.bodyL,
+                    )
+                    CouiText(
+                        text = lock.schoolName,
+                        style = COUITheme.textStyles.bodyS,
+                        color = colorScheme.labelSecondary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    CouiText(
+                        text = stringResource(R.string.unlock_battery) + "：" +
+                            (lock.lockElectricity?.let { "$it%" } ?: stringResource(R.string.lock_label_unknown)),
+                        style = COUITheme.textStyles.bodyM,
+                        color = colorScheme.labelSecondary,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    if (isDefault) {
+                        CouiDefaultTag(modifier = Modifier.padding(top = 6.dp))
                     }
                 }
-                CouiIconButton(onClick = { actions.onDelete(lock) }) {
-                    CouiIcon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = stringResource(R.string.locks_delete),
-                        tint = colorScheme.error,
-                        modifier = Modifier.size(20.dp),
-                    )
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CouiIconButton(onClick = { actions.onOpenDetail(lock) }) {
+                            CouiIcon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = stringResource(R.string.locks),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        CouiIconButton(onClick = { actions.onOpenMembers(lock) }) {
+                            CouiIcon(
+                                imageVector = Icons.Outlined.People,
+                                contentDescription = stringResource(R.string.dorm_members),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    CouiIconButton(onClick = { actions.onDelete(lock) }) {
+                        CouiIcon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = stringResource(R.string.locks_delete),
+                            tint = colorScheme.error,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** 「默认」标签：COUI 的 Chip 偏大，这里用 4dp 圆角 + 主色底的小标签，与另外两套同尺寸。 */
+/** 「默认」标签：COUI 的 Chip 偏大，这里用最小圆角 + 主色底的小标签，与另外两套同尺寸。 */
 @Composable
-private fun CouiDefaultTag() {
+private fun CouiDefaultTag(modifier: Modifier = Modifier) {
+    val colorScheme = COUITheme.colorScheme
     Box(
-        modifier = Modifier.background(
-            color = COUITheme.colorScheme.primary,
-            shape = RoundedCornerShape(4.dp),
+        modifier = modifier.background(
+            color = colorScheme.primary,
+            shape = RoundedCornerShape(COUIRoundCorner.XS),
         )
     ) {
         CouiText(
             text = stringResource(R.string.locks_default_tag),
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = COUITheme.colorScheme.onPrimary,
+            style = COUITheme.textStyles.caption,
+            color = colorScheme.onPrimary,
         )
     }
 }
@@ -250,49 +234,52 @@ private fun CouiAccountCard(state: LocksUiState, actions: LocksActions) {
         !profile?.stuNo.isNullOrBlank() -> profile.stuNo
         else -> state.accounts.firstOrNull()?.username.orEmpty()
     }
-    Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    if (state.accounts.isEmpty()) actions.onLogin else actions.onOpenProfile()
+
+    AppCard {
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        if (state.accounts.isEmpty()) actions.onLogin else actions.onOpenProfile()
+                    }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.accounts.isEmpty()) {
+                    CouiIcon(
+                        imageVector = Icons.Rounded.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                    )
+                } else {
+                    ProfileAvatar(
+                        url = profile?.avatarUrl.orEmpty(),
+                        fallback = accountName,
+                        size = 40.dp,
+                        containerColor = colorScheme.primary,
+                        contentColor = colorScheme.onPrimary,
+                        fontSize = 18,
+                    )
                 }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (state.accounts.isEmpty()) {
+                Spacer(modifier = Modifier.size(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    CouiText(
+                        text = accountName.ifBlank { stringResource(R.string.profile_account_entry) },
+                        style = COUITheme.textStyles.bodyL,
+                    )
+                    CouiText(
+                        text = accountSubtitle,
+                        style = COUITheme.textStyles.bodyS,
+                        color = colorScheme.labelSecondary,
+                    )
+                }
                 CouiIcon(
-                    imageVector = Icons.Rounded.Person,
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                )
-            } else {
-                ProfileAvatar(
-                    url = profile?.avatarUrl.orEmpty(),
-                    fallback = accountName,
-                    size = 40.dp,
-                    containerColor = colorScheme.primary,
-                    contentColor = colorScheme.onPrimary,
-                    fontSize = 18,
+                    tint = colorScheme.labelSecondary,
                 )
             }
-            Spacer(modifier = Modifier.size(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                CouiText(
-                    text = accountName.ifBlank { stringResource(R.string.profile_account_entry) },
-                    fontSize = 15.sp,
-                )
-                CouiText(
-                    text = accountSubtitle,
-                    fontSize = 12.sp,
-                    color = colorScheme.labelSecondary,
-                )
-            }
-            CouiIcon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colorScheme.labelSecondary,
-            )
         }
     }
 }

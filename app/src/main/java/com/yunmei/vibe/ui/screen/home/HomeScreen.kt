@@ -164,6 +164,12 @@ fun HomePager(
             bottomInnerPadding = bottomInnerPadding,
         )
 
+        UiMode.Coui -> HomePagerCoui(
+            state = uiState,
+            actions = actions,
+            bottomInnerPadding = bottomInnerPadding,
+        )
+
         else -> HomePagerMaterial(
             state = uiState,
             actions = actions,

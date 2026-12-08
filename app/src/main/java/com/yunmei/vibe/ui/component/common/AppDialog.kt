@@ -1,6 +1,9 @@
 package com.yunmei.vibe.ui.component.common
 
-import io.github.suqi8.coui.kmp.window.WindowDialog as CouiWindowDialog
+import com.yunmei.vibe.ui.component.coui.couiDialogBlur
+import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
 import io.github.suqi8.coui.kmp.basic.TextButton as CouiTextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -162,8 +165,18 @@ private fun AppConfirmDialogCoui(
     dismiss: () -> Unit,
     showDialog: MutableState<Boolean>,
 ) {
-    CouiWindowDialog(
+    // OverlayDialog 挂在根 Scaffold 的弹层里，才能吃到页面录制的背景模糊；
+    // WindowDialog 是独立窗口，采样不到页面内容。
+    val backdropActive = isCouiBackdropActive()
+    CouiOverlayDialog(
         show = showDialog.value,
+        backgroundModifier = Modifier.couiDialogBlur(),
+        backgroundColor = if (backdropActive) {
+            Color.Transparent
+        } else {
+            COUITheme.colorScheme.backgroundWithCard
+        },
+        materialStroke = true,
         title = visuals.title,
         summary = plainTextForCoui(visuals.content, visuals.isMarkdown, visuals.isHtml),
         onDismissRequest = {

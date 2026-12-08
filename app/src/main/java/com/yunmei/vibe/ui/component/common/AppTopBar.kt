@@ -9,6 +9,8 @@
 package com.yunmei.vibe.ui.component.common
 
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import com.yunmei.vibe.ui.component.coui.couiPopupBlur
+import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
 import io.github.suqi8.coui.kmp.basic.TopAppBar as CouiTopAppBar
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.basic.SmallTopAppBar as CouiSmallTopAppBar
@@ -96,12 +98,14 @@ fun rememberAppTopBarState(): AppTopBarState {
 fun AppTopBar(
     title: String,
     state: AppTopBarState,
+    modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     barColor: Color? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     when (state) {
         is AppTopBarState.Material -> LargeFlexibleTopAppBar(
+            modifier = modifier,
             navigationIcon = {
                 if (onBack != null) {
                     IconButton(onClick = onBack) {
@@ -122,9 +126,16 @@ fun AppTopBar(
         )
 
         is AppTopBarState.Coui -> CouiTopAppBar(
+            // 材质模糊：顶栏采样内容区录制出来的背景；拿不到 backdrop 时该 Modifier 原样返回。
+            modifier = modifier.couiPopupBlur(),
             title = title,
             largeTitle = title,
-            color = barColor ?: COUITheme.colorScheme.backgroundWithCard,
+            // 只有模糊真的生效时才用透明底，否则退回不透明，避免文字压在白底上看不清。
+            color = if (isCouiBackdropActive()) {
+                Color.Transparent
+            } else {
+                barColor ?: COUITheme.colorScheme.backgroundWithCard
+            },
             scrollBehavior = state.scrollBehavior,
             navigationIcon = {
                 if (onBack != null) {
@@ -140,6 +151,7 @@ fun AppTopBar(
         )
 
         is AppTopBarState.Miuix -> MiuixTopAppBar(
+            modifier = modifier,
             color = barColor ?: colorScheme.surface,
             title = title,
             navigationIcon = {

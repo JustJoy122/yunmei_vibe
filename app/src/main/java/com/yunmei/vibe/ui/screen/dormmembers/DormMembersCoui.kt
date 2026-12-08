@@ -28,6 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
+import com.yunmei.vibe.ui.component.coui.couiDialogBlur
+import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
@@ -42,7 +45,6 @@ import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider as CouiHorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.window.WindowDialog as CouiWindowDialog
 
 /**
  * 群组成员页（COUI 分支）。
@@ -253,8 +255,16 @@ private fun ActionDialogCoui(
     onSaveContact: () -> Unit,
 ) {
     val colorScheme = COUITheme.colorScheme
-    CouiWindowDialog(
+    CouiOverlayDialog(
         show = true,
+        // 弹窗挂在根 Scaffold 上，才能采到页面录制的背景模糊。
+        backgroundModifier = Modifier.couiDialogBlur(),
+        backgroundColor = if (isCouiBackdropActive()) {
+            Color.Transparent
+        } else {
+            COUITheme.colorScheme.backgroundWithCard
+        },
+        materialStroke = true,
         title = title,
         onDismissRequest = onDismiss,
         content = {

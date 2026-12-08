@@ -11,6 +11,9 @@ package com.yunmei.vibe.ui.component.common
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import com.yunmei.vibe.ui.component.coui.couiPopupBlur
 import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
+import com.yunmei.vibe.ui.component.coui.LocalCouiBackdrop
+import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
+import io.github.suqi8.coui.kmp.blur.TopAppBarGlow as CouiTopAppBarGlow
 import io.github.suqi8.coui.kmp.basic.TopAppBar as CouiTopAppBar
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.basic.SmallTopAppBar as CouiSmallTopAppBar
@@ -125,18 +128,36 @@ fun AppTopBar(
             scrollBehavior = state.scrollBehavior,
         )
 
-        is AppTopBarState.Coui -> CouiTopAppBar(
+        is AppTopBarState.Coui -> {
             // 材质模糊：顶栏采样内容区录制出来的背景；拿不到 backdrop 时该 Modifier 原样返回。
-            modifier = modifier.couiPopupBlur(),
-            title = title,
-            largeTitle = title,
-            // 只有模糊真的生效时才用透明底，否则退回不透明，避免文字压在白底上看不清。
-            color = if (isCouiBackdropActive()) {
-                Color.Transparent
-            } else {
-                barColor ?: COUITheme.colorScheme.backgroundWithCard
-            },
-            scrollBehavior = state.scrollBehavior,
+            val backdrop = LocalCouiBackdrop.current
+            CouiTopAppBar(
+                modifier = modifier.couiPopupBlur(),
+                title = title,
+                largeTitle = title,
+                // 只有模糊真的生效时才用透明底，否则退回不透明，避免文字压在白底上看不清。
+                color = if (backdrop != null) {
+                    Color.Transparent
+                } else {
+                    barColor ?: COUITheme.colorScheme.backgroundWithCard
+                },
+                // 官方 AppPageTopBar：遵从「渐变模糊开启时隐藏顶栏分隔线」。
+                showDivider = backdrop == null,
+                // 官方「凝光」层：模糊 + 逐层渐变，只有能采到 backdrop 时才开启。
+                glow = if (backdrop != null) {
+                    {
+                        CouiTopAppBarGlow(
+                            backdrop = backdrop,
+                            scrollOffsetPx = state.scrollBehavior.glowScrollOffsetPx(),
+                            isDark = COUITheme.colorScheme.isDark,
+                            baseColor = COUITheme.colorScheme.backgroundWithCard,
+                            enabled = true,
+                        )
+                    }
+                } else {
+                    null
+                },
+                scrollBehavior = state.scrollBehavior,
             navigationIcon = {
                 if (onBack != null) {
                     CouiIconButton(onClick = onBack) {
@@ -147,8 +168,9 @@ fun AppTopBar(
                     }
                 }
             },
-            actions = actions,
-        )
+                actions = actions,
+            )
+        }
 
         is AppTopBarState.Miuix -> MiuixTopAppBar(
             modifier = modifier,

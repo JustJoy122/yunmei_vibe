@@ -83,6 +83,7 @@ fun HomePagerCoui(
     CouiScreenTemplate(
         title = stringResource(R.string.app_name),
         topBar = topBar,
+        extraBottomPadding = bottomInnerPadding,
     ) {
         Column(
             modifier = Modifier
@@ -97,7 +98,6 @@ fun HomePagerCoui(
             if (state.showCodeButton) {
                 CouiCodeCard(state = state, actions = actions)
             }
-            Spacer(Modifier.height(bottomInnerPadding))
         }
     }
 

@@ -68,6 +68,7 @@ fun LocksPagerCoui(
     CouiScreenTemplate(
         title = stringResource(R.string.locks),
         topBar = topBar,
+        extraBottomPadding = bottomInnerPadding,
         actions = {
             CouiIconButton(onClick = actions.onOpenRecords) {
                 CouiIcon(
@@ -97,7 +98,6 @@ fun LocksPagerCoui(
             CouiAccountCard(state, actions)
             CouiAddLockCard(actions)
 
-            Spacer(modifier = Modifier.height(bottomInnerPadding))
         }
     }
 }

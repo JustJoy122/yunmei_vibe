@@ -11,6 +11,8 @@
 
 package com.yunmei.vibe.ui.screen.settings
 
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -63,7 +65,7 @@ fun SettingPagerCoui(
     val snackBarHost = remember { SnackbarHostState() }
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

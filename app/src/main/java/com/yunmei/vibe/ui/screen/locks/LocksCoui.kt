@@ -70,7 +70,7 @@ fun LocksPagerCoui(
     val topBar = rememberAppTopBarState()
     val colorScheme = COUITheme.colorScheme
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background)) {
         Column(
             modifier = Modifier
                 .weight(1f)

@@ -13,6 +13,7 @@
 
 package com.yunmei.vibe.ui.screen.unlockrecords
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +55,7 @@ internal fun UnlockRecordsCoui(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(COUITheme.colorScheme.background)
             .appTopBarNestedScroll(topBar)
     ) {
         AppTopBar(

@@ -11,6 +11,7 @@
 
 package com.yunmei.vibe.ui.screen.changephone
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +53,7 @@ fun ChangePhoneCoui(
     val topBar = rememberAppTopBarState()
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background)) {
         Column(
             modifier = Modifier
                 .weight(1f)

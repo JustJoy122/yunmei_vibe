@@ -13,6 +13,8 @@
 
 package com.yunmei.vibe.ui.screen.login
 
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -70,7 +72,7 @@ fun LoginScreenCoui(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background)) {
         Box(modifier = Modifier.weight(1f)) {
             Column(
                 modifier = Modifier

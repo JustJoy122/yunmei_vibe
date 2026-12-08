@@ -7,6 +7,7 @@
 
 package com.yunmei.vibe.ui.screen.dormmembers
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +71,7 @@ fun DormMembersCoui(
     val colorScheme = COUITheme.colorScheme
     var menuMember by remember { mutableStateOf<DormMember?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().appTopBarNestedScroll(topBar)) {
+    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background).appTopBarNestedScroll(topBar)) {
         AppTopBar(
             title = stringResource(R.string.dorm_members),
             state = topBar,

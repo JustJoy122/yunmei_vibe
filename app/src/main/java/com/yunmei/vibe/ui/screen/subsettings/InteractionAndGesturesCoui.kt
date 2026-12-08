@@ -11,6 +11,8 @@
 
 package com.yunmei.vibe.ui.screen.subsettings
 
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import androidx.compose.foundation.background
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -73,6 +75,7 @@ fun InteractionAndGesturesCoui(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(COUITheme.colorScheme.background)
             .appTopBarNestedScroll(topBar)
     ) {
         AppTopBar(

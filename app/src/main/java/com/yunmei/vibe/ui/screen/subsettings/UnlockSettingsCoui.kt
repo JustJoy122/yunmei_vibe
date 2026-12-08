@@ -10,6 +10,8 @@
 
 package com.yunmei.vibe.ui.screen.subsettings
 
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,6 +48,7 @@ fun UnlockSettingsCoui(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(COUITheme.colorScheme.background)
             .appTopBarNestedScroll(topBar)
     ) {
         AppTopBar(

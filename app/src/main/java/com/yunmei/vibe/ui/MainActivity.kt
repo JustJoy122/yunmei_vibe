@@ -1,5 +1,7 @@
 package com.yunmei.vibe.ui
 
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import androidx.compose.foundation.background
 import androidx.compose.runtime.mutableIntStateOf
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.navigation.PendingLockImport
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
@@ -307,8 +310,8 @@ class MainActivity : ComponentActivity() {
                     val navBackdropColor = when (uiMode) {
                         UiMode.Material -> MaterialTheme.colorScheme.surfaceContainer
                         UiMode.Miuix -> MiuixTheme.colorScheme.surface
-                        // 实验分支：COUI 的配色尚未接入导航层，先沿用 Material3 的等价角色。
-                        UiMode.Coui -> MaterialTheme.colorScheme.surfaceContainer
+                        // 实验分支：COUI 页面底色取自 COUI 主题，导航裁剪底色跟随它。
+                        UiMode.Coui -> COUITheme.colorScheme.background
                     }
                     val navEffects = remember(navCornerRadius, roundAllCorners, navBackdropColor) {
                         NavDisplayEffects(
@@ -419,9 +422,11 @@ class MainActivity : ComponentActivity() {
                         UiMode.Miuix -> Scaffold(
                             contentWindowInsets = WindowInsets(0, 0, 0, 0),
                         ) { navDisplay() }
-                        // 实验分支：COUI 页面暂用 Miuix 的 Scaffold 外壳，后续替换为 COUI 的容器。
-                        UiMode.Coui -> Scaffold(
-                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        // 实验分支：COUI 页面自绘顶栏，外层只铺主题底色。
+                        UiMode.Coui -> Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(COUITheme.colorScheme.background),
                         ) { navDisplay() }
                     }
                 }
@@ -516,7 +521,7 @@ fun MainScreen(
     val surfaceColor = when (uiMode) {
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
         UiMode.Miuix -> MiuixTheme.colorScheme.surface
-        UiMode.Coui -> MaterialTheme.colorScheme.surface
+        UiMode.Coui -> COUITheme.colorScheme.background
     }
     val blurBackdrop = rememberBlurBackdrop(enableBlur)
 

@@ -10,6 +10,7 @@
 
 package com.yunmei.vibe.ui.screen.about
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -56,6 +57,7 @@ fun AboutScreenCoui(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(COUITheme.colorScheme.background)
             .appTopBarNestedScroll(topBar)
     ) {
         AppTopBar(title = state.title, state = topBar, onBack = actions.onBack)

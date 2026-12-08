@@ -13,11 +13,23 @@
 
 package com.yunmei.vibe.ui.screen.subsettings
 
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -74,6 +86,7 @@ import com.materialkolor.PaletteStyle
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card as CouiCard
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import com.materialkolor.dynamiccolor.ColorSpec
@@ -111,6 +124,7 @@ internal fun VisualAndThemeCoui(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(COUITheme.colorScheme.background)
             .appTopBarNestedScroll(topBar)
     ) {
         AppTopBar(
@@ -133,12 +147,7 @@ internal fun VisualAndThemeCoui(
                 insideMargin = PaddingValues(0.dp),
             ) {
                 Column {
-                    ThemePreviewCard(
-                        keyColor = currentKeyColor,
-                        isDark = isDark,
-                        paletteStyle = colorStyle,
-                        colorSpec = colorSpec,
-                    )
+                    CouiThemePreview()
                 }
             }
 
@@ -368,6 +377,75 @@ internal fun VisualAndThemeCoui(
                     16.dp + navBars.calculateBottomPadding() + captionBar.calculateBottomPadding()
                 )
             )
+        }
+    }
+}
+
+/**
+ * COUI 自己的主题预览：不再借 Material 的 ThemePreviewCard（那套画的是 M3 的色块与圆角）。
+ * 三块卡片色直接取自 COUI 的 Colors，因此深色模式、强调色与卡片底色都会同步变化。
+ */
+@Composable
+private fun CouiThemePreview() {
+    val colors = COUITheme.colorScheme
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .width(150.dp)
+                .aspectRatio(0.47f)
+                .clip(shape)
+                .background(colors.background)
+                .border(Dp.Hairline, colors.divider, shape)
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CouiText(
+                text = stringResource(R.string.app_name),
+                fontSize = 11.sp,
+                color = colors.labelPrimary,
+                maxLines = 1,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.primary.copy(alpha = 0.18f)),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.card),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.card),
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                listOf(Icons.Rounded.Home, Icons.Rounded.Lock, Icons.Rounded.Settings).forEach { icon ->
+                    CouiIcon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = colors.labelSecondary,
+                    )
+                }
+            }
         }
     }
 }

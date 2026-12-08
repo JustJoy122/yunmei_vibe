@@ -124,7 +124,7 @@ fun AppTopBar(
         is AppTopBarState.Coui -> CouiTopAppBar(
             title = title,
             largeTitle = title,
-            color = barColor ?: COUITheme.colorScheme.backgroundWithCard,
+            color = barColor ?: COUITheme.colorScheme.background,
             scrollBehavior = state.scrollBehavior,
             navigationIcon = {
                 if (onBack != null) {

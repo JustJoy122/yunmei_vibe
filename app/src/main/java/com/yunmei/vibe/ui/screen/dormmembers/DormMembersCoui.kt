@@ -71,7 +71,7 @@ fun DormMembersCoui(
     val colorScheme = COUITheme.colorScheme
     var menuMember by remember { mutableStateOf<DormMember?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background).appTopBarNestedScroll(topBar)) {
+    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.surface).appTopBarNestedScroll(topBar)) {
         AppTopBar(
             title = stringResource(R.string.dorm_members),
             state = topBar,

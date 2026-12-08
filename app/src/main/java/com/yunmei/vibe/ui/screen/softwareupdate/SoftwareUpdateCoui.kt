@@ -76,7 +76,7 @@ internal fun SoftwareUpdateCoui(
     val info = state.latestVersionInfo
     var showSourceDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.surface)) {
         Box(modifier = Modifier.weight(1f)) {
             Column(
                 modifier = Modifier

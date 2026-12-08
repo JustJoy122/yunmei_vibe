@@ -83,7 +83,7 @@ fun HomePagerCoui(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(COUITheme.colorScheme.background)
+            .background(COUITheme.colorScheme.surface)
             .appTopBarNestedScroll(topBar),
     ) {
         AppTopBar(
@@ -229,7 +229,7 @@ private fun CouiUnlockCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 16.dp,
-        colors = CardDefaults.defaultColors(color = scheme.card),
+        colors = CardDefaults.defaultColors(color = scheme.cardBackground),
     ) {
         Column(
             modifier = Modifier
@@ -334,7 +334,7 @@ private fun CouiSignCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 16.dp,
-        colors = CardDefaults.defaultColors(color = scheme.card),
+        colors = CardDefaults.defaultColors(color = scheme.cardBackground),
     ) {
         CouiRow(
             enabled = enabled,
@@ -385,7 +385,7 @@ private fun CouiCodeCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 16.dp,
-        colors = CardDefaults.defaultColors(color = scheme.card),
+        colors = CardDefaults.defaultColors(color = scheme.cardBackground),
     ) {
         CouiRow(
             enabled = enabled,

@@ -53,7 +53,7 @@ fun ChangePhoneCoui(
     val topBar = rememberAppTopBarState()
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
-    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.surface)) {
         Column(
             modifier = Modifier
                 .weight(1f)

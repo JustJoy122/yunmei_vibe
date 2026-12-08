@@ -10,6 +10,7 @@ package com.yunmei.vibe.ui.component.common
 
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.basic.Card as CouiCard
+import io.github.suqi8.coui.kmp.basic.CardDefaults as CouiCardDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,6 +63,9 @@ fun AppCard(
                     .fillMaxWidth()
                     .padding(top = 8.dp),
                 insideMargin = PaddingValues(0.dp),
+                colors = CouiCardDefaults.defaultColors(
+                    color = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.cardBackground,
+                ),
             ) {
                 Column {
                     items.forEach { item -> item() }

@@ -57,7 +57,7 @@ fun AboutScreenCoui(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(COUITheme.colorScheme.background)
+            .background(COUITheme.colorScheme.surface)
             .appTopBarNestedScroll(topBar)
     ) {
         AppTopBar(title = state.title, state = topBar, onBack = actions.onBack)

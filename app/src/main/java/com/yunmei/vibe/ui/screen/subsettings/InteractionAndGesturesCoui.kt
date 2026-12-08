@@ -75,7 +75,7 @@ fun InteractionAndGesturesCoui(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(COUITheme.colorScheme.background)
+            .background(COUITheme.colorScheme.surface)
             .appTopBarNestedScroll(topBar)
     ) {
         AppTopBar(

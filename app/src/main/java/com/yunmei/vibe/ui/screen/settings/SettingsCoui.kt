@@ -65,7 +65,7 @@ fun SettingPagerCoui(
     val snackBarHost = remember { SnackbarHostState() }
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background)) {
+    Box(modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.surface)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

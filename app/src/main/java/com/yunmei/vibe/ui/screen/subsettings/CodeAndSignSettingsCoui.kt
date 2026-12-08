@@ -4,23 +4,16 @@
  *
  * COUI 主题下的「取码与打卡」页面。
  *
- * 这个页面只有三行，全部是列表型设置项，因此骨架与 Material/Miuix 两版完全一致：
- * 顶栏走 AppTopBar（COUI 内部是 COUIScrollBehavior + TopAppBar），
- * 分组走 AppCard（COUI 内部是 COUI Card），行用 AppSettingItem / AppDropdown。
+ * 这个页面只有三行，全部是列表型设置项：两行开关 + 一行下拉。
+ * 页面骨架由 CouiScreenTemplate 提供，卡片与行分别走 AppCard / AppSettingItem / AppDropdown。
  */
 
 package com.yunmei.vibe.ui.screen.subsettings
 
-import io.github.suqi8.coui.kmp.theme.COUITheme
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,9 +29,8 @@ import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 
 @Composable
 fun CodeAndSignSettingsCoui(
@@ -46,30 +38,22 @@ fun CodeAndSignSettingsCoui(
     actions: CodeAndSignSettingsActions,
 ) {
     val topBar = rememberAppTopBarState()
-    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
     val signLocationItems = SignLocationMode.entries.map { stringResource(it.labelRes) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(COUITheme.colorScheme.surface)
-            .appTopBarNestedScroll(topBar)
+    CouiScreenTemplate(
+        title = stringResource(R.string.settings_group_code_sign),
+        topBar = topBar,
+        onBack = actions.onBack,
     ) {
-        AppTopBar(
-            title = stringResource(R.string.settings_group_code_sign),
-            state = topBar,
-            onBack = actions.onBack,
-        )
-
         Column(
             modifier = Modifier
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
             AppCard {
-                item {
+                item(key = "auto_code") {
                     AppSettingItem(
                         icon = Icons.TwoTone.Key,
                         title = stringResource(R.string.settings_auto_code),
@@ -78,7 +62,7 @@ fun CodeAndSignSettingsCoui(
                         onCheckedChange = actions.onSetAutoCode,
                     )
                 }
-                item {
+                item(key = "always_code") {
                     AppSettingItem(
                         icon = Icons.TwoTone.SupervisorAccount,
                         title = stringResource(R.string.settings_always_code),
@@ -86,7 +70,7 @@ fun CodeAndSignSettingsCoui(
                         onCheckedChange = actions.onSetAlwaysCode,
                     )
                 }
-                item {
+                item(key = "sign_location_mode") {
                     AppDropdown(
                         icon = Icons.TwoTone.LocationOn,
                         title = stringResource(R.string.settings_sign_location_mode),
@@ -98,8 +82,6 @@ fun CodeAndSignSettingsCoui(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp + navBarPadding.calculateBottomPadding()))
         }
     }
 }

@@ -6,20 +6,17 @@
  *
  * 三行开关全部走 AppSettingItem；「自动开门 ↔ 开门后自动退出」的互斥状态机
  * 在 SettingsViewModel.dangerToggle 里，与页面实现无关，因此 COUI 下同样生效。
+ *
+ * 页面骨架由 CouiScreenTemplate 提供（Scaffold + 顶栏 + 滚动行为 + 弹层宿主），
+ * 本文件只负责内容；卡片的 16dp 外边距与圆角 24dp 由 AppCard 的 COUI 分支负责。
  */
 
 package com.yunmei.vibe.ui.screen.subsettings
 
-import io.github.suqi8.coui.kmp.theme.COUITheme
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,9 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingItem
-import com.yunmei.vibe.ui.component.common.AppTopBar
-import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 
 @Composable
 fun UnlockSettingsCoui(
@@ -43,29 +39,21 @@ fun UnlockSettingsCoui(
     actions: UnlockSettingsActions,
 ) {
     val topBar = rememberAppTopBarState()
-    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(COUITheme.colorScheme.surface)
-            .appTopBarNestedScroll(topBar)
+    CouiScreenTemplate(
+        title = stringResource(R.string.settings_group_unlock),
+        topBar = topBar,
+        onBack = actions.onBack,
     ) {
-        AppTopBar(
-            title = stringResource(R.string.settings_group_unlock),
-            state = topBar,
-            onBack = actions.onBack,
-        )
-
         Column(
             modifier = Modifier
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
             AppCard {
-                item {
+                item(key = "quick_connect") {
                     AppSettingItem(
                         icon = Icons.TwoTone.Bluetooth,
                         title = stringResource(R.string.unlock_quick_connect),
@@ -74,7 +62,7 @@ fun UnlockSettingsCoui(
                         onCheckedChange = actions.onSetQuickConnect,
                     )
                 }
-                item {
+                item(key = "auto_connect") {
                     AppSettingItem(
                         icon = Icons.TwoTone.LockOpen,
                         title = stringResource(R.string.settings_auto_connect),
@@ -83,7 +71,7 @@ fun UnlockSettingsCoui(
                         onCheckedChange = actions.onSetAutoConnect,
                     )
                 }
-                item {
+                item(key = "auto_exit") {
                     AppSettingItem(
                         icon = Icons.TwoTone.PowerSettingsNew,
                         title = stringResource(R.string.settings_auto_exit),
@@ -92,8 +80,6 @@ fun UnlockSettingsCoui(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp + navBarPadding.calculateBottomPadding()))
         }
     }
 }

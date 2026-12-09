@@ -39,6 +39,9 @@ import androidx.compose.ui.Alignment
 import io.github.suqi8.coui.kmp.basic.VerticalScrollBar
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.basic.rememberScrollBarAdapter
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.Color
 
 /** 内容区与底栏之间的收尾间距，对齐官方 `AppPageContentPadding` 的 12dp。 */
 private val ContentBottomTailGap = 12.dp
@@ -85,13 +88,29 @@ fun CouiScreenTemplate(
     CouiBackdropHost(modifier = modifier) { backdrop ->
         CouiScaffold(
             modifier = Modifier.fillMaxSize(),
+            // 顶栏外面再包一层与页面底色相同的背景：
+            // 状态栏（时间/电量区域）由顶栏自己吃 inset，一旦顶部露出 Scaffold 的底色或
+            // 转场瞬间的前一页，就会看到一条色带。这里把「状态栏 + 顶栏」整体铺成同一色。
+            // 有 backdrop（模糊生效）时留透明白底，否则会盖住 blur 采样。
             topBar = {
-                AppTopBar(
-                    title = title,
-                    state = topBar,
-                    onBack = onBack,
-                    actions = actions,
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            if (backdrop == null) {
+                                COUITheme.colorScheme.backgroundWithCard
+                            } else {
+                                Color.Transparent
+                            }
+                        ),
+                ) {
+                    AppTopBar(
+                        title = title,
+                        state = topBar,
+                        onBack = onBack,
+                        actions = actions,
+                    )
+                }
             },
             bottomBar = {
                 Box(modifier = Modifier.navigationBarsPadding()) {
@@ -195,13 +214,29 @@ fun CouiLazyScreenTemplate(
     CouiBackdropHost(modifier = modifier) { backdrop ->
         CouiScaffold(
             modifier = Modifier.fillMaxSize(),
+            // 顶栏外面再包一层与页面底色相同的背景：
+            // 状态栏（时间/电量区域）由顶栏自己吃 inset，一旦顶部露出 Scaffold 的底色或
+            // 转场瞬间的前一页，就会看到一条色带。这里把「状态栏 + 顶栏」整体铺成同一色。
+            // 有 backdrop（模糊生效）时留透明白底，否则会盖住 blur 采样。
             topBar = {
-                AppTopBar(
-                    title = title,
-                    state = topBar,
-                    onBack = onBack,
-                    actions = actions,
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            if (backdrop == null) {
+                                COUITheme.colorScheme.backgroundWithCard
+                            } else {
+                                Color.Transparent
+                            }
+                        ),
+                ) {
+                    AppTopBar(
+                        title = title,
+                        state = topBar,
+                        onBack = onBack,
+                        actions = actions,
+                    )
+                }
             },
             bottomBar = {
                 Box(modifier = Modifier.navigationBarsPadding()) {

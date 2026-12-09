@@ -50,12 +50,13 @@ import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
-import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 
 @Composable
 fun LocksPagerCoui(
@@ -139,67 +140,85 @@ private fun CouiLockCard(
 
     AppCard {
         item {
-            Column {
-                Column(
-                    modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 6.dp),
-                ) {
-                    CouiText(
-                        text = lock.label.ifBlank { stringResource(R.string.home_status_empty_title) },
-                        style = COUITheme.textStyles.bodyL,
-                    )
-                    CouiText(
-                        text = lock.schoolName,
-                        style = COUITheme.textStyles.bodyS,
-                        color = colorScheme.labelSecondary,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                    CouiText(
-                        text = stringResource(R.string.unlock_battery) + "：" +
-                            (lock.lockElectricity?.let { "$it%" } ?: stringResource(R.string.lock_label_unknown)),
-                        style = COUITheme.textStyles.bodyM,
-                        color = colorScheme.labelSecondary,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    if (isDefault) {
-                        CouiDefaultTag(modifier = Modifier.padding(top = 6.dp))
-                    }
+            Column(
+                modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 12.dp),
+            ) {
+                CouiText(
+                    text = lock.label.ifBlank { stringResource(R.string.home_status_empty_title) },
+                    style = COUITheme.textStyles.bodyL,
+                )
+                CouiText(
+                    text = lock.schoolName,
+                    style = COUITheme.textStyles.bodyS,
+                    color = colorScheme.labelSecondary,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                CouiText(
+                    text = stringResource(R.string.unlock_battery) + "：" +
+                        (lock.lockElectricity?.let { "$it%" } ?: stringResource(R.string.lock_label_unknown)),
+                    style = COUITheme.textStyles.bodyM,
+                    color = colorScheme.labelSecondary,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                if (isDefault) {
+                    CouiDefaultTag(modifier = Modifier.padding(top = 6.dp))
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CouiIconButton(onClick = { actions.onOpenDetail(lock) }) {
-                            CouiIcon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = stringResource(R.string.locks),
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        CouiIconButton(onClick = { actions.onOpenMembers(lock) }) {
-                            CouiIcon(
-                                imageVector = Icons.Outlined.People,
-                                contentDescription = stringResource(R.string.dorm_members),
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                    CouiIconButton(onClick = { actions.onDelete(lock) }) {
+            }
+        }
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CouiActionIconButton(onClick = { actions.onOpenDetail(lock) }) {
                         CouiIcon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = stringResource(R.string.locks_delete),
-                            tint = colorScheme.error,
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = stringResource(R.string.locks),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    CouiActionIconButton(onClick = { actions.onOpenMembers(lock) }) {
+                        CouiIcon(
+                            imageVector = Icons.Outlined.People,
+                            contentDescription = stringResource(R.string.dorm_members),
                             modifier = Modifier.size(20.dp),
                         )
                     }
                 }
+                CouiActionIconButton(onClick = { actions.onDelete(lock) }) {
+                    CouiIcon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = stringResource(R.string.locks_delete),
+                        tint = colorScheme.error,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
+    }
+}
+
+/**
+ * 卡片内的操作按钮。
+ *
+ * COUI 的 `IconButton` 没有容器色参数，直接放进卡片会与卡片底色糊在一起；
+ * 这里在外面包一层圆形层级色底（`containerSolid`），按钮本身仍走 COUI 原生的
+ * 点击态与触感，不自己额外播振动，避免双震。
+ */
+@Composable
+private fun CouiActionIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(COUITheme.colorScheme.containerSolid),
+        contentAlignment = Alignment.Center,
+    ) {
+        CouiIconButton(onClick = onClick) { content() }
     }
 }
 

@@ -177,6 +177,9 @@ private fun AppConfirmDialogCoui(
             COUITheme.colorScheme.backgroundWithCard
         },
         materialStroke = true,
+        // 模糊已经充当遮罩：再叠一层 COUI 的 window dim，两层半透明相加就会发灰发脏。
+        // 没有模糊（低版本 / 无 backdrop）时仍保留原生 dim，保证弹窗与背景可区分。
+        enableWindowDim = !backdropActive,
         title = visuals.title,
         summary = plainTextForCoui(visuals.content, visuals.isMarkdown, visuals.isHtml),
         onDismissRequest = {

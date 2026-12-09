@@ -63,6 +63,8 @@ fun CouiActionSheet(
             colorScheme.cardBackground
         },
         materialStroke = true,
+        // 与 AppConfirmDialog 同理：模糊生效时不再叠 window dim，否则两层半透明会发灰。
+        enableWindowDim = !backdropActive,
         showDragHandle = true,
         onDismissRequest = onDismiss,
     ) {

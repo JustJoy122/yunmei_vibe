@@ -150,6 +150,7 @@ fun SettingPagerCoui(
 
         }
 
+        // TODO: COUI 替换 —— COUI 没有 SnackbarHost，这里仍是 Material3 的快餐提示。
         SnackBarHost(
             hostState = snackBarHost,
             modifier = Modifier
@@ -159,6 +160,7 @@ fun SettingPagerCoui(
     }
 
     if (showBottomSheet) {
+        // TODO: COUI 替换 —— 日志面板仍是 Material 的 ModalBottomSheet，未接 CouiActionSheet 形态。
         SendLogBottomSheet(
             onDismiss = { showBottomSheet = false },
             snackbarHostState = snackBarHost,

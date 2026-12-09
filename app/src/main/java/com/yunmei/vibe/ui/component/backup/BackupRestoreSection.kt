@@ -272,7 +272,7 @@ fun BackupRestoreEntry() {
                 onDismiss = { showChooser = false },
             )
 
-            // 实验分支：COUI 的 ActionMenu 尚未接入，暂用 Material 的底部面板。
+            // COUI 用自绘的 CouiActionSheet（OverlayBottomSheet + 材质模糊），与 Material/Miuix 两套面板同语义。
             UiMode.Coui -> CouiActionSheet(
                 show = true,
                 items = items,

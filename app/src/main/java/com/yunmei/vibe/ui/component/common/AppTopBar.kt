@@ -9,14 +9,9 @@
 package com.yunmei.vibe.ui.component.common
 
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
-import com.yunmei.vibe.ui.component.coui.couiPopupBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
 import com.yunmei.vibe.ui.component.coui.LocalCouiBackdrop
-import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
-import io.github.suqi8.coui.kmp.blur.TopAppBarGlow as CouiTopAppBarGlow
 import io.github.suqi8.coui.kmp.basic.TopAppBar as CouiTopAppBar
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.basic.SmallTopAppBar as CouiSmallTopAppBar
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import androidx.compose.foundation.layout.RowScope
@@ -137,39 +132,29 @@ fun AppTopBar(
         )
 
         is AppTopBarState.Coui -> {
-            // 材质模糊：顶栏采样内容区录制出来的背景；拿不到 backdrop 时该 Modifier 原样返回。
+            // 顶栏的模糊**只由 glow 绘制**（官方 AppPageTopBar：`TopAppBar(color = barColor, glow = glow)`）。
+            // 以前这里额外挂了 `couiPopupBlur()`，等于在同一个矩形上画两遍材质：
+            // 一遍是错位的采样（出现蓝色色块与图形残影），一遍是 glow，两层叠加就是真机上那圈脏色。
             val backdrop = LocalCouiBackdrop.current
             CouiTopAppBar(
-                modifier = modifier.couiPopupBlur(),
+                modifier = modifier,
                 title = title,
                 largeTitle = title,
-                // 只有模糊真的生效时才用透明底，否则退回不透明，避免文字压在白底上看不清。
-                color = if (backdrop != null) {
-                    Color.Transparent
-                } else {
-                    barColor ?: COUITheme.colorScheme.backgroundWithCard
-                },
-                // 官方 AppPageTopBar：遵从「渐变模糊开启时隐藏顶栏分隔线」。
-                showDivider = backdrop == null,
+                // 顶栏始终是不透明的页面底色。
+                // 官方的透明底 + glow 之所以成立，是因为它的内容区**从屏幕顶端开始**、卡片会滚到
+                // 顶栏下面；我们的页面模板把内容整体让到顶栏下方（内容不穿状态栏，见任务 3 的要求），
+                // 于是 glow 那条 24dp 的溢出带（TopAppBar.kt:1985 `GlowExtraHeight = 24.dp`）
+                // 没有内容可采样，只会把颜色糊到第一张卡片顶上——真机截图里那道紫灰色阴影就是它。
+                color = barColor ?: COUITheme.colorScheme.backgroundWithCard,
+                showDivider = false,
                 // COUI 17 设置首页的大标题尺寸（官方 AppPage.kt:370-376）。
                 expandedHeight = if (state.settingsHome) 116.dp else CouiTopAppBarDefaults.ExpandedHeight,
                 largeTitleFontSize = if (state.settingsHome) 40.sp else CouiTopAppBarDefaults.largeTitleFontSize(),
                 titlePadding = if (state.settingsHome) 24.dp else Dp.Unspecified,
                 largeTitleBottomMargin = if (state.settingsHome) 18.dp else Dp.Unspecified,
-                // 官方「凝光」层：模糊 + 逐层渐变，只有能采到 backdrop 时才开启。
-                glow = if (backdrop != null) {
-                    {
-                        CouiTopAppBarGlow(
-                            backdrop = backdrop,
-                            scrollOffsetPx = state.scrollBehavior.glowScrollOffsetPx(),
-                            isDark = COUITheme.colorScheme.isDark,
-                            baseColor = COUITheme.colorScheme.backgroundWithCard,
-                            enabled = true,
-                        )
-                    }
-                } else {
-                    null
-                },
+                // 凝光层本轮关闭：见上面的注释——内容不让到顶栏下方时，glow 的 24dp 溢出带
+                // 会直接压在卡片上，形成色块阴影。等页面模板支持「内容穿顶栏」再开。
+                glow = null,
                 scrollBehavior = state.scrollBehavior,
             navigationIcon = {
                 if (onBack != null) {

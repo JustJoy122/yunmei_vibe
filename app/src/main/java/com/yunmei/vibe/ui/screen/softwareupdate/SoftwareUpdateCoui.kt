@@ -55,6 +55,7 @@ import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
@@ -129,6 +130,7 @@ internal fun SoftwareUpdateCoui(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .padding(LocalCouiPageContentPadding.current)
                 .padding(horizontal = 16.dp),
         ) {
             Spacer(modifier = Modifier.height(24.dp))

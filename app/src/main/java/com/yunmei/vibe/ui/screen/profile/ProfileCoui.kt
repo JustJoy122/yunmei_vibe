@@ -45,6 +45,7 @@ import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.preference.MarkPreference as CouiMarkPreference
@@ -65,7 +66,8 @@ fun ProfileScreenCoui(state: ProfileUiState, actions: ProfileActions) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(LocalCouiPageContentPadding.current),
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 

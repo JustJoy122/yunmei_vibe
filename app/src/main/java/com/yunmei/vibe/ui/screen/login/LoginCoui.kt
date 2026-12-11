@@ -39,6 +39,7 @@ import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Route
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
@@ -97,7 +98,8 @@ fun LoginScreenCoui(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(LocalCouiPageContentPadding.current),
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 

@@ -42,6 +42,7 @@ import com.yunmei.vibe.data.model.DormMember
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider as CouiHorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -93,7 +94,10 @@ fun DormMembersCoui(
 
             is DormMembersUiState.Success -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
+                contentPadding = PaddingValues(
+                top = 8.dp + LocalCouiPageContentPadding.current.calculateTopPadding(),
+                bottom = 8.dp + LocalCouiPageContentPadding.current.calculateBottomPadding(),
+            ),
             ) {
                 if (state.stale) {
                     item {

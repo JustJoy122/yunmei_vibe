@@ -40,6 +40,7 @@ import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
@@ -87,6 +88,7 @@ fun ResetPasswordCoui(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .padding(LocalCouiPageContentPadding.current)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 

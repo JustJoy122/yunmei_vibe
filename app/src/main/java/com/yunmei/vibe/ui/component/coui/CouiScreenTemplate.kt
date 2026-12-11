@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -40,6 +42,17 @@ import io.github.suqi8.coui.kmp.basic.VerticalScrollBar
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.basic.rememberScrollBarAdapter
 
+/**
+ * COUI 页面内容区的安全区与顶栏内边距。
+ *
+ * 模板把内容铺满整个 Scaffold（Edge-to-Edge，官方 `AppPage.kt` 的布局），顶栏叠在内容之上，
+ * 因此这份内边距必须由**可滚动内容的内部**消费：页面把它接到滚动修饰符之后
+ * （`Modifier.verticalScroll(...).padding(LocalCouiPageContentPadding.current)`），
+ * 内容初始时才会让开顶栏、滚动时又能从顶栏下方穿过。
+ * 若直接给内容容器加 `padding`，内容会被挤出顶栏之外，辉光的 24dp 溢出带就会糊在卡片顶部。
+ */
+val LocalCouiPageContentPadding = staticCompositionLocalOf { PaddingValues(0.dp) }
+
 /** 内容区与底栏之间的收尾间距，对齐官方 `AppPageContentPadding` 的 12dp。 */
 private val ContentBottomTailGap = 12.dp
 
@@ -49,7 +62,8 @@ private val ContentBottomTailGap = 12.dp
  * 负责七件事，页面只需要提供标题与内容：
  * 1. [CouiScaffold] 的 `containerColor` 用 `backgroundWithCard`（有卡片的页面该用这个角色）；
  * 2. 顶栏放进 `topBar` 插槽，[AppTopBar] 已经是独立的 composable，可直接被插槽调用；
- * 3. 内容区消费 `paddingValues`，并把底部换成
+ * 3. 内容区铺满整个 Scaffold（Edge-to-Edge），内边距通过 [LocalCouiPageContentPadding] 交给
+ *    页面内部的滚动容器消费，并把底部换成
  *    `max(Scaffold 给的 bottom, 导航栏) + 12dp + extraBottomPadding`——
  *    官方 `appPageContentPadding` 就是这套口径，页面里不需要再自己算安全区；
  * 4. 内容区挂 `scrollEndHaptic` + `overScrollVertical` + [appTopBarNestedScroll]，
@@ -132,16 +146,17 @@ private fun ContentWithInsetsAndScroll(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding)
             // 官方 `Modifier.appPageScroll` 的三段：滚动到底触感 → 越界回弹 → 顶栏折叠联动。
             .scrollEndHaptic()
             .overScrollVertical()
             .appTopBarNestedScroll(topBar)
             // 录制内容区：顶栏与弹窗都从这里采样。
-            // 顶栏是 Scaffold 的兄弟节点（后绘制），不会被录进这一层。
+            // 内容从屏幕顶端开始铺满，滚动时才会经过顶栏下方（Edge-to-Edge）。
             .couiRecordBackdrop(backdrop)
     ) {
-        content()
+        CompositionLocalProvider(LocalCouiPageContentPadding provides contentPadding) {
+            content()
+        }
     }
 }
 

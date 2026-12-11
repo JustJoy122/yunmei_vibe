@@ -38,6 +38,7 @@ import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
@@ -55,7 +56,10 @@ internal fun UnlockRecordsCoui(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
+            contentPadding = PaddingValues(
+                top = 8.dp + LocalCouiPageContentPadding.current.calculateTopPadding(),
+                bottom = 8.dp + LocalCouiPageContentPadding.current.calculateBottomPadding(),
+            ),
         ) {
             item {
                 // 只陈述数据来源，用 Notice 而不是 Error，避免和真正的加载失败混淆。

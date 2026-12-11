@@ -48,6 +48,7 @@ import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
+import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.component.coui.couiDialogBlur
 import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
@@ -93,7 +94,8 @@ internal fun LockDetailScreenCoui(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(LocalCouiPageContentPadding.current),
         ) {
             // 第一组「操作」：设为默认 / AES 密钥 / 删除。
             AppCard(title = stringResource(R.string.lock_detail_actions_group)) {

@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Person
-import androidx.compose.material.icons.twotone.Visibility
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,6 +29,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.Contacts
+import io.github.suqi8.coui.kmp.icon.extended.Show
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -180,7 +180,7 @@ fun LoginScreenCoui(
             AppCard {
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Visibility,
+                        icon = COUIIcons.Show,
                         title = stringResource(R.string.login_show_password),
                         checked = state.showPassword,
                         onCheckedChange = actions.onToggleShowPassword,
@@ -188,7 +188,7 @@ fun LoginScreenCoui(
                 }
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Person,
+                        icon = COUIIcons.Contacts,
                         title = stringResource(R.string.login_save_current),
                         checked = state.saveCurrent,
                         onCheckedChange = actions.onSaveCurrentChange,

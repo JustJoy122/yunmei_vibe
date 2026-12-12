@@ -14,6 +14,8 @@
 
 package com.yunmei.vibe.ui.screen.subsettings
 
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -61,6 +63,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
+import io.github.suqi8.coui.kmp.icon.extended.Home
+import io.github.suqi8.coui.kmp.icon.extended.Layers
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Promotions
+import io.github.suqi8.coui.kmp.icon.extended.ScreenCapture
+import io.github.suqi8.coui.kmp.icon.extended.Settings
+import io.github.suqi8.coui.kmp.icon.extended.Theme
+import io.github.suqi8.coui.kmp.icon.extended.Tune
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.UiMode
@@ -201,7 +211,7 @@ internal fun VisualAndThemeCoui(
             AppCard(title = stringResource(R.string.settings_visual_theme_color)) {
                 item {
                     AppDropdown(
-                        icon = Icons.TwoTone.Style,
+                        icon = COUIIcons.Theme,
                         title = stringResource(R.string.settings_ui_mode),
                         items = listOf("Miuix", "Material", "COUI"),
                         selectedIndex = when (uiState.uiMode) {
@@ -214,7 +224,7 @@ internal fun VisualAndThemeCoui(
                 }
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.DarkMode,
+                        icon = COUIIcons.Theme,
                         title = stringResource(R.string.settings_amoled),
                         summary = stringResource(R.string.settings_amoled_summary),
                         checked = uiState.amoled,
@@ -223,7 +233,7 @@ internal fun VisualAndThemeCoui(
                 }
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Palette,
+                        icon = COUIIcons.Theme,
                         title = stringResource(R.string.settings_monet),
                         checked = uiState.miuixMonet,
                         onCheckedChange = actions.onSetMiuixMonet,
@@ -232,7 +242,7 @@ internal fun VisualAndThemeCoui(
                 item {
                     val styles = PaletteStyle.entries
                     AppDropdown(
-                        icon = Icons.TwoTone.Style,
+                        icon = COUIIcons.Theme,
                         title = stringResource(R.string.settings_color_style),
                         items = styles.map { it.name },
                         selectedIndex = styles.indexOf(colorStyle),
@@ -244,7 +254,7 @@ internal fun VisualAndThemeCoui(
                 item {
                     val specs = ColorSpec.SpecVersion.entries
                     AppDropdown(
-                        icon = Icons.TwoTone.DesignServices,
+                        icon = COUIIcons.Theme,
                         title = stringResource(R.string.settings_color_spec),
                         items = specs.map { it.name },
                         selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
@@ -262,7 +272,7 @@ internal fun VisualAndThemeCoui(
                     // 页面缩放：COUI 的 AppSlider 分支没有数值输入弹窗（holdDownState / onClickValue 被忽略），
                     // 这里只保留拖动 + 当前百分比显示。
                     AppSlider(
-                        icon = Icons.TwoTone.AspectRatio,
+                        icon = COUIIcons.ScreenCapture,
                         title = stringResource(R.string.settings_page_scale),
                         value = uiState.pageScale,
                         valueRange = 0.8f..1.1f,
@@ -274,7 +284,7 @@ internal fun VisualAndThemeCoui(
                 }
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.BlurOn,
+                        icon = COUIIcons.Layers,
                         title = stringResource(R.string.settings_enable_blur),
                         summary = stringResource(R.string.settings_enable_blur_summary),
                         checked = uiState.enableBlur,
@@ -284,7 +294,7 @@ internal fun VisualAndThemeCoui(
                 item {
                     AnimatedVisibility(visible = uiState.enableBlur) {
                         AppDropdown(
-                            icon = Icons.TwoTone.Tune,
+                            icon = COUIIcons.Tune,
                             title = stringResource(R.string.settings_blur_style),
                             items = listOf(
                                 stringResource(R.string.settings_blur_style_gaussian),
@@ -305,7 +315,7 @@ internal fun VisualAndThemeCoui(
                 }
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.CallToAction,
+                        icon = COUIIcons.Promotions,
                         title = stringResource(R.string.settings_floating_bottom_bar),
                         summary = stringResource(R.string.settings_floating_bottom_bar_summary),
                         checked = uiState.enableFloatingBottomBar,
@@ -318,7 +328,7 @@ internal fun VisualAndThemeCoui(
                             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     ) {
                         AppSettingItem(
-                            icon = Icons.TwoTone.WaterDrop,
+                            icon = COUIIcons.Layers,
                             title = stringResource(R.string.settings_enable_glass),
                             summary = stringResource(R.string.settings_enable_glass_summary),
                             checked = uiState.enableFloatingBottomBarBlur,
@@ -389,7 +399,7 @@ private fun CouiThemePreview() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            listOf(Icons.Rounded.Home, Icons.Rounded.Lock, Icons.Rounded.Settings).forEach { icon ->
+            listOf(COUIIcons.Home, COUIIcons.Lock, COUIIcons.Settings).forEach { icon ->
                 CouiIcon(
                     imageVector = icon,
                     contentDescription = null,

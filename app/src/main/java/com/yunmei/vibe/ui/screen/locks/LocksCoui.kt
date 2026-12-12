@@ -28,21 +28,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.twotone.ContentPaste
-import androidx.compose.material.icons.twotone.QrCodeScanner
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
+import io.github.suqi8.coui.kmp.icon.extended.Community
+import io.github.suqi8.coui.kmp.icon.extended.Contacts
+import io.github.suqi8.coui.kmp.icon.extended.Delete
+import io.github.suqi8.coui.kmp.icon.extended.Info
+import io.github.suqi8.coui.kmp.icon.extended.Notes
+import io.github.suqi8.coui.kmp.icon.extended.Paste
+import io.github.suqi8.coui.kmp.icon.extended.Scan
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -64,6 +64,7 @@ fun LocksPagerCoui(
     state: LocksUiState,
     actions: LocksActions,
     bottomInnerPadding: Dp,
+    overlayContent: @Composable () -> Unit = {},
 ) {
     val topBar = rememberAppTopBarState()
 
@@ -71,10 +72,11 @@ fun LocksPagerCoui(
         title = stringResource(R.string.locks),
         topBar = topBar,
         extraBottomPadding = bottomInnerPadding,
+        overlayContent = overlayContent,
         actions = {
             CouiIconButton(onClick = actions.onOpenRecords) {
                 CouiIcon(
-                    imageVector = Icons.AutoMirrored.Outlined.Article,
+                    imageVector = COUIIcons.Notes,
                     contentDescription = stringResource(R.string.unlock_records),
                 )
             }
@@ -178,14 +180,14 @@ private fun CouiLockCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CouiActionIconButton(onClick = { actions.onOpenDetail(lock) }) {
                         CouiIcon(
-                            imageVector = Icons.Outlined.Info,
+                            imageVector = COUIIcons.Info,
                             contentDescription = stringResource(R.string.locks),
                             modifier = Modifier.size(20.dp),
                         )
                     }
                     CouiActionIconButton(onClick = { actions.onOpenMembers(lock) }) {
                         CouiIcon(
-                            imageVector = Icons.Outlined.People,
+                            imageVector = COUIIcons.Community,
                             contentDescription = stringResource(R.string.dorm_members),
                             modifier = Modifier.size(20.dp),
                         )
@@ -193,7 +195,7 @@ private fun CouiLockCard(
                 }
                 CouiActionIconButton(onClick = { actions.onDelete(lock) }) {
                     CouiIcon(
-                        imageVector = Icons.Outlined.Delete,
+                        imageVector = COUIIcons.Delete,
                         contentDescription = stringResource(R.string.locks_delete),
                         tint = colorScheme.error,
                         modifier = Modifier.size(20.dp),
@@ -269,7 +271,7 @@ private fun CouiAccountCard(state: LocksUiState, actions: LocksActions) {
             ) {
                 if (state.accounts.isEmpty()) {
                     CouiIcon(
-                        imageVector = Icons.Rounded.Person,
+                        imageVector = COUIIcons.Contacts,
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
                     )
@@ -296,7 +298,7 @@ private fun CouiAccountCard(state: LocksUiState, actions: LocksActions) {
                     )
                 }
                 CouiIcon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    imageVector = COUIIcons.ChevronForward,
                     contentDescription = null,
                     tint = colorScheme.labelSecondary,
                 )
@@ -313,7 +315,7 @@ private fun CouiAddLockCard(actions: LocksActions) {
             AppSettingRow(
                 title = stringResource(R.string.locks_add_scan),
                 summary = stringResource(R.string.locks_add_scan_hint),
-                icon = Icons.TwoTone.QrCodeScanner,
+                icon = COUIIcons.Scan,
                 onClick = actions.onAddScan,
             )
         }
@@ -321,7 +323,7 @@ private fun CouiAddLockCard(actions: LocksActions) {
             AppSettingRow(
                 title = stringResource(R.string.scan_paste_link),
                 summary = stringResource(R.string.scan_paste_link_hint),
-                icon = Icons.TwoTone.ContentPaste,
+                icon = COUIIcons.Paste,
                 onClick = actions.onPasteLink,
             )
         }

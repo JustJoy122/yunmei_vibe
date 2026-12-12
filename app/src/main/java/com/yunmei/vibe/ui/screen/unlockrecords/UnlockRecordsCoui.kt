@@ -21,15 +21,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material3.CircularProgressIndicator
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.UnlockRecordItem
 import com.yunmei.vibe.ui.component.WarningLevel
@@ -74,7 +74,7 @@ internal fun UnlockRecordsCoui(
                 AppCard {
                     item {
                         AppSettingItem(
-                            icon = Icons.Rounded.CloudUpload,
+                            icon = COUIIcons.UploadCloud,
                             title = stringResource(R.string.unlock_records_upload),
                             summary = stringResource(R.string.unlock_records_upload_summary),
                             checked = state.recordUpload,

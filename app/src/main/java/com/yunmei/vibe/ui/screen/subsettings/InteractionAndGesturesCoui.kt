@@ -23,22 +23,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.twotone.MenuOpen
-import androidx.compose.material.icons.twotone.Description
-import androidx.compose.material.icons.twotone.GraphicEq
-import androidx.compose.material.icons.twotone.KeyOff
-import androidx.compose.material.icons.twotone.LocationOff
-import androidx.compose.material.icons.twotone.NotificationsActive
-import androidx.compose.material.icons.twotone.NotificationsOff
-import androidx.compose.material.icons.twotone.SwapHoriz
 import androidx.compose.material.icons.twotone.Swipe
-import androidx.compose.material.icons.twotone.Vibration
-import androidx.compose.material.icons.twotone.ViewCarousel
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.ConvertFile
+import io.github.suqi8.coui.kmp.icon.extended.File
+import io.github.suqi8.coui.kmp.icon.extended.GridView
+import io.github.suqi8.coui.kmp.icon.extended.ListView
+import io.github.suqi8.coui.kmp.icon.extended.Location
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Messages
+import io.github.suqi8.coui.kmp.icon.extended.Music
+import io.github.suqi8.coui.kmp.icon.extended.VolumeOff
+import io.github.suqi8.coui.kmp.icon.extended.VolumeUp
+import io.github.suqi8.coui.kmp.icon.extended.Tune
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
@@ -86,7 +88,7 @@ fun InteractionAndGesturesCoui(
             AppCard(title = stringResource(R.string.settings_interaction_haptics)) {
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Vibration,
+                        icon = COUIIcons.VolumeUp,
                         title = stringResource(R.string.settings_enable_haptics),
                         summary = stringResource(R.string.settings_enable_haptics_summary),
                         checked = uiState.enableHaptics,
@@ -97,7 +99,7 @@ fun InteractionAndGesturesCoui(
                 item {
                     AnimatedVisibility(visible = uiState.enableHaptics) {
                         AppSlider(
-                            icon = Icons.TwoTone.GraphicEq,
+                            icon = COUIIcons.Music,
                             title = stringResource(R.string.settings_haptic_intensity),
                             summary = stringResource(R.string.settings_haptic_intensity_summary),
                             value = uiState.hapticIntensity.toFloat(),
@@ -111,7 +113,7 @@ fun InteractionAndGesturesCoui(
                 }
                 item {
                     AppDropdown(
-                        icon = Icons.TwoTone.NotificationsActive,
+                        icon = COUIIcons.Messages,
                         title = stringResource(R.string.settings_notification_clear_delay),
                         items = clearDelayItems,
                         selectedIndex = NOTIFICATION_CLEAR_DELAYS
@@ -124,7 +126,7 @@ fun InteractionAndGesturesCoui(
                 }
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.NotificationsOff,
+                        icon = COUIIcons.VolumeOff,
                         title = stringResource(R.string.settings_auto_clear_on_success),
                         summary = stringResource(R.string.settings_auto_clear_on_success_summary),
                         checked = uiState.autoClearOnSuccess,
@@ -152,7 +154,7 @@ fun InteractionAndGesturesCoui(
             AppCard(title = stringResource(R.string.settings_interaction_gestures)) {
                 item {
                     AppSettingItem(
-                        icon = Icons.AutoMirrored.TwoTone.MenuOpen,
+                        icon = COUIIcons.ListView,
                         title = stringResource(R.string.settings_enable_predictive_back),
                         summary = stringResource(
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -168,7 +170,7 @@ fun InteractionAndGesturesCoui(
                 item {
                     AnimatedVisibility(visible = uiState.enablePredictiveBack) {
                         AppDropdown(
-                            icon = Icons.TwoTone.Description,
+                            icon = COUIIcons.File,
                             title = stringResource(R.string.settings_predictive_back_animation),
                             items = animationItems,
                             selectedIndex = animations.indexOf(currentAnimation).coerceAtLeast(0),
@@ -184,7 +186,7 @@ fun InteractionAndGesturesCoui(
                             currentAnimation == PredictiveBackAnimation.SCALE
                     ) {
                         AppDropdown(
-                            icon = Icons.TwoTone.SwapHoriz,
+                            icon = COUIIcons.ConvertFile,
                             title = stringResource(R.string.settings_predictive_back_direction),
                             items = directionItems,
                             selectedIndex = directions.indexOf(currentDirection).coerceAtLeast(0),
@@ -196,7 +198,7 @@ fun InteractionAndGesturesCoui(
                 }
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Swipe,
+                        icon = COUIIcons.Tune,
                         title = stringResource(R.string.settings_enable_swipe_dismiss),
                         summary = stringResource(R.string.settings_enable_swipe_dismiss_summary),
                         checked = uiState.enableSwipeDismiss,
@@ -205,7 +207,7 @@ fun InteractionAndGesturesCoui(
                 }
                 item {
                     AppDropdown(
-                        icon = Icons.TwoTone.ViewCarousel,
+                        icon = COUIIcons.GridView,
                         title = stringResource(R.string.settings_pager_gesture_mode),
                         items = listOf(
                             stringResource(R.string.settings_pager_gesture_native),
@@ -221,7 +223,7 @@ fun InteractionAndGesturesCoui(
             AppCard(title = stringResource(R.string.settings_interaction_home)) {
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.LocationOff,
+                        icon = COUIIcons.Location,
                         title = stringResource(R.string.settings_hide_sign),
                         checked = state.hideSign,
                         onCheckedChange = actions.onSetHideSign,
@@ -229,7 +231,7 @@ fun InteractionAndGesturesCoui(
                 }
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.KeyOff,
+                        icon = COUIIcons.Lock,
                         title = stringResource(R.string.settings_hide_code),
                         checked = state.hideCode,
                         onCheckedChange = actions.onSetHideCode,

@@ -25,11 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PhotoCamera
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +33,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.Delete
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Photos
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.local.StoredUser
 import com.yunmei.vibe.ui.component.WarningLevel
@@ -141,7 +140,7 @@ private fun CouiProfileIdentity(
                 contentAlignment = Alignment.Center,
             ) {
                 CouiIcon(
-                    imageVector = Icons.Rounded.PhotoCamera,
+                    imageVector = COUIIcons.Photos,
                     contentDescription = stringResource(R.string.profile_avatar_change),
                     tint = COUITheme.colorScheme.onPrimary,
                     modifier = Modifier.size(14.dp),
@@ -236,7 +235,7 @@ private fun CouiAccountRow(
         endActions = {
             CouiIconButton(onClick = { actions.onRemoveAccount(account) }) {
                 CouiIcon(
-                    imageVector = Icons.Outlined.Delete,
+                    imageVector = COUIIcons.Delete,
                     contentDescription = stringResource(R.string.profile_remove_account),
                     tint = colorScheme.error,
                 )
@@ -252,7 +251,7 @@ private fun CouiSecurityGroup(state: ProfileUiState, actions: ProfileActions) {
             AppSettingRow(
                 title = stringResource(R.string.profile_reset_password),
                 summary = stringResource(R.string.profile_reset_password_summary),
-                icon = Icons.Rounded.Lock,
+                icon = COUIIcons.Lock,
                 onClick = actions.onResetPassword,
             )
         }
@@ -260,7 +259,7 @@ private fun CouiSecurityGroup(state: ProfileUiState, actions: ProfileActions) {
             AppSettingRow(
                 title = stringResource(R.string.profile_destroy_account),
                 summary = stringResource(R.string.profile_destroy_account_summary),
-                icon = Icons.Outlined.DeleteForever,
+                icon = COUIIcons.Delete,
                 enabled = !state.destroying,
                 onClick = actions.onDestroyAccount,
             )

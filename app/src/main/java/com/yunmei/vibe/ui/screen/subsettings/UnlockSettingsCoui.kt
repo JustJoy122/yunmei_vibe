@@ -13,6 +13,8 @@
 
 package com.yunmei.vibe.ui.screen.subsettings
 
+import io.github.suqi8.coui.kmp.icon.extended.Pause
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,14 +22,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Bluetooth
-import androidx.compose.material.icons.twotone.LockOpen
-import androidx.compose.material.icons.twotone.PowerSettingsNew
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.Link
+import io.github.suqi8.coui.kmp.icon.extended.Pause
+import io.github.suqi8.coui.kmp.icon.extended.Unlock
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingItem
@@ -58,7 +60,7 @@ fun UnlockSettingsCoui(
             AppCard {
                 item(key = "quick_connect") {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Bluetooth,
+                        icon = COUIIcons.Link,
                         title = stringResource(R.string.unlock_quick_connect),
                         summary = stringResource(R.string.unlock_quick_connect_summary),
                         checked = state.settings.quickConnect,
@@ -67,7 +69,7 @@ fun UnlockSettingsCoui(
                 }
                 item(key = "auto_connect") {
                     AppSettingItem(
-                        icon = Icons.TwoTone.LockOpen,
+                        icon = COUIIcons.Unlock,
                         title = stringResource(R.string.settings_auto_connect),
                         summary = stringResource(R.string.settings_auto_connect_summary),
                         checked = state.settings.autoConnect,
@@ -76,7 +78,7 @@ fun UnlockSettingsCoui(
                 }
                 item(key = "auto_exit") {
                     AppSettingItem(
-                        icon = Icons.TwoTone.PowerSettingsNew,
+                        icon = COUIIcons.Pause,
                         title = stringResource(R.string.settings_auto_exit),
                         checked = state.settings.autoExit,
                         onCheckedChange = actions.onSetAutoExit,

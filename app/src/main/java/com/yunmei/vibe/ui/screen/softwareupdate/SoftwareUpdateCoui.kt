@@ -27,11 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.twotone.Download
-import androidx.compose.material.icons.twotone.SwapVert
-import androidx.compose.material.icons.twotone.Update
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +37,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
+import io.github.suqi8.coui.kmp.icon.extended.Download
+import io.github.suqi8.coui.kmp.icon.extended.Ok
+import io.github.suqi8.coui.kmp.icon.extended.Sort
+import io.github.suqi8.coui.kmp.icon.extended.Update
 import com.yunmei.vibe.ui.component.coui.couiDialogBlur
 import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
 import androidx.compose.ui.draw.clip
@@ -227,7 +227,7 @@ internal fun SoftwareUpdateCoui(
             AppCard(title = stringResource(R.string.software_update_settings)) {
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Update,
+                        icon = COUIIcons.Update,
                         title = stringResource(R.string.software_update_auto_check),
                         summary = stringResource(R.string.software_update_auto_check_summary),
                         checked = state.autoCheckUpdate,
@@ -236,7 +236,7 @@ internal fun SoftwareUpdateCoui(
                 }
                 item {
                     AppDropdown(
-                        icon = Icons.TwoTone.SwapVert,
+                        icon = COUIIcons.Sort,
                         title = stringResource(R.string.software_update_channel),
                         summary = stringResource(R.string.software_update_channel_summary),
                         items = listOf(
@@ -249,7 +249,7 @@ internal fun SoftwareUpdateCoui(
                 }
                 item {
                     AppSettingRow(
-                        icon = Icons.TwoTone.Download,
+                        icon = COUIIcons.Download,
                         title = stringResource(R.string.software_update_source_title),
                         summary = couiSourceSummary(state),
                         onClick = { showSourceDialog = true },
@@ -324,7 +324,7 @@ internal fun SoftwareUpdateCoui(
                         )
                         if (selected) {
                             CouiIcon(
-                                imageVector = Icons.Rounded.Check,
+                                imageVector = COUIIcons.Ok,
                                 contentDescription = null,
                                 tint = COUITheme.colorScheme.primary,
                             )

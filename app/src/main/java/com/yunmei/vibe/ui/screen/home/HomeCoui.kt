@@ -28,14 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.twotone.Key
-import androidx.compose.material.icons.twotone.TaskAlt
-import androidx.compose.material.icons.twotone.Warning
-import androidx.compose.material.icons.twotone.WhereToVote
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +42,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
+import io.github.suqi8.coui.kmp.icon.extended.Location
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Ok
+import io.github.suqi8.coui.kmp.icon.extended.Report
+import io.github.suqi8.coui.kmp.icon.extended.Timer
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
@@ -169,7 +168,7 @@ private fun CouiLockStatusCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CouiIcon(
-                imageVector = if (ready) Icons.TwoTone.TaskAlt else Icons.TwoTone.Warning,
+                imageVector = if (ready) COUIIcons.Ok else COUIIcons.Report,
                 contentDescription = null,
                 tint = content,
                 modifier = Modifier.size(24.dp),
@@ -205,7 +204,7 @@ private fun CouiLockStatusCard(
                 }
             } else {
                 CouiIcon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = COUIIcons.ChevronForward,
                     contentDescription = null,
                     tint = content,
                     modifier = Modifier.size(20.dp),
@@ -335,7 +334,7 @@ private fun CouiSignCard(
                     AppHaptics.perform(context, HapticType.TAP)
                     actions.onSign()
                 },
-                icon = Icons.TwoTone.WhereToVote,
+                icon = COUIIcons.Location,
                 titleContent = {
                     CouiText(
                         text = stringResource(R.string.unlock_sign),
@@ -350,11 +349,11 @@ private fun CouiSignCard(
                 supporting = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         windowText?.let {
-                            CouiMeta(icon = Icons.Outlined.Schedule, text = it, enabled = enabled)
+                            CouiMeta(icon = COUIIcons.Timer, text = it, enabled = enabled)
                             Spacer(Modifier.width(10.dp))
                         }
                         CouiMeta(
-                            icon = Icons.Outlined.LocationOn,
+                            icon = COUIIcons.Location,
                             text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
                             enabled = enabled,
                             modifier = Modifier.weight(1f, fill = false),
@@ -384,7 +383,7 @@ private fun CouiCodeCard(
                     AppHaptics.perform(context, HapticType.TAP)
                     actions.onGetCode()
                 },
-                icon = Icons.TwoTone.Key,
+                icon = COUIIcons.Lock,
                 titleContent = {
                     CouiText(
                         text = stringResource(R.string.unlock_get_code),

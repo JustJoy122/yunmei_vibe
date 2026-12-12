@@ -97,6 +97,7 @@ fun CouiScreenTemplate(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     extraBottomPadding: Dp = 0.dp,
+    overlayContent: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     CouiBackdropHost(modifier = modifier) { backdrop ->
@@ -123,6 +124,7 @@ fun CouiScreenTemplate(
                 topBar = topBar,
                 backdrop = backdrop,
                 content = content,
+                overlayContent = overlayContent,
             )
         }
     }
@@ -135,6 +137,7 @@ private fun ContentWithInsetsAndScroll(
     topBar: AppTopBarState,
     backdrop: LayerBackdrop?,
     content: @Composable () -> Unit,
+    overlayContent: @Composable () -> Unit = {},
 ) {
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentPadding = remember(paddingValues, navigationBarBottom, extraBottomPadding) {
@@ -167,6 +170,7 @@ private fun ContentWithInsetsAndScroll(
                 content()
             }
         }
+        overlayContent()
     }
 }
 
@@ -215,6 +219,7 @@ fun CouiLazyScreenTemplate(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     extraBottomPadding: Dp = 0.dp,
+    overlayContent: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     CouiBackdropHost(modifier = modifier) { backdrop ->
@@ -247,14 +252,17 @@ fun CouiLazyScreenTemplate(
                 )
             }
             val listState = rememberLazyListState()
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .couiRecordBackdrop(backdrop)
+            ) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .scrollEndHaptic()
                         .overScrollVertical()
-                        .appTopBarNestedScroll(topBar)
-                        .couiRecordBackdrop(backdrop),
+                        .appTopBarNestedScroll(topBar),
                     state = listState,
                     contentPadding = contentPadding,
                     flingBehavior = rememberCOUIFlingBehavior(),
@@ -268,6 +276,7 @@ fun CouiLazyScreenTemplate(
                     trackPadding = contentPadding,
                 )
             }
+            overlayContent()
         }
     }
 }

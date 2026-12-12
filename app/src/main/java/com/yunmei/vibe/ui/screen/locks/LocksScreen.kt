@@ -152,6 +152,14 @@ fun LocksPager(
             state = uiState,
             actions = actions,
             bottomInnerPadding = bottomInnerPadding,
+            overlayContent = {
+                ScanAddLockMenu(
+                    show = showScanMenu,
+                    onDismissRequest = { showScanMenu = false },
+                    onDecoded = { raw -> viewModel.importFrom(raw) },
+                    onError = { message -> viewModel.showMessage(message) },
+                )
+            },
         )
 
         else -> LocksPagerMaterial(
@@ -163,10 +171,13 @@ fun LocksPager(
 
     // 扫码添加门锁：复用「设置 → 发送日志」同款弹窗菜单组件；
     // 相机/相册取图后解码二维码，交给 importFrom 解析；随后由确认框等待用户决定是否写库。
-    ScanAddLockMenu(
-        show = showScanMenu,
-        onDismissRequest = { showScanMenu = false },
-        onDecoded = { raw -> viewModel.importFrom(raw) },
-        onError = { message -> viewModel.showMessage(message) },
-    )
+    // COUI 分支的扫码菜单由页面模板的 overlay 槽承载（OverlayBottomSheet 需要 Scaffold 宿主）。
+    if (LocalUiMode.current != UiMode.Coui) {
+        ScanAddLockMenu(
+            show = showScanMenu,
+            onDismissRequest = { showScanMenu = false },
+            onDecoded = { raw -> viewModel.importFrom(raw) },
+            onError = { message -> viewModel.showMessage(message) },
+        )
+    }
 }

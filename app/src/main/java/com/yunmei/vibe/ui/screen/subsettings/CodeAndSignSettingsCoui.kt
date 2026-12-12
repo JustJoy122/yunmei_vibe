@@ -17,14 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Key
-import androidx.compose.material.icons.twotone.LocationOn
-import androidx.compose.material.icons.twotone.SupervisorAccount
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.Community
+import io.github.suqi8.coui.kmp.icon.extended.Location
+import io.github.suqi8.coui.kmp.icon.extended.Lock
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -58,7 +58,7 @@ fun CodeAndSignSettingsCoui(
             AppCard {
                 item(key = "auto_code") {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Key,
+                        icon = COUIIcons.Lock,
                         title = stringResource(R.string.settings_auto_code),
                         summary = stringResource(R.string.settings_auto_code_summary),
                         checked = state.settings.autoCode,
@@ -67,7 +67,7 @@ fun CodeAndSignSettingsCoui(
                 }
                 item(key = "always_code") {
                     AppSettingItem(
-                        icon = Icons.TwoTone.SupervisorAccount,
+                        icon = COUIIcons.Community,
                         title = stringResource(R.string.settings_always_code),
                         checked = state.settings.alwaysCode,
                         onCheckedChange = actions.onSetAlwaysCode,
@@ -75,7 +75,7 @@ fun CodeAndSignSettingsCoui(
                 }
                 item(key = "sign_location_mode") {
                     AppDropdown(
-                        icon = Icons.TwoTone.LocationOn,
+                        icon = COUIIcons.Location,
                         title = stringResource(R.string.settings_sign_location_mode),
                         items = signLocationItems,
                         selectedIndex = SignLocationMode

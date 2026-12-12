@@ -38,16 +38,18 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 /**
  * 云莓的 [ColorMode] 映射到 COUI 的 [CouiColorSchemeMode]。
  *
- * 莫奈三档（MONET_*）对应 COUI 的 Monet 分支：有种子色就用种子色推导，
- * 没有种子色时由库回落到系统动态取色（`platformDynamicColors`）。
+ * 一律走 COUI 的 Monet 分支，深浅由档位决定，色源由 [toCouiKeyColor] 决定：
+ * 没有种子色（`keyColor == 0`）时由库回落到系统动态取色（`platformDynamicColors`），
+ * 有种子色时按种子色推导。
+ *
+ * 这样三档「跟随系统 / 浅色 / 深色」和 Material 主题完全同源 ——
+ * `rememberAppThemeColors` 也是先按深浅取系统取色、再按 `keyColor` 决定是否用种子色，
+ * 不会出现「Material 跟着壁纸、COUI 却是灰的」。
  */
 internal fun AppSettings.toCouiColorSchemeMode(): CouiColorSchemeMode = when (colorMode) {
-    ColorMode.SYSTEM -> CouiColorSchemeMode.System
-    ColorMode.LIGHT -> CouiColorSchemeMode.Light
-    ColorMode.DARK, ColorMode.DARK_AMOLED -> CouiColorSchemeMode.Dark
-    ColorMode.MONET_SYSTEM -> CouiColorSchemeMode.MonetSystem
-    ColorMode.MONET_LIGHT -> CouiColorSchemeMode.MonetLight
-    ColorMode.MONET_DARK -> CouiColorSchemeMode.MonetDark
+    ColorMode.SYSTEM, ColorMode.MONET_SYSTEM -> CouiColorSchemeMode.MonetSystem
+    ColorMode.LIGHT, ColorMode.MONET_LIGHT -> CouiColorSchemeMode.MonetLight
+    ColorMode.DARK, ColorMode.DARK_AMOLED, ColorMode.MONET_DARK -> CouiColorSchemeMode.MonetDark
 }
 
 /**
@@ -60,10 +62,10 @@ internal fun AppSettings.toCouiIsDark(): Boolean? = when (colorMode) {
 }
 
 /**
- * 种子色：只有莫奈模式且用户手选了强调色时才给，否则交给库（系统取色或默认色板）。
+ * 种子色：用户手选了强调色就给，`0`（默认 / 跟随壁纸）交给库去读系统取色。
  */
 internal fun AppSettings.toCouiKeyColor(): Color? =
-    if (colorMode.isMonet && keyColor != 0) Color(keyColor) else null
+    if (keyColor != 0) Color(keyColor) else null
 
 /**
  * 色板风格：两边枚举名一一对应（TonalSpot / Neutral / Vibrant / …），

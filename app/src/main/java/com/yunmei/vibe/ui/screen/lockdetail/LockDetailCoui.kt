@@ -22,14 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.twotone.ContentCopy
-import androidx.compose.material.icons.twotone.Delete
-import androidx.compose.material.icons.twotone.Key
-import androidx.compose.material.icons.twotone.QrCode2
-import androidx.compose.material.icons.twotone.Share
-import androidx.compose.material.icons.twotone.Star
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,6 +34,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
+import io.github.suqi8.coui.kmp.icon.extended.Copy
+import io.github.suqi8.coui.kmp.icon.extended.Delete
+import io.github.suqi8.coui.kmp.icon.extended.Favorites
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Scan
+import io.github.suqi8.coui.kmp.icon.extended.Share
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
@@ -101,7 +102,7 @@ internal fun LockDetailScreenCoui(
             AppCard(title = stringResource(R.string.lock_detail_actions_group)) {
                 item {
                     AppSettingItem(
-                        icon = Icons.TwoTone.Star,
+                        icon = COUIIcons.Favorites,
                         title = stringResource(R.string.locks_set_default),
                         checked = isDefault,
                         onCheckedChange = actions.onSetDefault,
@@ -118,16 +119,16 @@ internal fun LockDetailScreenCoui(
                                     R.string.lock_detail_aes_key_configured
                                 }
                             ),
-                            icon = Icons.TwoTone.Key,
+                            icon = COUIIcons.Lock,
                             onClick = actions.onShowAesKey,
                         )
                     }
                 }
                 item {
-                    CouiHorizontalDivider()
+                    // 分隔线由 CardListGroup 统一绘制，这里再画一条会变成双线。
                     DestructiveRow(
                         text = stringResource(R.string.locks_delete),
-                        icon = Icons.TwoTone.Delete,
+                        icon = COUIIcons.Delete,
                         color = colorScheme.error,
                         onClick = actions.onDelete,
                     )
@@ -139,21 +140,21 @@ internal fun LockDetailScreenCoui(
                 item {
                     AppSettingRow(
                         title = stringResource(R.string.lock_detail_share),
-                        icon = Icons.TwoTone.Share,
+                        icon = COUIIcons.Share,
                         onClick = actions.onShare,
                     )
                 }
                 item {
                     AppSettingRow(
                         title = stringResource(R.string.lock_detail_copy_link),
-                        icon = Icons.TwoTone.ContentCopy,
+                        icon = COUIIcons.Copy,
                         onClick = actions.onCopyLink,
                     )
                 }
                 item {
                     AppSettingRow(
                         title = stringResource(R.string.lock_detail_generate_qr),
-                        icon = Icons.TwoTone.QrCode2,
+                        icon = COUIIcons.Scan,
                         onClick = onToggleQr,
                     )
                 }
@@ -279,7 +280,7 @@ private fun DestructiveRow(
         CouiText(text = text, style = COUITheme.textStyles.bodyL, color = color)
         Spacer(Modifier.weight(1f))
         CouiIcon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            imageVector = COUIIcons.ChevronForward,
             contentDescription = null,
             tint = color.copy(alpha = 0.6f),
             modifier = Modifier.size(18.dp),

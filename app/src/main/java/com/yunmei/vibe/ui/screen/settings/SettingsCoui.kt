@@ -19,15 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.BugReport
-import androidx.compose.material.icons.twotone.Gesture
-import androidx.compose.material.icons.twotone.Info
-import androidx.compose.material.icons.twotone.Key
-import androidx.compose.material.icons.twotone.LockOpen
-import androidx.compose.material.icons.twotone.Palette
-import androidx.compose.material.icons.twotone.Update
-import androidx.compose.material3.SnackbarHostState
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,15 +31,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.Info
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Theme
+import io.github.suqi8.coui.kmp.icon.extended.Tune
+import io.github.suqi8.coui.kmp.icon.extended.Unlock
+import io.github.suqi8.coui.kmp.icon.extended.Update
+import io.github.suqi8.coui.kmp.icon.extended.Report
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
-import com.yunmei.vibe.ui.component.material.SendLogBottomSheet
-import com.yunmei.vibe.ui.component.material.SnackBarHost
+import com.yunmei.vibe.ui.component.coui.CouiSendLogSheet
 import com.yunmei.vibe.ui.component.coui.CouiLazyScreenTemplate
 
 @Composable
@@ -56,13 +56,17 @@ fun SettingPagerCoui(
     bottomInnerPadding: Dp,
 ) {
     val topBar = rememberAppTopBarState(settingsHome = true)
-    val snackBarHost = remember { SnackbarHostState() }
     var showBottomSheet by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         CouiLazyScreenTemplate(
             title = stringResource(R.string.settings),
             topBar = topBar,
+            overlayContent = {
+                if (showBottomSheet) {
+                    CouiSendLogSheet(onDismiss = { showBottomSheet = false })
+                }
+            },
         ) {
             item { Spacer(modifier = Modifier.height(16.dp)) }
 
@@ -70,7 +74,7 @@ fun SettingPagerCoui(
                 AppCard(title = stringResource(R.string.settings_group_personal)) {
                     item {
                         AppSettingRow(
-                            icon = Icons.TwoTone.Palette,
+                            icon = COUIIcons.Theme,
                             title = stringResource(R.string.settings_open_visual_theme),
                             summary = stringResource(R.string.settings_open_visual_theme_summary),
                             onClick = actions.onOpenVisualAndTheme,
@@ -78,7 +82,7 @@ fun SettingPagerCoui(
                     }
                     item {
                         AppSettingRow(
-                            icon = Icons.TwoTone.Gesture,
+                            icon = COUIIcons.Tune,
                             title = stringResource(R.string.settings_open_interaction_gestures),
                             summary = stringResource(R.string.settings_open_interaction_gestures_summary),
                             onClick = actions.onOpenInteractionAndGestures,
@@ -91,14 +95,14 @@ fun SettingPagerCoui(
                 AppCard(title = stringResource(R.string.settings_group_lock_behavior)) {
                     item {
                         AppSettingRow(
-                            icon = Icons.TwoTone.LockOpen,
+                            icon = COUIIcons.Unlock,
                             title = stringResource(R.string.settings_group_unlock),
                             onClick = actions.onOpenUnlockSettings,
                         )
                     }
                     item {
                         AppSettingRow(
-                            icon = Icons.TwoTone.Key,
+                            icon = COUIIcons.Lock,
                             title = stringResource(R.string.settings_group_code_sign),
                             onClick = actions.onOpenCodeAndSignSettings,
                         )
@@ -110,14 +114,14 @@ fun SettingPagerCoui(
                 AppCard(title = stringResource(R.string.settings_group_general)) {
                     item {
                         AppSettingRow(
-                            icon = Icons.TwoTone.Update,
+                            icon = COUIIcons.Update,
                             title = stringResource(R.string.settings_software_update),
                             onClick = actions.onOpenSoftwareUpdate,
                         )
                     }
                     item {
                         AppSettingRow(
-                            icon = Icons.TwoTone.Info,
+                            icon = COUIIcons.Info,
                             title = stringResource(R.string.settings_about),
                             onClick = actions.onOpenAbout,
                         )
@@ -135,7 +139,7 @@ fun SettingPagerCoui(
                 AppCard(title = stringResource(R.string.settings_group_other)) {
                     item {
                         AppSettingRow(
-                            icon = Icons.TwoTone.BugReport,
+                            icon = COUIIcons.Report,
                             title = stringResource(R.string.send_log),
                             onClick = { showBottomSheet = true },
                         )
@@ -150,20 +154,6 @@ fun SettingPagerCoui(
 
         }
 
-        // TODO: COUI 替换 —— COUI 没有 SnackbarHost，这里仍是 Material3 的快餐提示。
-        SnackBarHost(
-            hostState = snackBarHost,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = bottomInnerPadding),
-        )
     }
 
-    if (showBottomSheet) {
-        // TODO: COUI 替换 —— 日志面板仍是 Material 的 ModalBottomSheet，未接 CouiActionSheet 形态。
-        SendLogBottomSheet(
-            onDismiss = { showBottomSheet = false },
-            snackbarHostState = snackBarHost,
-        )
-    }
 }

@@ -21,11 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Code
-import androidx.compose.material.icons.twotone.Copyright
-import androidx.compose.material.icons.twotone.Description
-import androidx.compose.material.icons.twotone.PrivacyTip
+import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +29,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.icon.extended.File
+import io.github.suqi8.coui.kmp.icon.extended.File
+import io.github.suqi8.coui.kmp.icon.extended.Info
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
@@ -94,7 +93,7 @@ fun AboutScreenCoui(
             AppCard(title = stringResource(R.string.about_group_open_source)) {
                 item(key = "source_code") {
                     AppSettingRow(
-                        icon = Icons.TwoTone.Code,
+                        icon = COUIIcons.File,
                         title = stringResource(R.string.about_view_source_code),
                         summary = stringResource(R.string.about_view_source_code_summary),
                         onClick = actions.onOpenSource,
@@ -102,7 +101,7 @@ fun AboutScreenCoui(
                 }
                 item(key = "license") {
                     AppSettingRow(
-                        icon = Icons.TwoTone.Copyright,
+                        icon = COUIIcons.Info,
                         title = stringResource(R.string.about_open_source_license),
                         summary = stringResource(R.string.about_open_source_license_summary),
                         onClick = actions.onOpenLicense,
@@ -113,7 +112,7 @@ fun AboutScreenCoui(
             AppCard(title = stringResource(R.string.about_group_official_terms)) {
                 item(key = "service_agreement") {
                     AppSettingRow(
-                        icon = Icons.TwoTone.Description,
+                        icon = COUIIcons.File,
                         title = stringResource(R.string.about_service_agreement),
                         summary = stringResource(R.string.about_service_agreement_summary),
                         onClick = actions.onOpenServiceAgreement,
@@ -121,7 +120,7 @@ fun AboutScreenCoui(
                 }
                 item(key = "privacy_policy") {
                     AppSettingRow(
-                        icon = Icons.TwoTone.PrivacyTip,
+                        icon = COUIIcons.Info,
                         title = stringResource(R.string.about_privacy_policy),
                         summary = stringResource(R.string.about_privacy_policy_summary),
                         onClick = actions.onOpenPrivacyPolicy,

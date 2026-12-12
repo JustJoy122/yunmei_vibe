@@ -78,7 +78,15 @@ private fun CouiBackdropHostApi33(
     modifier: Modifier,
     content: @Composable (backdrop: LayerBackdrop?) -> Unit,
 ) {
-    val backdrop = rememberLayerBackdrop()
+    // 与官方 `utils/PageUtils.kt` 的 `rememberBlurBackdrop` 逐字一致：
+    // 先铺页面底色再录内容。缺了这层 `drawRect`，录出来的 layer 在卡片间隙处是全透明的，
+    // 顶栏的辉光以 NoBlend 采样这张「有洞的图」，会与下方实时内容叠加成重影，
+    // 模糊半径也会把透明区糊成色带。
+    val surfaceColor = COUITheme.colorScheme.backgroundWithCard
+    val backdrop = rememberLayerBackdrop {
+        drawRect(surfaceColor)
+        drawContent()
+    }
     CompositionLocalProvider(LocalCouiBackdrop provides backdrop) {
         content(backdrop)
     }

@@ -56,6 +56,9 @@ val LocalCouiPageContentPadding = staticCompositionLocalOf { PaddingValues(0.dp)
 /** 内容区与底栏之间的收尾间距，对齐官方 `AppPageContentPadding` 的 12dp。 */
 private val ContentBottomTailGap = 12.dp
 
+/** 顶栏与第一项内容之间的间距，对齐官方 `appPageContentPadding` 的 `topGap`。 */
+private val TopBarGap = 12.dp
+
 /**
  * COUI 标准页面模板。
  *
@@ -174,7 +177,7 @@ private class PageContentPadding(
     override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
         inner.calculateLeftPadding(layoutDirection)
 
-    override fun calculateTopPadding(): Dp = inner.calculateTopPadding()
+    override fun calculateTopPadding(): Dp = inner.calculateTopPadding() + TopBarGap
 
     override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
         inner.calculateRightPadding(layoutDirection)

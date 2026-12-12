@@ -1,5 +1,9 @@
 package com.yunmei.vibe.ui.component.backup
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayInputDialog as CouiOverlayInputDialog
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import android.net.Uri
 import android.widget.Toast
@@ -80,6 +84,7 @@ fun BackupSecureStoreWarning(show: Boolean) {
  * 口令输入弹窗（双主题）：
  *  - Miuix：项目自有的 `OverlayDialog` + `TextField` + 两个 `TextButton`，
  *    与 `ui/component/miuix/ScaleDialog.kt`（同样是"输入框 + 取消/确定"）保持同一套观感；
+ *  - COUI：官方 `OverlayInputDialog`（COUI 17 输入弹窗，带密码可见性切换与推荐按钮）；
  *  - Material：`AlertDialog` + `OutlinedTextField`（项目内没有 Material 版的输入弹窗组件，
  *    见汇报中的核实结论）。
  */
@@ -95,6 +100,29 @@ private fun PasswordDialog(
         if (isBackup) R.string.backup_password_title else R.string.restore_password_title
     )
     val hint = stringResource(R.string.backup_password_hint)
+    if (LocalUiMode.current == UiMode.Coui) {
+        CouiOverlayInputDialog(
+            show = true,
+            value = password,
+            onValueChange = onPasswordChange,
+            title = title,
+            label = hint,
+            showPasswordToggle = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            negative = CouiDialogButtonBarAction(
+                text = stringResource(android.R.string.cancel),
+                onClick = onDismiss,
+            ),
+            positive = CouiDialogButtonBarAction(
+                text = stringResource(android.R.string.ok),
+                enabled = password.isNotBlank(),
+                recommended = true,
+                onClick = onConfirm,
+            ),
+            onDismissRequest = onDismiss,
+        )
+        return
+    }
     if (LocalUiMode.current == UiMode.Miuix) {
         OverlayDialog(
             show = true,

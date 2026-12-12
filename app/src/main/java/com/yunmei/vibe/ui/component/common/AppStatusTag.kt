@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +38,7 @@ fun AppStatusTag(
     modifier: Modifier = Modifier,
 ) {
     when (LocalUiMode.current) {
+        UiMode.Coui -> AppStatusTagCoui(label, backgroundColor, contentColor, modifier)
         UiMode.Material -> AppStatusTagMaterial(label, backgroundColor, contentColor, modifier)
         else -> AppStatusTagMiuix(label, backgroundColor, contentColor, modifier)
     }
@@ -79,6 +84,32 @@ private fun AppStatusTagMiuix(
             fontWeight = FontWeight(750),
             maxLines = 1,
             softWrap = false,
+        )
+    }
+}
+
+/**
+ * COUI：coui 2.1.0 尚未发布官方 `TagView`，这里用 COUI 的圆角与文字组件绘制同样式的标签，
+ * 颜色由调用方按 COUI 语义色（primary / onPrimary）传入。
+ */
+@Composable
+private fun AppStatusTagCoui(
+    label: String,
+    backgroundColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(COUIRoundCorner.XS))
+            .background(backgroundColor)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        CouiText(
+            text = label,
+            style = COUITheme.textStyles.caption,
+            color = contentColor,
+            maxLines = 1,
         )
     }
 }

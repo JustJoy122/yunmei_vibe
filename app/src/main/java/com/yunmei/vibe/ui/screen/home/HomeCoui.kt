@@ -53,6 +53,7 @@ import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.ui.component.common.AppCard
+import com.yunmei.vibe.ui.component.common.AppStatusTag
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
@@ -132,10 +133,6 @@ private fun CouiLockStatusCard(
     val default = state.defaultLock
     val ready = default != null
     val scheme = COUITheme.colorScheme
-    val context = LocalContext.current
-
-    val container = if (ready) scheme.primary.copy(alpha = 0.12f) else scheme.error.copy(alpha = 0.10f)
-    val content = if (ready) scheme.primary else scheme.error
 
     val title = when {
         ready -> stringResource(R.string.home_status_ready_title)
@@ -149,13 +146,14 @@ private fun CouiLockStatusCard(
         state.lockCount == 0 -> stringResource(R.string.home_status_add_action)
         else -> stringResource(R.string.home_status_set_default_action)
     }
+    val context = LocalContext.current
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         cornerRadius = COUIRoundCorner.XXL,
-        colors = CardDefaults.defaultColors(color = container),
+        colors = CardDefaults.defaultColors(color = scheme.cardBackground),
     ) {
         Row(
             modifier = Modifier
@@ -170,7 +168,7 @@ private fun CouiLockStatusCard(
             CouiIcon(
                 imageVector = if (ready) COUIIcons.Ok else COUIIcons.Report,
                 contentDescription = null,
-                tint = content,
+                tint = if (ready) scheme.primary else scheme.error,
                 modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(12.dp))
@@ -178,35 +176,28 @@ private fun CouiLockStatusCard(
                 CouiText(
                     text = title,
                     style = COUITheme.textStyles.bodyL,
-                    color = content,
+                    color = scheme.labelPrimary,
                 )
                 CouiText(
                     text = summary,
                     style = COUITheme.textStyles.bodyS,
-                    color = content.copy(alpha = 0.75f),
+                    color = scheme.labelSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
             if (ready) {
-                Box(
-                    modifier = Modifier
-                        .background(scheme.primary, RoundedCornerShape(COUIRoundCorner.XS))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                ) {
-                    CouiText(
-                        text = default!!.label.ifBlank { default.mac },
-                        style = COUITheme.textStyles.caption,
-                        color = scheme.onPrimary,
-                        maxLines = 1,
-                    )
-                }
+                AppStatusTag(
+                    label = default!!.label.ifBlank { default.mac },
+                    backgroundColor = scheme.primary,
+                    contentColor = scheme.onPrimary,
+                )
             } else {
                 CouiIcon(
                     imageVector = COUIIcons.ChevronForward,
                     contentDescription = null,
-                    tint = content,
+                    tint = scheme.labelSecondary,
                     modifier = Modifier.size(20.dp),
                 )
             }

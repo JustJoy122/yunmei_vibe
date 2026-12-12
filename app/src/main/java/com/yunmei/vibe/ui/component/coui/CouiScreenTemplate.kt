@@ -146,19 +146,26 @@ private fun ContentWithInsetsAndScroll(
             ) + ContentBottomTailGap + extraBottomPadding,
         )
     }
+    // 官方的层级是「录制层包住滚动效果」（`AppPage.kt:217-228`）：`layerBackdrop` 挂在
+    // Scaffold content 的 Box 上，页面自己的列表再挂 `appPageScroll`（触感 / 越界回弹 /
+    // 顶栏折叠联动）。顺序反了的话，`overScrollVertical()` 的 graphicsLayer 会把「录进
+    // layer 的内容」和「屏幕上画的内容」拆成两套坐标，顶栏按 layer 坐标采样就会采到空白，
+    // 表现为「层明明录到了、玻璃却是纯色」。
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // 官方 `Modifier.appPageScroll` 的三段：滚动到底触感 → 越界回弹 → 顶栏折叠联动。
-            .scrollEndHaptic()
-            .overScrollVertical()
-            .appTopBarNestedScroll(topBar)
-            // 录制内容区：顶栏与弹窗都从这里采样。
-            // 内容从屏幕顶端开始铺满，滚动时才会经过顶栏下方（Edge-to-Edge）。
             .couiRecordBackdrop(backdrop)
     ) {
-        CompositionLocalProvider(LocalCouiPageContentPadding provides contentPadding) {
-            content()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .appTopBarNestedScroll(topBar)
+        ) {
+            CompositionLocalProvider(LocalCouiPageContentPadding provides contentPadding) {
+                content()
+            }
         }
     }
 }

@@ -55,7 +55,7 @@ fun SettingPagerCoui(
     actions: SettingsScreenActions,
     bottomInnerPadding: Dp,
 ) {
-    val topBar = rememberAppTopBarState(settingsHome = true)
+    val topBar = rememberAppTopBarState()
     var showBottomSheet by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {

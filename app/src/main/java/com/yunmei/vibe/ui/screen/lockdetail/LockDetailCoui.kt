@@ -161,12 +161,23 @@ internal fun LockDetailScreenCoui(
             }
 
             // 第三组「信息」：字段为空时整行不出现。
-            AppCard(title = stringResource(R.string.lock_detail_info_group)) {
-                item {
-                    val battery = lock.lockElectricity
-                    val updated = lock.updateTime
-                    if (battery != null || !updated.isNullOrBlank()) {
-                        InfoRow(
+            //
+            // 分割线规范（coui `CardListGroup.kt` 文档原文）：`CardListGroup` 会在每个
+            // `CardListPosition.Head / Middle` 的 BasicComponent 行下方画一条
+            // `COUIPreferenceItemDecoration` 分隔线（起点对齐标题、终点距卡片边
+            // `DividerDefaults.CardInset`），并且「不是 BasicComponent 的行不画线」，
+            // 官方还明确写着「不要自己加 HorizontalDivider」。
+            //
+            // 所以这一组之前没有横线的唯一原因：所有 InfoRow 被塞进了**同一个** `item {}`，
+            // 对 CardListGroup 来说这只是「一行」，自然没有行间分割线。
+            // 拆成一行一个 item（且行内是 CouiStatusPreference，属于 BasicComponent 系）即可。
+            val infoRows: List<InfoItem> = buildList {
+                val battery = lock.lockElectricity
+                val updated = lock.updateTime
+                if (battery != null || !updated.isNullOrBlank()) {
+                    add(
+                        InfoItem(
+                            key = "battery",
                             title = stringResource(R.string.lock_detail_battery),
                             value = (battery?.let { "$it%" } ?: unknownText) +
                                 if (updated.isNullOrBlank()) {
@@ -175,34 +186,45 @@ internal fun LockDetailScreenCoui(
                                     " · " + stringResource(R.string.unlock_battery_updated, updated)
                                 },
                         )
-                    }
-                    if (unitName.isNotBlank()) {
-                        InfoRow(title = stringResource(R.string.lock_detail_school), value = unitName)
-                    }
-                    if (locationText.isNotBlank()) {
-                        InfoRow(title = stringResource(R.string.lock_detail_location), value = locationText)
-                    }
-                    InfoRow(title = stringResource(R.string.lock_detail_protocol), value = protocolText)
-                    if (lock.lockTypeName.isNotBlank()) {
-                        InfoRow(title = stringResource(R.string.lock_detail_type_name), value = lock.lockTypeName)
-                    }
-                    if (lockNoText.isNotBlank()) {
-                        InfoRow(title = stringResource(R.string.lock_detail_lock_no), value = lockNoText)
-                    }
-                    if (lock.serviceUuid.isNotBlank()) {
-                        InfoRowStacked(
+                    )
+                }
+                if (unitName.isNotBlank()) {
+                    add(InfoItem("school", stringResource(R.string.lock_detail_school), unitName))
+                }
+                if (locationText.isNotBlank()) {
+                    add(InfoItem("location", stringResource(R.string.lock_detail_location), locationText))
+                }
+                add(InfoItem("protocol", stringResource(R.string.lock_detail_protocol), protocolText))
+                if (lock.lockTypeName.isNotBlank()) {
+                    add(InfoItem("type", stringResource(R.string.lock_detail_type_name), lock.lockTypeName))
+                }
+                if (lockNoText.isNotBlank()) {
+                    add(InfoItem("lockNo", stringResource(R.string.lock_detail_lock_no), lockNoText))
+                }
+                if (lock.serviceUuid.isNotBlank()) {
+                    add(
+                        InfoItem(
+                            key = "serviceUuid",
                             title = stringResource(R.string.lock_detail_service_uuid),
                             value = lock.serviceUuid,
+                            stacked = true,
                         )
-                    }
-                    if (lock.writeUuid.isNotBlank()) {
-                        InfoRowStacked(
+                    )
+                }
+                if (lock.writeUuid.isNotBlank()) {
+                    add(
+                        InfoItem(
+                            key = "writeUuid",
                             title = stringResource(R.string.lock_detail_write_uuid),
                             value = lock.writeUuid,
+                            stacked = true,
                         )
-                    }
-                    if (lock.usernameMd5.isNotBlank()) {
-                        InfoRow(
+                    )
+                }
+                if (lock.usernameMd5.isNotBlank()) {
+                    add(
+                        InfoItem(
+                            key = "userHash",
                             title = stringResource(R.string.lock_detail_user_hash),
                             value = lock.usernameMd5 + " · " + stringResource(
                                 if (accountSaved) {
@@ -212,6 +234,17 @@ internal fun LockDetailScreenCoui(
                                 }
                             ),
                         )
+                    )
+                }
+            }
+            AppCard(title = stringResource(R.string.lock_detail_info_group)) {
+                infoRows.forEach { row ->
+                    item(key = row.key) {
+                        if (row.stacked) {
+                            InfoRowStacked(title = row.title, value = row.value)
+                        } else {
+                            InfoRow(title = row.title, value = row.value)
+                        }
                     }
                 }
             }
@@ -228,6 +261,14 @@ internal fun LockDetailScreenCoui(
         onCopyLink = actions.onCopyLink,
     )
 }
+
+/** 一行「标签 + 取值」；[stacked] 为 true 时取值换行展示（UUID 这类长串）。 */
+private data class InfoItem(
+    val key: String,
+    val title: String,
+    val value: String,
+    val stacked: Boolean = false,
+)
 
 @Composable
 private fun InfoRow(title: String, value: String) {

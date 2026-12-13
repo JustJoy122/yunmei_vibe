@@ -130,8 +130,9 @@ internal fun SoftwareUpdateCoui(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(LocalCouiPageContentPadding.current)
-                .padding(horizontal = 16.dp),
+                // 横向内边距由 AppCard 自己给 16dp；这里再给一次会变成 32dp，
+                // 卡片明显比其它页面窄（这就是更新页宽度异常的根因）。
+                .padding(LocalCouiPageContentPadding.current),
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 

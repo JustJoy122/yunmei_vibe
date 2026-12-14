@@ -160,6 +160,7 @@ class HomeViewModel : ViewModel() {
                             isOpening = true,
                             progress = 0,
                             battery = null,
+                            lastResult = UnlockResult.None,
                             statusText = str(R.string.unlock_preparing),
                         )
                     }
@@ -215,7 +216,14 @@ class HomeViewModel : ViewModel() {
 
             override fun onSuccess() {
                 AppHaptics.perform(YunMeiApp.app, HapticType.SUCCESS)
-                _uiState.update { it.copy(isOpening = false, progress = 100, statusText = str(R.string.unlock_success)) }
+                _uiState.update {
+                    it.copy(
+                        isOpening = false,
+                        progress = 100,
+                        lastResult = UnlockResult.Success,
+                        statusText = str(R.string.unlock_success),
+                    )
+                }
                 if (_uiState.value.settings.autoExit) {
                     _events.tryEmit(HomeEvent.AutoExitRequested)
                 }
@@ -224,7 +232,14 @@ class HomeViewModel : ViewModel() {
             override fun onFailure(message: String) {
                 AppHaptics.perform(YunMeiApp.app, HapticType.ERROR)
                 // 失败时一并把进度归零，避免进度条停留在中途百分比。
-                _uiState.update { it.copy(isOpening = false, progress = 0, statusText = message) }
+                _uiState.update {
+                    it.copy(
+                        isOpening = false,
+                        progress = 0,
+                        lastResult = UnlockResult.Failed,
+                        statusText = message,
+                    )
+                }
             }
         })
     }

@@ -6,6 +6,9 @@ import com.yunmei.vibe.data.model.SignStatus
 import com.yunmei.vibe.data.preferences.AppSettings
 import com.yunmei.vibe.ui.util.SystemInfo
 
+/** 开门终态：驱动首页开门卡片从进度环切到 COUI CompleteState 的结果动画。 */
+enum class UnlockResult { None, Success, Failed }
+
 @Immutable
 data class HomeUiState(
     val lock: Lock? = null,
@@ -20,6 +23,8 @@ data class HomeUiState(
     val statusText: String = "",
     val battery: Int? = null,
     val isOpening: Boolean = false,
+    /** 最近一次开门的结果；None = 待机或进行中（显示进度环）。 */
+    val lastResult: UnlockResult = UnlockResult.None,
     /** 需要先请求用户开启蓝牙（由 UI 层拉起系统对话框，同意后继续开门）。 */
     val pendingBluetoothEnable: Boolean = false,
     // 获取密码

@@ -11,6 +11,11 @@
 
 package com.yunmei.vibe.ui.screen.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,6 +66,8 @@ import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CompleteState
+import io.github.suqi8.coui.kmp.basic.CompleteStateType
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
@@ -205,16 +212,19 @@ private fun CouiLockStatusCard(
     }
 }
 
-/** 开门卡：进度环 + 主按钮，未设置默认门锁时整卡禁用。 */
+/**
+ * 开门卡：未设置默认门锁时整卡禁用。
+ *
+ * 进行中显示进度环；拿到终态后切到 COUI [CompleteState] 播一次成功/失败动画。
+ * 整卡可点，点击即重试 —— 重试时 ViewModel 把 `lastResult` 清回 None，于是又回到进度环。
+ */
 @Composable
 private fun CouiUnlockCard(
     state: HomeUiState,
     actions: HomeActions,
 ) {
     val enabled = state.defaultLock != null
-    val scheme = COUITheme.colorScheme
     val context = LocalContext.current
-    val shownBattery = state.battery ?: state.lock?.lockElectricity
 
     AppCard {
         item {
@@ -228,44 +238,81 @@ private fun CouiUnlockCard(
                     .padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(124.dp)) {
-                    if (enabled) {
-                        CouiProgressRing(progress = state.progress / 100f)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (enabled) {
-                            CouiText(
-                                text = "${state.progress}%",
-                                style = COUITheme.textStyles.headlineM,
-                                color = scheme.labelPrimary,
-                            )
-                        }
-                        CouiText(
-                            text = stringResource(R.string.unlock_open),
-                            style = COUITheme.textStyles.bodyS,
-                            color = scheme.labelSecondary,
+                AnimatedContent(
+                    targetState = state.lastResult,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(220)) togetherWith
+                            fadeOut(animationSpec = tween(140))
+                    },
+                    label = "unlock-result",
+                ) { result ->
+                    when (result) {
+                        UnlockResult.Success -> CompleteState(
+                            title = stringResource(R.string.unlock_success),
+                            subtitle = state.defaultLock
+                                ?.let { it.label.ifBlank { it.mac } },
+                            type = CompleteStateType.Success,
                         )
+
+                        UnlockResult.Failed -> CompleteState(
+                            title = stringResource(R.string.unlock_failed),
+                            subtitle = state.statusText.ifBlank { null },
+                            type = CompleteStateType.Failed,
+                        )
+
+                        UnlockResult.None -> CouiUnlockIdle(state = state, enabled = enabled)
                     }
-                }
-                CouiText(
-                    text = state.statusText.ifBlank { stringResource(R.string.unlock_ready) },
-                    style = COUITheme.textStyles.bodyL,
-                    color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                if (shownBattery != null) {
-                    CouiText(
-                        text = stringResource(R.string.unlock_battery) + "：$shownBattery%",
-                        style = COUITheme.textStyles.bodyS,
-                        color = scheme.labelSecondary,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
                 }
             }
         }
     }
 }
 
+/** 待机/进行中：进度环 + 百分比 + 状态文字 + 电量。 */
+@Composable
+private fun CouiUnlockIdle(
+    state: HomeUiState,
+    enabled: Boolean,
+) {
+    val scheme = COUITheme.colorScheme
+    val shownBattery = state.battery ?: state.lock?.lockElectricity
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(124.dp)) {
+            if (enabled) {
+                CouiProgressRing(progress = state.progress / 100f)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (enabled) {
+                    CouiText(
+                        text = state.progress.toString() + "%",
+                        style = COUITheme.textStyles.headlineM,
+                        color = scheme.labelPrimary,
+                    )
+                }
+                CouiText(
+                    text = stringResource(R.string.unlock_open),
+                    style = COUITheme.textStyles.bodyS,
+                    color = scheme.labelSecondary,
+                )
+            }
+        }
+        CouiText(
+            text = state.statusText.ifBlank { stringResource(R.string.unlock_ready) },
+            style = COUITheme.textStyles.bodyL,
+            color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        if (shownBattery != null) {
+            CouiText(
+                text = stringResource(R.string.unlock_battery) + "：" + shownBattery + "%",
+                style = COUITheme.textStyles.bodyS,
+                color = scheme.labelSecondary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
 /** 自绘进度环：COUI 没有现成的环形进度，用 Canvas 画轨道 + 弧，颜色全取主题。 */
 @Composable
 private fun CouiProgressRing(progress: Float) {

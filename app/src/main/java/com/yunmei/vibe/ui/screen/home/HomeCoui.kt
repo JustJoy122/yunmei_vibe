@@ -47,7 +47,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
 import io.github.suqi8.coui.kmp.icon.extended.Location
 import io.github.suqi8.coui.kmp.icon.extended.Lock
 import io.github.suqi8.coui.kmp.icon.extended.Ok
@@ -56,16 +55,13 @@ import io.github.suqi8.coui.kmp.icon.extended.Timer
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
-import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.ui.component.common.AppCard
-import com.yunmei.vibe.ui.component.common.AppStatusTag
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import io.github.suqi8.coui.kmp.basic.Card
-import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.CompleteState
 import io.github.suqi8.coui.kmp.basic.CompleteStateType
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
@@ -99,7 +95,9 @@ fun HomePagerCoui(
                 .verticalScroll(rememberScrollState())
                 .padding(LocalCouiPageContentPadding.current),
         ) {
-            CouiLockStatusCard(state = state, actions = actions)
+            Box(modifier = Modifier.padding(bottom = 16.dp)) {
+                LockStatusCardMiuix(state = state, actions = actions, dynamicColor = true)
+            }
             CouiUnlockCard(state = state, actions = actions)
             if (state.showSignButton) {
                 CouiSignCard(state = state, actions = actions)
@@ -128,87 +126,6 @@ fun HomePagerCoui(
             dismiss = { actions.onDismissSignAsk() },
             showDialog = showDialog,
         )
-    }
-}
-
-/** 顶部状态 Banner：默认门锁就绪 / 未设置默认 / 无门锁。彩色底，所以不套 AppCard。 */
-@Composable
-private fun CouiLockStatusCard(
-    state: HomeUiState,
-    actions: HomeActions,
-) {
-    val default = state.defaultLock
-    val ready = default != null
-    val scheme = COUITheme.colorScheme
-
-    val title = when {
-        ready -> stringResource(R.string.home_status_ready_title)
-        state.lockCount == 0 -> stringResource(R.string.home_status_empty_title)
-        else -> stringResource(R.string.home_status_no_default_title)
-    }
-    val summary = when {
-        ready -> default!!.schoolName.ifBlank {
-            UnitCodes.name(default!!.schoolNo) ?: default!!.schoolNo
-        }
-        state.lockCount == 0 -> stringResource(R.string.home_status_add_action)
-        else -> stringResource(R.string.home_status_set_default_action)
-    }
-    val context = LocalContext.current
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        cornerRadius = COUIRoundCorner.XXL,
-        colors = CardDefaults.defaultColors(color = scheme.cardBackground),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    AppHaptics.perform(context, HapticType.TAP)
-                    if (default != null) actions.onOpenDetail(default) else actions.onOpenLocks()
-                }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CouiIcon(
-                imageVector = if (ready) COUIIcons.Ok else COUIIcons.Report,
-                contentDescription = null,
-                tint = if (ready) scheme.primary else scheme.error,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                CouiText(
-                    text = title,
-                    style = COUITheme.textStyles.bodyL,
-                    color = scheme.labelPrimary,
-                )
-                CouiText(
-                    text = summary,
-                    style = COUITheme.textStyles.bodyS,
-                    color = scheme.labelSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-            if (ready) {
-                AppStatusTag(
-                    label = default!!.label.ifBlank { default.mac },
-                    backgroundColor = scheme.primary,
-                    contentColor = scheme.onPrimary,
-                )
-            } else {
-                CouiIcon(
-                    imageVector = COUIIcons.ChevronForward,
-                    contentDescription = null,
-                    tint = scheme.labelSecondary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
     }
 }
 

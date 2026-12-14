@@ -78,7 +78,6 @@ import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
-import io.github.suqi8.coui.kmp.basic.Card as CouiCard
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -106,15 +105,9 @@ internal fun VisualAndThemeCoui(
         onBack = actions.onBack,
     ) {
         item {
-            // 预览卡：套一层 COUI Card 兜底色，避免浅色背景下白卡片看不出边界。
-            CouiCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-                insideMargin = PaddingValues(0.dp),
-            ) {
-                CouiThemePreview()
-            }
+            // 预览：不要再套 COUI Card。CouiThemePreview 自己就是一台描了边框的手机模型，
+            // 外面再垫一层白卡片会出现「卡中卡」和对不齐的底色（官方 Demo 里同样没有外层卡）。
+            CouiThemePreview()
         }
 
         item {

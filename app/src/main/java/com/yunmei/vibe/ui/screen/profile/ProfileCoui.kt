@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +49,7 @@ import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.preference.MarkPreference as CouiMarkPreference
+import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
@@ -155,19 +157,42 @@ private fun CouiProfileIdentity(
     }
 }
 
-/** 一行「标签 + 值」的只读信息行，值空时由调用方过滤。 */
+/**
+ * 一行「标签 + 值」的只读信息行，值空时由调用方过滤。
+ *
+ * 用 COUI 的 [BasicComponent] 自由内容重载承载内容：`CardListGroup` 只给
+ * `BasicComponent` 行画分割线，裸 `Column` 拿不到，所以这里必须走它。
+ * 标签用 `bodyS` + `labelSecondary`，值用 `bodyM` + `labelPrimary`，
+ * 与官方 StatusPreference 的字阶关系一致；可选 [onClick] 走整行点击态，不加箭头。
+ */
 @Composable
-private fun CouiInfoRow(label: String, value: String) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-        CouiText(
-            text = label,
-            style = COUITheme.textStyles.bodyXS,
-            color = COUITheme.colorScheme.labelSecondary,
-        )
-        CouiText(
-            text = value,
-            style = COUITheme.textStyles.bodyM,
-        )
+private fun CouiInfoRow(
+    label: String,
+    value: String,
+    onClick: (() -> Unit)? = null,
+) {
+    BasicComponent(
+        insideMargin = PaddingValues(0.dp),
+        onClick = onClick ?: {},
+        enabled = onClick != null,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            CouiText(
+                text = label,
+                style = COUITheme.textStyles.bodyS,
+                color = COUITheme.colorScheme.labelSecondary,
+            )
+            CouiText(
+                text = value,
+                style = COUITheme.textStyles.bodyM,
+                color = COUITheme.colorScheme.labelPrimary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
     }
 }
 
@@ -182,9 +207,9 @@ private fun CouiBasicGroup(state: ProfileUiState, actions: ProfileActions) {
         }
         if (tel.isNotBlank()) {
             item {
-                AppSettingRow(
-                    title = stringResource(R.string.profile_mobile),
-                    summary = tel,
+                CouiInfoRow(
+                    label = stringResource(R.string.profile_mobile),
+                    value = tel,
                     onClick = actions.onChangePhone,
                 )
             }

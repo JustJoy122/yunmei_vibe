@@ -56,7 +56,6 @@ import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 
 @Composable
@@ -182,6 +181,7 @@ private fun CouiLockCard(
                         CouiIcon(
                             imageVector = COUIIcons.Info,
                             contentDescription = stringResource(R.string.locks),
+                            tint = colorScheme.labelPrimary,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -189,6 +189,7 @@ private fun CouiLockCard(
                         CouiIcon(
                             imageVector = COUIIcons.Community,
                             contentDescription = stringResource(R.string.dorm_members),
+                            tint = colorScheme.labelPrimary,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -209,20 +210,18 @@ private fun CouiLockCard(
 /**
  * 卡片内的操作按钮。
  *
- * COUI 的 `IconButton` 没有容器色参数，直接放进卡片会与卡片底色糊在一起；
- * 这里在外面包一层圆形层级色底（`containerSolid`），按钮本身仍走 COUI 原生的
- * 点击态与触感，不自己额外播振动，避免双震。
+ * COUI 的 `IconButton` 自带 `backgroundColor` 与 `cornerRadius`，不用再外包一层 Box；
+ * 底色用 `container16`（白卡片上比 `containerSolid` 更明确），图标统一 `labelPrimary`，
+ * 删除按钮保留 `error`。按钮本身仍走 COUI 原生点击态与触感，不额外播振动，避免双震。
  */
 @Composable
 private fun CouiActionIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(COUITheme.colorScheme.containerSolid),
-        contentAlignment = Alignment.Center,
+    CouiIconButton(
+        onClick = onClick,
+        backgroundColor = COUITheme.colorScheme.container16,
+        cornerRadius = 20.dp,
     ) {
-        CouiIconButton(onClick = onClick) { content() }
+        content()
     }
 }
 

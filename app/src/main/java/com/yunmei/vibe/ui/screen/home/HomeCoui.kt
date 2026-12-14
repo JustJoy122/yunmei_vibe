@@ -118,7 +118,13 @@ fun HomePagerCoui(
                 .verticalScroll(rememberScrollState())
                 .padding(LocalCouiPageContentPadding.current),
         ) {
-            Box(modifier = Modifier.padding(bottom = 16.dp)) {
+            // Banner 用 Miuix 原生实现（用户拍板的回退样式），它自己铺满父宽度，
+            // 外层要补齐和 AppCard 一致的左右 16dp 与底部 16dp，否则会顶到屏幕边缘。
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
+            ) {
                 LockStatusCardMiuix(state = state, actions = actions, dynamicColor = true)
             }
             CouiUnlockCard(state = state, actions = actions)

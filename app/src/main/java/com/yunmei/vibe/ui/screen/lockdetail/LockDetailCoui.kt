@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,6 +58,7 @@ import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.preference.StatusSwitchingPreference as CouiStatusPreference
+import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
 
 /**
  * 门锁详情（COUI 分支）。
@@ -345,6 +345,8 @@ private fun QrDialogCoui(
     onCopyLink: () -> Unit,
 ) {
     if (!show) return
+    // 弹窗期间让底栏让位，避免浮动底栏压住二维码弹窗的按钮。
+    HideCouiBottomBarWhileComposed()
     val qrImage = rememberShareQrImage(lock)
     val qrAlpha by animateFloatAsState(
         targetValue = if (qrImage != null) 1f else 0f,

@@ -70,6 +70,11 @@ import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.animation.predictiveback.installerNavTransition
 import com.yunmei.vibe.ui.component.bottombar.BottomBar
+import com.yunmei.vibe.ui.component.coui.CouiBackdropHost
+import com.yunmei.vibe.ui.component.coui.CouiBottomBarState
+import com.yunmei.vibe.ui.component.coui.LocalCouiBottomBarState
+import com.yunmei.vibe.ui.component.coui.couiRecordBackdrop
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop as CouiLayerBackdrop
 import com.yunmei.vibe.ui.component.bottombar.MainPagerState
 import com.yunmei.vibe.ui.component.bottombar.SideRail
 import com.yunmei.vibe.ui.component.bottombar.rememberMainPagerState
@@ -564,7 +569,7 @@ fun MainScreen(
         LocalMainPagerState provides mainPagerState
     ) {
         val contentReady = true
-        val pagerContent = @Composable { bottomInnerPadding: Dp ->
+        val pagerContent = @Composable { bottomInnerPadding: Dp, couiBackdrop: CouiLayerBackdrop? ->
             Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
                 HorizontalPager(
                     // 页面切换手势三档：Native / CrossAxisInterceptor / TapToHalt（miuix 的 PagerInterceptionMode）
@@ -576,6 +581,7 @@ fun MainScreen(
                             flingTracker = pagerFlingTracker,
                             enabled = userScrollEnabled,
                         )
+                        .couiRecordBackdrop(couiBackdrop)
                         .then(if (enableFloatingBottomBar && enableFloatingBottomBarBlur) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 1 else 0,
@@ -611,7 +617,7 @@ fun MainScreen(
                                 .weight(1f)
                                 .consumeWindowInsets(startInsets)
                         ) {
-                            pagerContent(navBarBottomPadding)
+                            pagerContent(navBarBottomPadding, null)
                         }
                     }
                 }
@@ -628,13 +634,13 @@ fun MainScreen(
                                 .weight(1f)
                                 .consumeWindowInsets(startInsets)
                         ) {
-                            pagerContent(navBarBottomPadding)
+                            pagerContent(navBarBottomPadding, null)
                         }
                     }
                 }
             }
         } else {
-            val bottomBar = @Composable {
+            val bottomBar = @Composable { couiBackdrop: CouiLayerBackdrop? ->
                 Box(
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -642,6 +648,7 @@ fun MainScreen(
                         blurBackdrop = blurBackdrop,
                         backdrop = backdrop,
                         modifier = Modifier.align(Alignment.BottomCenter),
+                        couiBackdrop = couiBackdrop,
                     )
                 }
             }
@@ -649,17 +656,31 @@ fun MainScreen(
             when (uiMode) {
                 UiMode.Material -> androidx.compose.material3.Scaffold(
                     snackbarHost = { GlobalMessageHost() },
-                    bottomBar = bottomBar,
+                    bottomBar = { bottomBar(null) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ) { innerPadding ->
-                    pagerContent(innerPadding.calculateBottomPadding())
+                    pagerContent(innerPadding.calculateBottomPadding(), null)
+                }
+
+                // COUI：外壳录一份「不含底栏」的页面层交给浮动底栏采样（凝光 + 背景模糊），
+                // 同时把底栏可见性下发给页面，面板打开时底栏让位，避免面板被底栏压住。
+                UiMode.Coui -> CouiBackdropHost { couiBackdrop ->
+                    val couiBottomBarState = remember { CouiBottomBarState() }
+                    CompositionLocalProvider(LocalCouiBottomBarState provides couiBottomBarState) {
+                        Scaffold(
+                            snackbarHost = { GlobalMessageHost() },
+                            bottomBar = { if (!couiBottomBarState.hidden) bottomBar(couiBackdrop) },
+                        ) { innerPadding ->
+                            pagerContent(innerPadding.calculateBottomPadding(), couiBackdrop)
+                        }
+                    }
                 }
 
                 else -> Scaffold(
                     snackbarHost = { GlobalMessageHost() },
-                    bottomBar = bottomBar,
+                    bottomBar = { bottomBar(null) },
                 ) { innerPadding ->
-                    pagerContent(innerPadding.calculateBottomPadding())
+                    pagerContent(innerPadding.calculateBottomPadding(), null)
                 }
             }
         }

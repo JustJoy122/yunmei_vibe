@@ -26,6 +26,12 @@ import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -38,6 +44,8 @@ import io.github.suqi8.coui.kmp.blur.couiViewBlur
 import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.effect.MaterialBackdropProvider
+import io.github.suqi8.coui.kmp.effect.MaterialBackdropSpec
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /**
@@ -192,4 +200,66 @@ fun Modifier.couiDialogBlur(): Modifier {
     return couiBlurBackdrop(
         style = MaterialBlurDefaults.dialog(COUITheme.colorScheme.isDark),
     )
+}
+
+/**
+ * 把 COUI 的「视图模糊」接到 [MaterialBackdropProvider] 上，供 `FloatingNavigationBar` 的
+ * `materialEffect` 采样。
+ *
+ * 与官方 Demo `utils/PanelBlur.kt` 的 `rememberMaterialBackdropProvider` 同构：coui-ui 自己
+ * **不采集**背景，只在拿到 provider 时把胶囊底色换成模糊；采集由调用方用 coui-blur 完成。
+ *
+ * @param backdrop 记录「底栏之外的内容」的层；null 时返回 null，底栏退回 COUI 的不透明胶囊色
+ */
+@Composable
+fun rememberCouiMaterialBackdropProvider(backdrop: LayerBackdrop?): MaterialBackdropProvider? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+    if (backdrop == null || !isRuntimeShaderSupported()) return null
+    return remember(backdrop) {
+        MaterialBackdropProvider { spec, shape ->
+            Modifier.couiViewBlur(backdrop = backdrop, style = spec.toViewBlurStyle(), shape = shape)
+        }
+    }
+}
+
+private fun MaterialBackdropSpec.toViewBlurStyle(): ViewBlurStyle = ViewBlurStyle(
+    blurRadiusPx = blurRadiusPx,
+    layer1 = layer1,
+    mode1 = mode1,
+    layer2 = layer2,
+    mode2 = mode2,
+)
+
+/**
+ * 页面级「底栏可见性」。
+ *
+ * COUI 的 `OverlayBottomSheet` / `OverlayDialog` 挂在**页面自己的** Scaffold 上，而底栏挂在
+ * 外壳 Scaffold 上，两者是兄弟节点：外壳的 bottomBar 永远画在页面之上，面板就会「插在底栏
+ * 下面」。COUI 没有跨 Scaffold 提升 z 序的手段（官方 Demo 的面板都由同一个 Scaffold 托管），
+ * 所以这里用「面板打开期间隐藏底栏」来保证层级正确。
+ */
+@Stable
+class CouiBottomBarState {
+    private var openOverlays by mutableIntStateOf(0)
+
+    /** 当前是否有面板/弹窗要求底栏让位。 */
+    val hidden: Boolean get() = openOverlays > 0
+
+    internal fun push() { openOverlays++ }
+
+    internal fun pop() { openOverlays = (openOverlays - 1).coerceAtLeast(0) }
+}
+
+val LocalCouiBottomBarState = staticCompositionLocalOf<CouiBottomBarState?> { null }
+
+/**
+ * 在组合期间临时隐藏 COUI 底栏，离开组合自动恢复；调用方不需要自己计数。
+ */
+@Composable
+fun HideCouiBottomBarWhileComposed() {
+    val state = LocalCouiBottomBarState.current ?: return
+    DisposableEffect(state) {
+        state.push()
+        onDispose { state.pop() }
+    }
 }

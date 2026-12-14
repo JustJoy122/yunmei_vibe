@@ -64,6 +64,7 @@ import io.github.suqi8.coui.kmp.basic.Switch as CouiSwitch
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
+import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
 
 @Composable
 internal fun SoftwareUpdateCoui(
@@ -263,6 +264,7 @@ internal fun SoftwareUpdateCoui(
     }
 
     if (showSourceDialog) {
+        HideCouiBottomBarWhileComposed()
         CouiOverlayDialog(
             show = true,
             backgroundModifier = Modifier.couiDialogBlur(),

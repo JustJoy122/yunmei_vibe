@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.twotone.BugReport
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,6 +66,7 @@ fun SettingPagerCoui(
                     CouiSendLogSheet(onDismiss = { showBottomSheet = false })
                 }
             },
+            extraBottomPadding = bottomInnerPadding,
         ) {
             item { Spacer(modifier = Modifier.height(16.dp)) }
 

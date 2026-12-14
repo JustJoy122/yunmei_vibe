@@ -37,6 +37,7 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
+import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
 
 /**
  * 确认对话框（替代直接使用 AlertDialog / WindowDialog）。
@@ -165,6 +166,9 @@ private fun AppConfirmDialogCoui(
     dismiss: () -> Unit,
     showDialog: MutableState<Boolean>,
 ) {
+    // 弹窗打开期间让底栏让位：COUI 的 OverlayDialog 挂在页面 Scaffold 上，
+    // 外壳的底栏画在它之上，不隐藏就会压住弹窗底部的按钮。
+    if (showDialog.value) HideCouiBottomBarWhileComposed()
     // OverlayDialog 挂在根 Scaffold 的弹层里，才能吃到页面录制的背景模糊；
     // WindowDialog 是独立窗口，采样不到页面内容。
     val backdropActive = isCouiBackdropActive()

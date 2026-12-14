@@ -51,6 +51,8 @@ fun CouiActionSheet(
     title: String? = null,
 ) {
     if (!show) return
+    // 面板挂在页面自己的 Scaffold 上，底栏在外壳 Scaffold 上，不隐藏就会被底栏压住。
+    HideCouiBottomBarWhileComposed()
     val colorScheme = COUITheme.colorScheme
     val backdropActive = isCouiBackdropActive()
     CouiOverlayBottomSheet(

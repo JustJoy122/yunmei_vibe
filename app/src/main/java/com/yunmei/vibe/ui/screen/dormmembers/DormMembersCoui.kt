@@ -46,6 +46,7 @@ import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider as CouiHorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
 
 /**
  * 群组成员页（COUI 分支）。
@@ -258,6 +259,8 @@ private fun ActionDialogCoui(
     onDial: () -> Unit,
     onSaveContact: () -> Unit,
 ) {
+    // 弹窗期间让底栏让位（COUI 弹窗挂在页面 Scaffold 上，底座在更外层）。
+    HideCouiBottomBarWhileComposed()
     val colorScheme = COUITheme.colorScheme
     CouiOverlayDialog(
         show = true,

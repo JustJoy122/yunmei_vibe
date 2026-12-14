@@ -53,6 +53,8 @@ private tailrec fun Context.findActivityOrNull(): ComponentActivity? = when (thi
  */
 @Composable
 fun CouiSendLogSheet(onDismiss: () -> Unit) {
+    // 面板打开期间让底栏让位，否则面板会插在浮动底栏下面。
+    HideCouiBottomBarWhileComposed()
     val context = LocalContext.current
     val activity = context.findActivityOrNull()
     val scope = rememberCoroutineScope()

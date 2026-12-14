@@ -2,6 +2,7 @@ package com.yunmei.vibe.data.qrcode
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.core.graphics.createBitmap
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -22,7 +23,7 @@ object QrCode {
                 pixels[y * size + x] = if (matrix.get(x, y)) Color.BLACK else Color.WHITE
             }
         }
-        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
+        return createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
             setPixels(pixels, 0, size, 0, 0, size, size)
         }
     }

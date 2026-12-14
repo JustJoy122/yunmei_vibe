@@ -24,6 +24,7 @@ materialKolor = "5.0.1"
 focusApi = "1.4"
 miuix = "0.9.4"
 aboutLibraries = "15.3.0"
+concurrentFutures = "1.2.0"
 
 [libraries]
 # 小米超级岛参数库（JitPack）。
@@ -39,6 +40,8 @@ androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graph
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+# 与 uiautomator 2.4.1 传递的 androidx.test:core 1.7.0 对齐，见 app/build.gradle.kts。
+androidx-concurrent-futures = { module = "androidx.concurrent:concurrent-futures", version.ref = "concurrentFutures" }
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }

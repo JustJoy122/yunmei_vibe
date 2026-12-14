@@ -27,6 +27,9 @@ import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Album
+import io.github.suqi8.coui.kmp.icon.extended.Photos
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
 import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
@@ -123,18 +126,26 @@ fun AppAvatarPickerMenu(
     )
 
     // 图标分派与项目其他双主题组件一致：Material 用 TwoTone，Miuix 用 Rounded。
-    val useTwoToneIcons = LocalUiMode.current == UiMode.Material
+    val uiMode = LocalUiMode.current
 
     val items = listOf(
         ActionMenuItem(
-            if (useTwoToneIcons) Icons.TwoTone.PhotoCamera else Icons.Rounded.PhotoCamera,
+            when (uiMode) {
+                    UiMode.Material -> Icons.TwoTone.PhotoCamera
+                    UiMode.Miuix -> Icons.Rounded.PhotoCamera
+                    UiMode.Coui -> COUIIcons.Photos
+                },
             cameraLabel,
         ) {
             onDismissRequest()
             requestCameraPermission()
         },
         ActionMenuItem(
-            if (useTwoToneIcons) Icons.TwoTone.PhotoLibrary else Icons.Rounded.PhotoLibrary,
+            when (uiMode) {
+                    UiMode.Material -> Icons.TwoTone.PhotoLibrary
+                    UiMode.Miuix -> Icons.Rounded.PhotoLibrary
+                    UiMode.Coui -> COUIIcons.Album
+                },
             galleryLabel,
         ) {
             onDismissRequest()

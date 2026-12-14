@@ -16,6 +16,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Backup
+import io.github.suqi8.coui.kmp.icon.extended.Download
+import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
+import io.github.suqi8.coui.kmp.preference.ArrowPreference as CouiArrowPreference
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Save as SaveRounded
 import androidx.compose.material.icons.twotone.History
@@ -254,6 +260,20 @@ fun BackupRestoreEntry() {
             },
             onClick = { showChooser = true },
         )
+    } else if (uiMode == UiMode.Coui) {
+        // COUI 不借 Material 的 SegmentedListItem，用官方 ArrowPreference + COUI 图标，
+        // 行本身仍是 BasicComponent，分割线由 CardListGroup 负责。
+        CouiArrowPreference(
+            title = stringResource(R.string.backup_restore_title),
+            startAction = {
+                CouiIcon(
+                    imageVector = COUIIcons.Backup,
+                    contentDescription = stringResource(R.string.backup_restore_title),
+                    modifier = Modifier.padding(end = 6.dp),
+                )
+            },
+            onClick = { showChooser = true },
+        )
     } else {
         SegmentedListItem(
             onClick = { showChooser = true },
@@ -266,10 +286,19 @@ fun BackupRestoreEntry() {
     // 1. 选择动作：与「扫码添加门锁」弹窗复用同一套容器与图标分派方式
     //    （Material = ActionMenuBottomSheet，Miuix = ActionMenuDialog；图标 TwoTone / Rounded）。
     if (showChooser) {
-        val useTwoToneIcons = uiMode == UiMode.Material
+        val iconBackup = when (uiMode) {
+            UiMode.Material -> Icons.TwoTone.Save
+            UiMode.Miuix -> Icons.Rounded.SaveRounded
+            UiMode.Coui -> COUIIcons.UploadCloud
+        }
+        val iconRestore = when (uiMode) {
+            UiMode.Material -> Icons.TwoTone.History
+            UiMode.Miuix -> Icons.Rounded.History
+            UiMode.Coui -> COUIIcons.Download
+        }
         val items = listOf(
             ActionMenuItem(
-                if (useTwoToneIcons) Icons.TwoTone.Save else Icons.Rounded.SaveRounded,
+                iconBackup,
                 stringResource(R.string.backup_action),
             ) {
                 showChooser = false
@@ -278,7 +307,7 @@ fun BackupRestoreEntry() {
                 createLauncher.launch(BackupManager.fileName())
             },
             ActionMenuItem(
-                if (useTwoToneIcons) Icons.TwoTone.History else Icons.Rounded.History,
+                iconRestore,
                 stringResource(R.string.restore_action),
             ) {
                 showChooser = false

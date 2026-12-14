@@ -6,12 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.yunmei.vibe.ui.LocalMainPagerState
 import com.yunmei.vibe.ui.component.bottombar.BottomBarDestination
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Home
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Settings
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
@@ -49,7 +54,7 @@ fun CouiBottomBar(
                 FloatingNavigationBarItem(
                     selected = selected,
                     onClick = { mainState.animateToPage(index) },
-                    icon = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                    icon = destination.couiIcon,
                     label = stringResource(destination.label),
                     modifier = Modifier.testTag(destination.testTag),
                 )
@@ -57,3 +62,18 @@ fun CouiBottomBar(
         }
     }
 }
+
+/**
+ * COUI 底栏图标。
+ *
+ * 官方的 `FloatingNavigationBarItem` 不画选中指示器、也没有选中/未选中两套图标：
+ * 选中只是把图标与文字换成 `selectedColor`（见 coui FloatingNavigationBar.kt:131/733）。
+ * 因此这里不能再沿用 Miuix 那套 `selectedIcon`/`unselectedIcon` 的 Material 图标，
+ * 否则会同时出现「Material 实心/线框切换」和额外的视觉块。
+ */
+private val BottomBarDestination.couiIcon: ImageVector
+    get() = when (this) {
+        BottomBarDestination.Home -> COUIIcons.Home
+        BottomBarDestination.Locks -> COUIIcons.Lock
+        BottomBarDestination.Settings -> COUIIcons.Settings
+    }

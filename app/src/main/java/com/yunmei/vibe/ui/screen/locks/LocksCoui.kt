@@ -210,17 +210,13 @@ private fun CouiLockCard(
 /**
  * 卡片内的操作按钮。
  *
- * COUI 的 `IconButton` 自带 `backgroundColor` 与 `cornerRadius`，不用再外包一层 Box；
- * 底色用 `container16`（白卡片上比 `containerSolid` 更明确），图标统一 `labelPrimary`，
- * 删除按钮保留 `error`。按钮本身仍走 COUI 原生点击态与触感，不额外播振动，避免双震。
+ * 材质与页面右上角的「日志」按钮保持完全一致：裸 `IconButton`，无底色、无描边，
+ * 按压反馈由 COUI 自己的 press mask 给出（官方 IconButton 默认就是这种透明形态，
+ * 实心圆底属 Material 3 语汇，不套用）。图标颜色分别由调用方给 `labelPrimary` / `error`。
  */
 @Composable
 private fun CouiActionIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    CouiIconButton(
-        onClick = onClick,
-        backgroundColor = COUITheme.colorScheme.container16,
-        cornerRadius = 20.dp,
-    ) {
+    CouiIconButton(onClick = onClick) {
         content()
     }
 }

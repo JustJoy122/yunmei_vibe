@@ -17,6 +17,8 @@ import io.github.suqi8.coui.kmp.basic.TopAppBar as CouiTopAppBar
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.basic.ArrowRight
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -172,9 +174,12 @@ fun AppTopBar(
                 navigationIcon = {
                     if (onBack != null) {
                         CouiIconButton(onClick = onBack) {
+                            // COUI 没有单独的返回箭头：官方 Demo 用 ArrowRight 水平翻转，
+                            // 见 example ListDetailLayoutDemo.kt:300-305。
                             CouiIcon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                imageVector = COUIIcons.Basic.ArrowRight,
                                 contentDescription = null,
+                                modifier = Modifier.graphicsLayer { scaleX = -1f },
                             )
                         }
                     }

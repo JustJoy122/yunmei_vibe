@@ -91,6 +91,17 @@ internal fun LockDetailScreenCoui(
         title = lock.label.ifBlank { stringResource(R.string.home_status_empty_title) },
         topBar = topBar,
         onBack = onBack,
+        // 二维码弹窗组合在模板内部的 overlay 槽里：COUI 的 OverlayDialog 往最近的
+        // Scaffold 的弹层列表注册，写在模板外就找不到宿主，点了不会显示。
+        overlayContent = {
+            QrDialogCoui(
+                show = showQr,
+                lock = lock,
+                onToggle = onToggleQr,
+                onShare = actions.onShare,
+                onCopyLink = actions.onCopyLink,
+            )
+        },
     ) {
         Column(
             modifier = Modifier
@@ -252,14 +263,6 @@ internal fun LockDetailScreenCoui(
             Spacer(Modifier.height(16.dp))
         }
     }
-
-    QrDialogCoui(
-        show = showQr,
-        lock = lock,
-        onToggle = onToggleQr,
-        onShare = actions.onShare,
-        onCopyLink = actions.onCopyLink,
-    )
 }
 
 /** 一行「标签 + 取值」；[stacked] 为 true 时取值换行展示（UUID 这类长串）。 */

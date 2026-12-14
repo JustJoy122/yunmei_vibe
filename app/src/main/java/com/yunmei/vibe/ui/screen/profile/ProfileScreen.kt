@@ -137,12 +137,9 @@ fun ProfileScreen(
         if (state.destroyed) onAccountDestroyed()
     }
 
-    when (LocalUiMode.current) {
-        UiMode.Material -> ProfileScreenMaterial(state, actions)
-        UiMode.Coui -> ProfileScreenCoui(state, actions)
-        else -> ProfileScreenMiuix(state, actions)
-    }
-
+    // 弹窗必须组合在 COUI 模板的 overlay 槽里：COUI 的 Overlay/Sheet 往最近 Scaffold 的弹层列表注册，
+    // 写在模板外（与 when 平级）就找不到宿主，点了不会显示；Material / Miuix 不受影响。
+    val dialogs: @Composable () -> Unit = {
     AppAvatarPickerMenu(
         show = showAvatarMenu,
         onDismissRequest = { showAvatarMenu = false },
@@ -196,6 +193,19 @@ fun ProfileScreen(
         },
         onDismiss = { destroyStep = 0 },
     )
+    }
+
+    when (LocalUiMode.current) {
+        UiMode.Material -> {
+            ProfileScreenMaterial(state, actions)
+            dialogs()
+        }
+        UiMode.Coui -> ProfileScreenCoui(state, actions, overlayContent = dialogs)
+        else -> {
+            ProfileScreenMiuix(state, actions)
+            dialogs()
+        }
+    }
 }
 
 @Composable

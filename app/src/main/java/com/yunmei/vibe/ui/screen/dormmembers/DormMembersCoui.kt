@@ -9,7 +9,6 @@ package com.yunmei.vibe.ui.screen.dormmembers
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,10 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
-import com.yunmei.vibe.ui.component.coui.couiDialogBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
@@ -41,13 +36,15 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.DormMember
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.ActionMenuItem
+import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
-import io.github.suqi8.coui.kmp.basic.HorizontalDivider as CouiHorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.ContactsBook
+import io.github.suqi8.coui.kmp.icon.extended.Phone
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
-
 /**
  * 群组成员页（COUI 分支）。
  *
@@ -69,6 +66,33 @@ fun DormMembersCoui(
         title = stringResource(R.string.dorm_members),
         topBar = topBar,
         onBack = onBack,
+        // 弹窗必须组合在模板内部的 overlay 槽里：COUI 的 Overlay/Sheet 往最近的
+        // Scaffold 的弹层列表注册，写在模板外面就找不到宿主，点了不会显示。
+        overlayContent = {
+            menuMember?.let { target ->
+                CouiActionSheet(
+                    show = true,
+                    title = target.displayName,
+                    items = listOf(
+                        ActionMenuItem(
+                            icon = COUIIcons.Phone,
+                            label = stringResource(R.string.dorm_members_dial),
+                        ) {
+                            menuMember = null
+                            context.dialPhoneForCoui(target.userTel)
+                        },
+                        ActionMenuItem(
+                            icon = COUIIcons.ContactsBook,
+                            label = stringResource(R.string.dorm_members_save_contact),
+                        ) {
+                            menuMember = null
+                            context.saveContactForCoui(target.displayName, target.userTel)
+                        },
+                    ),
+                    onDismiss = { menuMember = null },
+                )
+            }
+        },
     ) {
         when (state) {
             DormMembersUiState.Loading -> CenterHint(Modifier.fillMaxWidth().padding(48.dp)) {
@@ -119,21 +143,6 @@ fun DormMembersCoui(
                 }
             }
         }
-    }
-
-    menuMember?.let { target ->
-        ActionDialogCoui(
-            title = target.displayName,
-            onDismiss = { menuMember = null },
-            onDial = {
-                menuMember = null
-                context.dialPhoneForCoui(target.userTel)
-            },
-            onSaveContact = {
-                menuMember = null
-                context.saveContactForCoui(target.displayName, target.userTel)
-            },
-        )
     }
 }
 
@@ -244,83 +253,6 @@ private fun EmptyHint() {
         style = COUITheme.textStyles.bodyM,
         color = COUITheme.colorScheme.labelSecondary,
     )
-}
-
-/**
- * 成员操作菜单。
- *
- * COUI 没有 material 的 `ActionMenuBottomSheet`，这里用 [CouiWindowDialog] 自排两行——
- * 比复用 Miuix 的 `ActionMenuDialog` 更贴近当前主题。
- */
-@Composable
-private fun ActionDialogCoui(
-    title: String,
-    onDismiss: () -> Unit,
-    onDial: () -> Unit,
-    onSaveContact: () -> Unit,
-) {
-    // 弹窗期间让底栏让位（COUI 弹窗挂在页面 Scaffold 上，底座在更外层）。
-    HideCouiBottomBarWhileComposed()
-    val colorScheme = COUITheme.colorScheme
-    CouiOverlayDialog(
-        show = true,
-        // 弹窗挂在根 Scaffold 上，才能采到页面录制的背景模糊。
-        backgroundModifier = Modifier.couiDialogBlur(),
-        backgroundColor = if (isCouiBackdropActive()) {
-            Color.Transparent
-        } else {
-            COUITheme.colorScheme.backgroundWithCard
-        },
-        materialStroke = true,
-        title = title,
-        onDismissRequest = onDismiss,
-        content = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                CouiHorizontalDivider()
-                MenuRowCoui(
-                    text = stringResource(R.string.dorm_members_dial),
-                    onClick = onDial,
-                )
-                CouiHorizontalDivider()
-                MenuRowCoui(
-                    text = stringResource(R.string.dorm_members_save_contact),
-                    onClick = onSaveContact,
-                )
-                CouiHorizontalDivider()
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onDismiss() }
-                        .padding(vertical = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CouiText(
-                        text = stringResource(R.string.close),
-                        style = COUITheme.textStyles.bodyL,
-                        color = colorScheme.primary,
-                    )
-                }
-            }
-        },
-    )
-}
-
-@Composable
-private fun MenuRowCoui(text: String, onClick: () -> Unit) {
-    val colorScheme = COUITheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CouiText(
-            text = text,
-            style = COUITheme.textStyles.bodyL,
-            color = colorScheme.labelPrimary,
-        )
-    }
 }
 
 private fun android.content.Context.dialPhoneForCoui(phone: String) {

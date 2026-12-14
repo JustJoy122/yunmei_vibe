@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.COUIThemeColor
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as CouiColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.Colors as CouiColors
 import io.github.suqi8.coui.kmp.theme.ThemeColorSpec as CouiColorSpec
@@ -38,18 +39,22 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 /**
  * 云莓的 [ColorMode] 映射到 COUI 的 [CouiColorSchemeMode]。
  *
- * 一律走 COUI 的 Monet 分支，深浅由档位决定，色源由 [toCouiKeyColor] 决定：
- * 没有种子色（`keyColor == 0`）时由库回落到系统动态取色（`platformDynamicColors`），
- * 有种子色时按种子色推导。
+ * 莫奈开关由 `colorMode.isMonet` 决定，不再一律走 Monet 分支：
+ * - 开：Monet*，深浅由档位决定，色源由 [toCouiKeyColor] 决定（`keyColor == 0` 时库回落到
+ *   `platformDynamicColors` 读壁纸取色，有种子色则按种子色推导）；
+ * - 关：System / Light / Dark 静态色板，强调色由 [toCouiThemeColor] 交给 `withThemeColor`。
  *
- * 这样三档「跟随系统 / 浅色 / 深色」和 Material 主题完全同源 ——
- * `rememberAppThemeColors` 也是先按深浅取系统取色、再按 `keyColor` 决定是否用种子色，
- * 不会出现「Material 跟着壁纸、COUI 却是灰的」。
+ * 与 Miuix 的「莫奈取色」开关、Material 的 `dynamicColor = keyColor == 0` 语义对齐。
  */
-internal fun AppSettings.toCouiColorSchemeMode(): CouiColorSchemeMode = when (colorMode) {
-    ColorMode.SYSTEM, ColorMode.MONET_SYSTEM -> CouiColorSchemeMode.MonetSystem
-    ColorMode.LIGHT, ColorMode.MONET_LIGHT -> CouiColorSchemeMode.MonetLight
-    ColorMode.DARK, ColorMode.DARK_AMOLED, ColorMode.MONET_DARK -> CouiColorSchemeMode.MonetDark
+internal fun AppSettings.toCouiColorSchemeMode(): CouiColorSchemeMode = when {
+    colorMode.isMonet -> when {
+        colorMode == ColorMode.MONET_LIGHT -> CouiColorSchemeMode.MonetLight
+        colorMode.isDark -> CouiColorSchemeMode.MonetDark
+        else -> CouiColorSchemeMode.MonetSystem
+    }
+    colorMode == ColorMode.LIGHT -> CouiColorSchemeMode.Light
+    colorMode.isDark -> CouiColorSchemeMode.Dark
+    else -> CouiColorSchemeMode.System
 }
 
 /**
@@ -66,6 +71,16 @@ internal fun AppSettings.toCouiIsDark(): Boolean? = when (colorMode) {
  */
 internal fun AppSettings.toCouiKeyColor(): Color? =
     if (keyColor != 0) Color(keyColor) else null
+
+/**
+ * 静态色板的强调色家族（莫奈关闭时生效）。
+ *
+ * `ThemeController` 的注释写明 [CouiThemeController.themeColor] 只在 System / Light / Dark
+ * 三个静态模式下叠加（`withThemeColor`），Monet* 模式忽略它；这里与 [toCouiKeyColor] 同源，
+ * 用户手选了强调色才给，`0` 时返回 null 走 COUI 自带蓝色家族。
+ */
+internal fun AppSettings.toCouiThemeColor(): COUIThemeColor? =
+    if (keyColor != 0) COUIThemeColor.fromColor(Color(keyColor)) else null
 
 /**
  * 色板风格：两边枚举名一一对应（TonalSpot / Neutral / Vibrant / …），
@@ -145,6 +160,7 @@ fun CouiTemplateTheme(
             colorSpec = appSettings.toCouiColorSpec(),
             paletteStyle = appSettings.toCouiPaletteStyle(),
             isDark = appSettings.toCouiIsDark(),
+            themeColor = appSettings.toCouiThemeColor(),
         )
     }
     val isDark = appSettings.toCouiIsDark() ?: isSystemInDarkTheme()

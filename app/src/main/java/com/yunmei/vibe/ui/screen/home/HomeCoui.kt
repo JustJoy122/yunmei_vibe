@@ -88,6 +88,29 @@ fun HomePagerCoui(
         title = stringResource(R.string.app_name),
         topBar = topBar,
         extraBottomPadding = bottomInnerPadding,
+        // 打卡确认弹窗组合在模板内部的 overlay 槽里：COUI 的 OverlayDialog 往最近的
+        // Scaffold 的弹层列表注册，写在模板外就找不到宿主，点了不会显示。
+        overlayContent = {
+            state.signAsk?.let { ask ->
+                val visuals = confirmDialogVisuals(
+                    title = stringResource(R.string.unlock_sign_ask_title),
+                    content = stringResource(
+                        R.string.unlock_sign_ask_msg,
+                        ask.lastLocation.ifBlank { "—" },
+                    ),
+                    dismiss = stringResource(R.string.cancel),
+                )
+                val showDialog = androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(true)
+                }
+                AppConfirmDialog(
+                    visuals = visuals,
+                    confirm = { actions.onDismissSignAsk() },
+                    dismiss = { actions.onDismissSignAsk() },
+                    showDialog = showDialog,
+                )
+            }
+        },
     ) {
         Column(
             modifier = Modifier
@@ -106,26 +129,6 @@ fun HomePagerCoui(
                 CouiCodeCard(state = state, actions = actions)
             }
         }
-    }
-
-    state.signAsk?.let { ask ->
-        val visuals = confirmDialogVisuals(
-            title = stringResource(R.string.unlock_sign_ask_title),
-            content = stringResource(
-                R.string.unlock_sign_ask_msg,
-                ask.lastLocation.ifBlank { "—" },
-            ),
-            dismiss = stringResource(R.string.cancel),
-        )
-        val showDialog = androidx.compose.runtime.remember {
-            androidx.compose.runtime.mutableStateOf(true)
-        }
-        AppConfirmDialog(
-            visuals = visuals,
-            confirm = { actions.onDismissSignAsk() },
-            dismiss = { actions.onDismissSignAsk() },
-            showDialog = showDialog,
-        )
     }
 }
 

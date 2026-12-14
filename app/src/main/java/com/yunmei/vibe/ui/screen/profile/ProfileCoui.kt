@@ -55,7 +55,11 @@ import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
 
 @Composable
-fun ProfileScreenCoui(state: ProfileUiState, actions: ProfileActions) {
+fun ProfileScreenCoui(
+    state: ProfileUiState,
+    actions: ProfileActions,
+    overlayContent: @Composable () -> Unit = {},
+) {
     val topBar = rememberAppTopBarState()
     val colorScheme = COUITheme.colorScheme
 
@@ -63,6 +67,7 @@ fun ProfileScreenCoui(state: ProfileUiState, actions: ProfileActions) {
         title = stringResource(R.string.profile_title),
         topBar = topBar,
         onBack = actions.onBack,
+        overlayContent = overlayContent,
     ) {
         Column(
             modifier = Modifier

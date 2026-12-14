@@ -77,7 +77,9 @@ object ThemeController {
         val uiMode = prefs.getString(SettingsPrefs.UI_MODE, UiMode.DEFAULT_VALUE) ?: UiMode.DEFAULT_VALUE
         var colorModeValue = prefs.getInt(SettingsPrefs.COLOR_MODE, ColorMode.SYSTEM.value)
 
-        if (uiMode == "miuix") {
+        // Miuix 与 COUI 共用 miuix_monet 这一个「莫奈取色」开关（两套设置页都写它），
+        // 因此两套 UI 都要按它归一化 colorMode；Material 由 keyColor == 0 决定动态取色，不走这里。
+        if (uiMode == "miuix" || uiMode == "coui") {
             val miuixMonet = prefs.getBoolean(SettingsPrefs.MIUIX_MONET, false)
             val keyColor = prefs.getInt(SettingsPrefs.KEY_COLOR, 0)
             val colorMode = ColorMode.fromValue(colorModeValue)

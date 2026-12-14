@@ -80,6 +80,84 @@ internal fun SoftwareUpdateCoui(
         title = stringResource(R.string.settings_software_update),
         topBar = topBar,
         onBack = actions.onBack,
+        // 来源选择弹窗组合在模板内部的 overlay 槽里：COUI 的 OverlayDialog 往最近的
+        // Scaffold 的弹层列表注册，写在模板外就找不到宿主，点了不会显示。
+        overlayContent = {
+        if (showSourceDialog) {
+            HideCouiBottomBarWhileComposed()
+            CouiOverlayDialog(
+                show = true,
+                backgroundModifier = Modifier.couiDialogBlur(),
+                backgroundColor = if (isCouiBackdropActive()) {
+                    Color.Transparent
+                } else {
+                    COUITheme.colorScheme.backgroundWithCard
+                },
+                materialStroke = true,
+                title = stringResource(R.string.software_update_choose_source),
+                onDismissRequest = { showSourceDialog = false },
+            ) {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { actions.onToggleAutoMirror(!state.isAutoMirror) }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CouiText(
+                            text = stringResource(R.string.software_update_auto_mirror),
+                            style = COUITheme.textStyles.bodyM,
+                            modifier = Modifier.weight(1f),
+                        )
+                        CouiSwitch(
+                            checked = state.isAutoMirror,
+                            onCheckedChange = actions.onToggleAutoMirror,
+                        )
+                    }
+                    CouiText(
+                        text = if (state.isProbing) {
+                            stringResource(R.string.software_update_probing)
+                        } else {
+                            stringResource(R.string.software_update_refresh_speed)
+                        },
+                        style = COUITheme.textStyles.bodyM,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { actions.onRefreshMirrors() }
+                            .padding(vertical = 10.dp),
+                        color = COUITheme.colorScheme.primary,
+                    )
+                    state.mirrorList.forEach { (url, latency) ->
+                        val selected = url == state.selectedManualMirror
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    actions.onSelectManualMirror(url)
+                                    showSourceDialog = false
+                                }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CouiText(
+                                text = "${hostOf(url)}  ($latency ms)",
+                                style = COUITheme.textStyles.bodyM,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (selected) {
+                                CouiIcon(
+                                    imageVector = COUIIcons.Ok,
+                                    contentDescription = null,
+                                    tint = COUITheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        },
         bottomBar = {
             Column(
                 modifier = Modifier
@@ -263,80 +341,6 @@ internal fun SoftwareUpdateCoui(
         }
     }
 
-    if (showSourceDialog) {
-        HideCouiBottomBarWhileComposed()
-        CouiOverlayDialog(
-            show = true,
-            backgroundModifier = Modifier.couiDialogBlur(),
-            backgroundColor = if (isCouiBackdropActive()) {
-                Color.Transparent
-            } else {
-                COUITheme.colorScheme.backgroundWithCard
-            },
-            materialStroke = true,
-            title = stringResource(R.string.software_update_choose_source),
-            onDismissRequest = { showSourceDialog = false },
-        ) {
-            Column(modifier = Modifier.padding(top = 8.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { actions.onToggleAutoMirror(!state.isAutoMirror) }
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CouiText(
-                        text = stringResource(R.string.software_update_auto_mirror),
-                        style = COUITheme.textStyles.bodyM,
-                        modifier = Modifier.weight(1f),
-                    )
-                    CouiSwitch(
-                        checked = state.isAutoMirror,
-                        onCheckedChange = actions.onToggleAutoMirror,
-                    )
-                }
-                CouiText(
-                    text = if (state.isProbing) {
-                        stringResource(R.string.software_update_probing)
-                    } else {
-                        stringResource(R.string.software_update_refresh_speed)
-                    },
-                    style = COUITheme.textStyles.bodyM,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { actions.onRefreshMirrors() }
-                        .padding(vertical = 10.dp),
-                    color = COUITheme.colorScheme.primary,
-                )
-                state.mirrorList.forEach { (url, latency) ->
-                    val selected = url == state.selectedManualMirror
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                actions.onSelectManualMirror(url)
-                                showSourceDialog = false
-                            }
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CouiText(
-                            text = "${hostOf(url)}  ($latency ms)",
-                            style = COUITheme.textStyles.bodyM,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (selected) {
-                            CouiIcon(
-                                imageVector = COUIIcons.Ok,
-                                contentDescription = null,
-                                tint = COUITheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable

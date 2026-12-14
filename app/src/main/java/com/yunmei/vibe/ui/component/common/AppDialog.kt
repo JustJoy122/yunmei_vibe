@@ -38,6 +38,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
+import com.yunmei.vibe.ui.component.coui.LocalCouiDialogHostAvailable
 
 /**
  * 确认对话框（替代直接使用 AlertDialog / WindowDialog）。
@@ -166,6 +167,13 @@ private fun AppConfirmDialogCoui(
     dismiss: () -> Unit,
     showDialog: MutableState<Boolean>,
 ) {
+    // COUI 的 OverlayDialog 挂在页面 Scaffold 的弹层列表里；组合在模板之外（例如共享页面
+    // 里与 `when` 平级调用的 `rememberConfirmDialog`）时找不到宿主，弹窗根本不会渲染，表现
+    // 为「点了没反应」。这种情况回退到平台 AlertDialog，保证确认框照样能弹出来。
+    if (!LocalCouiDialogHostAvailable.current) {
+        AppConfirmDialogMaterial(visuals, confirm, dismiss, showDialog)
+        return
+    }
     // 弹窗打开期间让底栏让位：COUI 的 OverlayDialog 挂在页面 Scaffold 上，
     // 外壳的底栏画在它之上，不隐藏就会压住弹窗底部的按钮。
     if (showDialog.value) HideCouiBottomBarWhileComposed()

@@ -33,7 +33,7 @@ fun CouiSideRail(modifier: Modifier = Modifier) {
             NavigationRailItem(
                 selected = selected,
                 onClick = { mainState.animateToPage(index) },
-                icon = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                icon = destination.couiIcon,
                 label = stringResource(destination.label),
                 modifier = Modifier.testTag(destination.testTag),
             )

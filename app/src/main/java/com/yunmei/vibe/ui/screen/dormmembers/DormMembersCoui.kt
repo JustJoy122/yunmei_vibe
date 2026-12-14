@@ -7,6 +7,7 @@
 
 package com.yunmei.vibe.ui.screen.dormmembers
 
+import io.github.suqi8.coui.kmp.basic.CircularProgressIndicator
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,7 +97,7 @@ fun DormMembersCoui(
     ) {
         when (state) {
             DormMembersUiState.Loading -> CenterHint(Modifier.fillMaxWidth().padding(48.dp)) {
-                androidx.compose.material3.CircularProgressIndicator(color = colorScheme.primary)
+                CircularProgressIndicator()
             }
 
             is DormMembersUiState.Error -> CenterHint(Modifier.fillMaxWidth().padding(48.dp)) {

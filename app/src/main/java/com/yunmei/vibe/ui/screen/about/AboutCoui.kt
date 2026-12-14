@@ -4,18 +4,19 @@
  *
  * COUI 主题下的「关于」页。
  *
- * 结构：顶部 Hero 卡（对齐官方 AboutPage 的 AboutHero）→ 开源与许可 → 官方服务条款 → 备案号。
- * Hero 卡用主题 accent 渐变 + 左上柔光做底，居中的 App Logo 与大字用同一个白色；
- * 官方 Hero 里的「查看源代码」按钮在云莓由下方「开源与许可」卡片承载，这里不重复。
- * 页面骨架由 CouiScreenTemplate 提供，正文以外的字阶一律取 COUITheme.textStyles。
+ * 结构对照官方 Demo `example/shared/.../page/AboutPage.kt`：
+ * 顶部 Hero 卡（渐变 + 左上柔光，内含 App Logo / 应用名 / 版本 / 「查看源代码」胶囊按钮）
+ * → 开源与许可 → 官方服务条款 → 备案号。
+ * 官方 Hero 的「查看源代码」只出现在卡片里，下方卡片不再重复该入口。
+ * 页面骨架由 CouiScreenTemplate 提供，字阶一律取 COUITheme.textStyles。
  */
 
 package com.yunmei.vibe.ui.screen.about
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,39 +29,46 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import io.github.suqi8.coui.kmp.icon.COUIIcons
-import io.github.suqi8.coui.kmp.icon.extended.File
-import io.github.suqi8.coui.kmp.icon.extended.Info
-import io.github.suqi8.coui.kmp.icon.extended.Link
-import io.github.suqi8.coui.kmp.icon.extended.Lock
-import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.File
+import io.github.suqi8.coui.kmp.icon.extended.Info
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
-import io.github.suqi8.coui.kmp.theme.COUITheme
 
-// ColorOS 17 Settings「关于设备」OTA 卡尺寸（官方 AboutPage.kt:73-81）：240dp 高、24dp 圆角；
-// 60dp logo 距卡片顶部 66dp。
+// ColorOS 17 Settings「关于设备」OTA 卡尺寸（官方 AboutPage.kt:73-81）：240dp 高、24dp 圆角。
 private val HeroHeight = 240.dp
-private val HeroLogoTop = 66.dp
 
 // 官方 AboutHero 的文字坐在固定渐变底图上，用固定白色而非主题色。
 private val HeroTextColor = Color.White
 private val HeroBuildNumberColor = Color.White.copy(alpha = 0.85f)
+
+// 桌面图标矢量（ic_launcher_monochrome，108×108 视口）按自适应图标安全区留白：
+// 图形实际只占视口 31%（变换后 x 35.6..69.1、y 33.8..67.6），直接当 56dp 图标几乎看不见。
+// 这里在固定 56dp 布局框（不改变排版高度）里把绘制放大 2.7 倍（图形约 47dp），
+// 并把图形因略微偏左上而放大的位移补回中心（2.28dp / 4.63dp，由图形包围盒算得）。
+private const val LauncherGlyphScale = 2.7f
+private val HeroLogoBox = 56.dp
+private val LauncherGlyphShiftX = 2.28.dp
+private val LauncherGlyphShiftY = 4.63.dp
 
 @Composable
 fun AboutScreenCoui(
@@ -83,17 +91,10 @@ fun AboutScreenCoui(
             AboutHero(
                 appName = state.appName,
                 versionInfo = state.versionInfo,
+                onViewSource = actions.onOpenSource,
             )
 
             AppCard(title = stringResource(R.string.about_group_open_source)) {
-                item(key = "source_code") {
-                    AppSettingRow(
-                        icon = COUIIcons.Link,
-                        title = stringResource(R.string.about_view_source_code),
-                        summary = stringResource(R.string.about_view_source_code_summary),
-                        onClick = actions.onOpenSource,
-                    )
-                }
                 item(key = "license") {
                     AppSettingRow(
                         icon = COUIIcons.Info,
@@ -137,14 +138,19 @@ fun AboutScreenCoui(
 }
 
 /**
- * 顶部 Hero 卡（抄官方 AboutPage.kt 的 AboutHero）：
- * 渐变底 + 左上柔光；顶部居中的 App Logo 用与大字一致的白色；
- * 官方这里的「查看源代码」按钮在云莓已有同语义入口，不重复放置。
+ * 顶部 Hero 卡（抄官方 `AboutPage.kt` 的 `AboutHero`）：
+ * 240dp 高、24dp 圆角、主题 accent 渐变 + 左上柔光。
+ *
+ * 与官方的差异只有一处：官方在 52sp 的「COUI」字标下放版本号，
+ * 云莓把自己 Logo 搬到了顶部并保留应用名。官方字标 52sp 是四个拉丁字母的宽度，
+ * 四个汉字用 `displayM`（36sp SemiBold）刚好接近同样的比例，不会溢出卡片。
+ * 其余层次、间距、按钮形式（transparent 胶囊 + buttonM）照抄官方。
  */
 @Composable
 private fun AboutHero(
     appName: String,
     versionInfo: String,
+    onViewSource: () -> Unit,
 ) {
     val colors = COUITheme.colorScheme
     val background = Brush.linearGradient(
@@ -176,29 +182,42 @@ private fun AboutHero(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = HeroLogoTop),
+                .padding(top = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             CouiIcon(
                 painter = painterResource(R.drawable.ic_launcher_monochrome),
                 contentDescription = appName,
-                modifier = Modifier.size(60.dp),
+                modifier = Modifier
+                    .size(HeroLogoBox)
+                    .graphicsLayer {
+                        scaleX = LauncherGlyphScale
+                        scaleY = LauncherGlyphScale
+                        translationX = LauncherGlyphShiftX.toPx()
+                        translationY = LauncherGlyphShiftY.toPx()
+                    },
                 tint = HeroTextColor,
             )
             CouiText(
                 text = appName,
                 color = HeroTextColor,
-                fontSize = 52.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = COUITheme.textStyles.displayM,
                 textAlign = TextAlign.Center,
             )
             CouiText(
                 text = versionInfo,
                 color = HeroBuildNumberColor,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
+                style = COUITheme.textStyles.headlineXS,
                 textAlign = TextAlign.Center,
+            )
+            TextButton(
+                text = stringResource(R.string.about_view_source_code),
+                onClick = onViewSource,
+                modifier = Modifier.padding(top = 8.dp),
+                minHeight = 40.dp,
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                colors = ButtonDefaults.textButtonColorsTransparent(textColor = HeroTextColor),
+                textStyle = COUITheme.textStyles.buttonM,
             )
         }
     }

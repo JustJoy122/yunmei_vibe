@@ -88,6 +88,15 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.data.qrcode.QrCode
+import androidx.compose.ui.graphics.Color
+import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
+import com.yunmei.vibe.ui.component.coui.couiDialogBlur
+import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
+import io.github.suqi8.coui.kmp.basic.TextField as CouiTextField
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar as CouiDialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.dialog.ConfirmResult
@@ -888,47 +897,40 @@ internal fun AesKeyDialog(
             },
         )
 
-        UiMode.Coui -> io.github.suqi8.coui.kmp.window.WindowDialog(
-            show = true,
-            title = title,
-            summary = hint,
-            onDismissRequest = onDismiss,
-            content = {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    io.github.suqi8.coui.kmp.basic.TextField(
-                        value = value,
-                        onValueChange = { value = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        io.github.suqi8.coui.kmp.basic.Button(
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f).height(44.dp),
-                        ) {
-                            io.github.suqi8.coui.kmp.basic.Text(
-                                text = stringResource(R.string.cancel),
-                                fontSize = 15.sp,
-                            )
-                        }
-                        io.github.suqi8.coui.kmp.basic.Button(
-                            onClick = { onConfirm(value.trim()) },
-                            modifier = Modifier.weight(1f).height(44.dp),
-                            colors = io.github.suqi8.coui.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
-                        ) {
-                            io.github.suqi8.coui.kmp.basic.Text(
-                                text = stringResource(R.string.confirm),
-                                fontSize = 15.sp,
-                            )
-                        }
-                    }
-                }
-            },
-        )
+        UiMode.Coui -> {
+            // COUI 的覆层对话框（官方 Demo 默认的 Overlay 承载方式）：
+            // 模糊底色 + DialogButtonBar 胶囊按钮，与其余 COUI 弹窗同一套样式。
+            HideCouiBottomBarWhileComposed()
+            val backdropActive = isCouiBackdropActive()
+            CouiOverlayDialog(
+                show = true,
+                title = title,
+                summary = hint,
+                backgroundModifier = if (backdropActive) Modifier.couiDialogBlur() else Modifier,
+                backgroundColor = if (backdropActive) Color.Transparent else COUITheme.colorScheme.backgroundWithCard,
+                materialStroke = true,
+                enableWindowDim = !backdropActive,
+                onDismissRequest = onDismiss,
+            ) {
+                CouiTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                CouiDialogButtonBar(
+                    negative = CouiDialogButtonBarAction(
+                        text = stringResource(R.string.cancel),
+                        onClick = onDismiss,
+                    ),
+                    positive = CouiDialogButtonBarAction(
+                        text = stringResource(R.string.confirm),
+                        recommended = true,
+                        onClick = { onConfirm(value.trim()) },
+                    ),
+                )
+            }
+        }
 
         else -> AlertDialog(
             onDismissRequest = onDismiss,

@@ -16,6 +16,11 @@ import com.yunmei.vibe.ui.component.ObserveAsEvents
 import com.yunmei.vibe.ui.component.UiMessageBus
 import com.yunmei.vibe.ui.component.UiMessageTone
 import com.yunmei.vibe.ui.component.material.SnackBarHost as TemplateSnackBarHost
+import io.github.suqi8.coui.kmp.basic.Snackbar as CouiSnackbar
+import io.github.suqi8.coui.kmp.basic.SnackbarDefaults as CouiSnackbarDefaults
+import io.github.suqi8.coui.kmp.basic.SnackbarHost as CouiSnackbarHost
+import io.github.suqi8.coui.kmp.basic.SnackbarHostState as CouiSnackbarHostState
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import top.yukonga.miuix.kmp.basic.Snackbar as MiuixSnackbar
 import top.yukonga.miuix.kmp.basic.SnackbarDefaults as MiuixSnackbarDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHost as MiuixSnackbarHost
@@ -115,6 +120,46 @@ private fun miuixToneColors(tone: UiMessageTone): Pair<Color, Color> {
         UiMessageTone.Error -> scheme.error to scheme.onError
         // Miuix 的 ColorScheme 没有裸 tertiary，只有 tertiaryContainer / onTertiaryContainer。
         UiMessageTone.Warning -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        UiMessageTone.Success -> scheme.primary to scheme.onPrimary
+    }
+}
+/**
+ * COUI 的提示宿主：用 COUI 自带的 SnackbarHost / Snackbar，
+ * 与 Material/Miuix 两套同构（各自的 ColorScheme 语义色，无硬编码色值）。
+ */
+@Composable
+private fun CouiMessageHost(modifier: Modifier = Modifier) {
+    val hostState = remember { CouiSnackbarHostState() }
+    var tone by remember { mutableStateOf(UiMessageTone.Success) }
+
+    ObserveAsEvents(UiMessageBus.messages) { message ->
+        tone = message.tone
+        hostState.showSnackbar(message.text)
+    }
+
+    CouiSnackbarHost(
+        state = hostState,
+        modifier = modifier,
+    ) { data ->
+        val (containerColor, contentColor) = couiToneColors(tone)
+        CouiSnackbar(
+            data = data,
+            colors = CouiSnackbarDefaults.snackbarColors(
+                containerColor = containerColor,
+                contentColor = contentColor,
+                actionContentColor = contentColor,
+                dismissActionContentColor = contentColor,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun couiToneColors(tone: UiMessageTone): Pair<Color, Color> {
+    val scheme = COUITheme.colorScheme
+    return when (tone) {
+        UiMessageTone.Error -> scheme.error to scheme.onError
+        UiMessageTone.Warning -> scheme.containerTheme to scheme.labelOnColor
         UiMessageTone.Success -> scheme.primary to scheme.onPrimary
     }
 }

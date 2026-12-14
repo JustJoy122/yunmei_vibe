@@ -342,6 +342,7 @@ fun rememberLoadingDialog(): LoadingDialogHandle {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> LoadingDialogMiuix(visible)
+        UiMode.Coui -> LoadingDialogCoui(visible)
         else -> LoadingDialogMaterial(visible)
     }
 

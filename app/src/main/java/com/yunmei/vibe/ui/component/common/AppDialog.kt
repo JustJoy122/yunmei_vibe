@@ -4,7 +4,8 @@ import com.yunmei.vibe.ui.component.coui.couiDialogBlur
 import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
-import io.github.suqi8.coui.kmp.basic.TextButton as CouiTextButton
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -180,6 +181,16 @@ private fun AppConfirmDialogCoui(
     // OverlayDialog 挂在根 Scaffold 的弹层里，才能吃到页面录制的背景模糊；
     // WindowDialog 是独立窗口，采样不到页面内容。
     val backdropActive = isCouiBackdropActive()
+    val cancelText = visuals.dismiss ?: stringResource(id = android.R.string.cancel)
+    val confirmText = visuals.confirm ?: stringResource(id = android.R.string.ok)
+    val onCancel: () -> Unit = {
+        dismiss()
+        showDialog.value = false
+    }
+    val onConfirm: () -> Unit = {
+        confirm()
+        showDialog.value = false
+    }
     CouiOverlayDialog(
         show = showDialog.value,
         backgroundModifier = Modifier.couiDialogBlur(),
@@ -194,33 +205,27 @@ private fun AppConfirmDialogCoui(
         enableWindowDim = !backdropActive,
         title = visuals.title,
         summary = plainTextForCoui(visuals.content, visuals.isMarkdown, visuals.isHtml),
-        onDismissRequest = {
-            dismiss()
-            showDialog.value = false
-        },
+        onDismissRequest = onCancel,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.padding(top = 12.dp)
-        ) {
-            CouiTextButton(
-                text = visuals.dismiss ?: stringResource(id = android.R.string.cancel),
-                onClick = {
-                    dismiss()
-                    showDialog.value = false
-                },
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(20.dp))
-            CouiTextButton(
-                text = visuals.confirm ?: stringResource(id = android.R.string.ok),
-                onClick = {
-                    confirm()
-                    showDialog.value = false
-                },
-                modifier = Modifier.weight(1f),
-            )
-        }
+        // 官方弹窗按钮条：胶囊按钮、副按钮与主按钮左右并排（放不下自动纵向堆叠），
+        // 破坏性操作走 neutral（COUI 把它画成错误色），普通确认走 positive 并标记 recommended。
+        DialogButtonBar(
+            negative = DialogButtonBarAction(text = cancelText, onClick = onCancel),
+            positive = if (visuals.destructive) {
+                null
+            } else {
+                DialogButtonBarAction(
+                    text = confirmText,
+                    recommended = true,
+                    onClick = onConfirm,
+                )
+            },
+            neutral = if (visuals.destructive) {
+                DialogButtonBarAction(text = confirmText, onClick = onConfirm)
+            } else {
+                null
+            },
+        )
     }
 }
 

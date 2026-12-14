@@ -22,6 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
+import com.yunmei.vibe.ui.component.coui.couiDialogBlur
+import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -53,49 +62,83 @@ fun SteppedWarningDialog(
 ) {
     if (step <= 0) return
 
-    if (LocalUiMode.current == UiMode.Miuix) {
-        OverlayDialog(
-            show = true,
-            title = null,
-            onDismissRequest = onDismiss,
-            content = {
-                SteppedWarningText(step = step, texts = texts, miuix = true)
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    MiuixTextButton(
-                        modifier = Modifier.weight(1f),
-                        text = dismissText,
-                        onClick = onDismiss,
-                    )
-                    Spacer(modifier = Modifier.width(20.dp))
-                    MiuixTextButton(
-                        modifier = Modifier.weight(1f),
+    when (LocalUiMode.current) {
+        UiMode.Miuix -> {
+            OverlayDialog(
+                show = true,
+                title = null,
+                onDismissRequest = onDismiss,
+                content = {
+                    SteppedWarningText(step = step, texts = texts, miuix = true)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        MiuixTextButton(
+                            modifier = Modifier.weight(1f),
+                            text = dismissText,
+                            onClick = onDismiss,
+                        )
+                        Spacer(modifier = Modifier.width(20.dp))
+                        MiuixTextButton(
+                            modifier = Modifier.weight(1f),
+                            text = confirmText,
+                            onClick = onConfirm,
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                        )
+                    }
+                },
+            )
+        }
+
+        UiMode.Coui -> {
+            // COUI：官方 OverlayDialog + DialogButtonBar，文本用 COUI 字阶（标题 headlineS、正文 bodyS），
+            // 强警告级正文走 error 色，与 COUI 弹窗默认样式一致。
+            val backdropActive = isCouiBackdropActive()
+            HideCouiBottomBarWhileComposed()
+            CouiOverlayDialog(
+                show = true,
+                backgroundModifier = if (backdropActive) Modifier.couiDialogBlur() else Modifier,
+                backgroundColor = if (backdropActive) {
+                    Color.Transparent
+                } else {
+                    COUITheme.colorScheme.backgroundWithCard
+                },
+                materialStroke = true,
+                enableWindowDim = !backdropActive,
+                title = null,
+                onDismissRequest = onDismiss,
+            ) {
+                SteppedWarningTextCoui(step = step, texts = texts)
+                DialogButtonBar(
+                    negative = DialogButtonBarAction(text = dismissText, onClick = onDismiss),
+                    positive = DialogButtonBarAction(
                         text = confirmText,
+                        recommended = true,
                         onClick = onConfirm,
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
-                }
-            },
-        )
-    } else {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = null,
-            text = {
-                // 独立窗口里的返回事件要桥接给 miuix-nav，否则按返回键关不掉这个弹窗。
-                WindowNavigationEventBridge()
-                SteppedWarningText(step = step, texts = texts, miuix = false)
-            },
-            confirmButton = {
-                TextButton(onClick = onConfirm) { Text(text = confirmText) }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) { Text(text = dismissText) }
-            },
-        )
+                    ),
+                )
+            }
+        }
+
+        else -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = null,
+                text = {
+                    // 独立窗口里的返回事件要桥接给 miuix-nav，否则按返回键关不掉这个弹窗。
+                    WindowNavigationEventBridge()
+                    SteppedWarningText(step = step, texts = texts, miuix = false)
+                },
+                confirmButton = {
+                    TextButton(onClick = onConfirm) { Text(text = confirmText) }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) { Text(text = dismissText) }
+                },
+            )
+        }
     }
 }
 
@@ -158,6 +201,47 @@ private fun SteppedWarningText(
     }
 }
 
+/** COUI 版标题 + 正文：标题 headlineS、正文 bodyS，强警告级正文用 error 色。 */
+@Composable
+private fun SteppedWarningTextCoui(
+    step: Int,
+    texts: (Int) -> WarningStepText,
+) {
+    AnimatedContent(
+        targetState = step,
+        transitionSpec = {
+            val spec = tween<Float>(durationMillis = STEP_TRANSITION_MS)
+            (
+                fadeIn(animationSpec = spec) +
+                    slideInVertically(animationSpec = tween(durationMillis = STEP_TRANSITION_MS)) { it / 4 }
+                ).togetherWith(fadeOut(animationSpec = spec))
+        },
+        label = "warningStepCoui",
+    ) { current ->
+        val stepText = texts(current)
+        Column {
+            CouiText(
+                text = stepText.title,
+                style = COUITheme.textStyles.headlineS,
+                color = COUITheme.colorScheme.labelPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            CouiText(
+                text = stepText.message,
+                style = COUITheme.textStyles.bodyS,
+                color = if (stepText.isStrong) {
+                    COUITheme.colorScheme.error
+                } else {
+                    COUITheme.colorScheme.labelSecondary
+                },
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
 /**
  * 某一级的标题与正文。
  *

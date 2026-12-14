@@ -9,27 +9,29 @@
 
 package com.yunmei.vibe.ui.component.coui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.component.ActionMenuItem
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
-import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet as CouiOverlayBottomSheet
+import io.github.suqi8.coui.kmp.preference.ArrowPreference as CouiArrowPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 /**
  * COUI 风格的动作面板。
@@ -37,6 +39,10 @@ import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
  * 用 [CouiOverlayBottomSheet] 而不是 `WindowBottomSheet`：前者挂在页面的根 Scaffold 上，
  * 才能采到 `CouiScreenTemplate` 录制的内容层，得到与对话框一致的材质模糊；
  * 后者是独立窗口，采样不到页面内容。
+ *
+ * 内容结构照抄官方 `demo/dialogs/BottomSheetDemo.kt`：面板本身不加内边距，
+ * 内容用 `LazyColumn` + `contentPadding(horizontal = 16.dp)`，动作放进一张
+ * `secondaryContainer` 卡片，行用 `ArrowPreference`，分割线由 `CardListGroup` 负责。
  *
  * @param show 是否展开，`false` 时整个组合不产生内容
  * @param items 条目（图标 + 文案 + 点击），与 Material/Miuix 共用同一模型
@@ -58,45 +64,52 @@ fun CouiActionSheet(
     CouiOverlayBottomSheet(
         show = true,
         title = title,
-        backgroundModifier = Modifier.couiDialogBlur(),
+        backgroundModifier = if (backdropActive) Modifier.couiDialogBlur() else Modifier,
         backgroundColor = if (backdropActive) {
             Color.Transparent
         } else {
             colorScheme.cardBackground
         },
-        materialStroke = true,
+        materialStroke = backdropActive,
         // 与 AppConfirmDialog 同理：模糊生效时不再叠 window dim，否则两层半透明会发灰。
         enableWindowDim = !backdropActive,
         showDragHandle = true,
         onDismissRequest = onDismiss,
     ) {
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+                .scrollEndHaptic()
+                .overScrollVertical(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
         ) {
-            items.forEach { item ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(COUIRoundCorner.M))
-                        .clickable { item.onClick() }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            item {
+                Card(
+                    modifier = Modifier.padding(bottom = 12.dp),
+                    colors = CardDefaults.defaultColors(color = colorScheme.secondaryContainer),
                 ) {
-                    CouiIcon(
-                        imageVector = item.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = colorScheme.labelSecondary,
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    CouiText(
-                        text = item.label,
-                        style = COUITheme.textStyles.bodyM,
-                        color = colorScheme.labelPrimary,
-                    )
+                    CardListGroup {
+                        items.forEach { item ->
+                            item {
+                                CouiArrowPreference(
+                                    title = item.label,
+                                    startAction = {
+                                        CouiIcon(
+                                            imageVector = item.icon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    },
+                                    onClick = { item.onClick() },
+                                )
+                            }
+                        }
+                    }
                 }
+                // 让最后一行避开导航栏与手势条，与官方 Demo 的 SheetBottomSpacer 一致。
+                Spacer(
+                    modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars),
+                )
             }
         }
     }

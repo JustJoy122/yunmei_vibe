@@ -114,6 +114,7 @@ fun CouiSendLogSheet(onDismiss: () -> Unit) {
 
     CouiActionSheet(
         show = true,
+        title = sendLog,
         items = items,
         onDismiss = onDismiss,
     )

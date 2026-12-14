@@ -332,6 +332,7 @@ fun BackupRestoreEntry() {
             // COUI 用自绘的 CouiActionSheet（OverlayBottomSheet + 材质模糊），与 Material/Miuix 两套面板同语义。
             UiMode.Coui -> CouiActionSheet(
                 show = true,
+                title = stringResource(R.string.backup_restore_title),
                 items = items,
                 onDismiss = { showChooser = false },
             )

@@ -31,15 +31,13 @@ import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Album
 import io.github.suqi8.coui.kmp.icon.extended.Photos
 import com.yunmei.vibe.ui.component.ActionMenuItem
-import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
-import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
+import com.yunmei.vibe.ui.component.common.AppActionSheet
 import com.yunmei.vibe.ui.util.decodeQrFromUri
 import com.yunmei.vibe.ui.util.rememberPermissionRequester
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 
 /**
  * 「扫码添加门锁」弹窗菜单。
@@ -154,27 +152,12 @@ fun ScanAddLockMenu(
 
     )
 
-    when (LocalUiMode.current) {
-        UiMode.Miuix -> ActionMenuDialog(
-            show = show,
-            title = title,
-            items = items,
-            onDismissRequest = onDismissRequest,
-        )
-
-        UiMode.Coui -> CouiActionSheet(
-            show = show,
-            items = items,
-            onDismiss = onDismissRequest,
-        )
-
-        else -> if (show) {
-            ActionMenuBottomSheet(
-                items = items,
-                onDismiss = onDismissRequest,
-            )
-        }
-    }
+    AppActionSheet(
+        show = show,
+        title = title,
+        items = items,
+        onDismissRequest = onDismissRequest,
+    )
 }
 
 /** 在应用私有缓存目录创建拍照临时文件，并返回 FileProvider 的 content:// Uri。 */

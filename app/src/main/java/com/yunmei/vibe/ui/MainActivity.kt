@@ -625,8 +625,26 @@ fun MainScreen(
                     }
                 }
 
-                else -> Scaffold(
+                UiMode.Miuix -> Scaffold(
                     snackbarHost = { GlobalMessageHost() },
+                ) { _ ->
+                    Row {
+                        SideRail(
+                            blurBackdrop = blurBackdrop,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .consumeWindowInsets(startInsets)
+                        ) {
+                            pagerContent(navBarBottomPadding, null)
+                        }
+                    }
+                }
+
+                UiMode.Coui -> CouiScaffold(
+                    snackbarHost = { GlobalMessageHost() },
+                    containerColor = COUITheme.colorScheme.background,
                 ) { _ ->
                     Row {
                         SideRail(
@@ -670,9 +688,10 @@ fun MainScreen(
                 UiMode.Coui -> CouiBackdropHost { couiBackdrop ->
                     val couiBottomBarState = remember { CouiBottomBarState() }
                     CompositionLocalProvider(LocalCouiBottomBarState provides couiBottomBarState) {
-                        Scaffold(
+                        CouiScaffold(
                             snackbarHost = { GlobalMessageHost() },
                             bottomBar = { if (!couiBottomBarState.hidden) bottomBar(couiBackdrop) },
+                            containerColor = COUITheme.colorScheme.background,
                         ) { innerPadding ->
                             pagerContent(innerPadding.calculateBottomPadding(), couiBackdrop)
                         }

@@ -47,12 +47,11 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.WarningLevel
+import com.yunmei.vibe.ui.component.common.AppActionSheet
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
-import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
-import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextField
@@ -60,7 +59,6 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
-import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 import com.yunmei.vibe.ui.component.coui.CouiInputDialog
 
 /** 备份/还原的两个动作。 */
@@ -315,28 +313,13 @@ fun BackupRestoreEntry() {
                 openLauncher.launch(arrayOf("*/*"))
             },
         )
-        when (uiMode) {
-            UiMode.Miuix -> ActionMenuDialog(
-                show = true,
-                title = stringResource(R.string.backup_restore_title),
-                summary = stringResource(R.string.backup_restore_hint),
-                items = items,
-                onDismissRequest = { showChooser = false },
-            )
-
-            UiMode.Material -> ActionMenuBottomSheet(
-                items = items,
-                onDismiss = { showChooser = false },
-            )
-
-            // COUI 用自绘的 CouiActionSheet（OverlayBottomSheet + 材质模糊），与 Material/Miuix 两套面板同语义。
-            UiMode.Coui -> CouiActionSheet(
-                show = true,
-                title = stringResource(R.string.backup_restore_title),
-                items = items,
-                onDismiss = { showChooser = false },
-            )
-        }
+        AppActionSheet(
+            show = true,
+            title = stringResource(R.string.backup_restore_title),
+            summary = stringResource(R.string.backup_restore_hint),
+            items = items,
+            onDismissRequest = { showChooser = false },
+        )
     }
 
     // 2. 口令输入（按主题分派）

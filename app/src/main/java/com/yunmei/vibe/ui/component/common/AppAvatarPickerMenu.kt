@@ -31,15 +31,12 @@ import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Album
 import io.github.suqi8.coui.kmp.icon.extended.Photos
 import com.yunmei.vibe.ui.component.ActionMenuItem
-import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
-import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
 import com.yunmei.vibe.ui.component.profile.AvatarImage
 import com.yunmei.vibe.ui.util.rememberPermissionRequester
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 
 /**
  * 换头像的来源菜单：拍照 / 从相册选择。
@@ -155,36 +152,13 @@ fun AppAvatarPickerMenu(
         },
     )
 
-    // 容器分派留在组件内部：调用方不再关心当前是哪个主题。
-    when (LocalUiMode.current) {
-        UiMode.Miuix -> ActionMenuDialog(
-            show = show,
-            title = title,
-            items = items,
-            onDismissRequest = onDismissRequest,
-        )
-
-        UiMode.Material -> if (show) {
-            ActionMenuBottomSheet(
-                items = items,
-                onDismiss = onDismissRequest,
-            )
-        }
-
-        // COUI 用自绘的 CouiActionSheet（OverlayBottomSheet + 材质模糊），与 Material/Miuix 两套面板同语义。
-        UiMode.Coui -> CouiActionSheet(
-            show = show,
-            items = items,
-            onDismiss = onDismissRequest,
-        )
-
-        UiMode.Material -> if (show) {
-            ActionMenuBottomSheet(
-                items = items,
-                onDismiss = onDismissRequest,
-            )
-        }
-    }
+    // 容器分派交给统一中间件：调用方不再关心当前是哪个主题。
+    AppActionSheet(
+        show = show,
+        title = title,
+        items = items,
+        onDismissRequest = onDismissRequest,
+    )
 }
 
 /** 在私有缓存目录创建拍照临时文件并返回 FileProvider 的 content:// Uri。 */

@@ -69,11 +69,11 @@ fun rememberCouiSheetPanel(): CouiPanelMaterial {
 @Composable
 fun CouiAlertDialog(
     show: Boolean,
+    modifier: Modifier = Modifier,
     title: String? = null,
     summary: String? = null,
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
     customContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -103,6 +103,7 @@ fun CouiInputDialog(
     show: Boolean,
     value: String,
     onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
     title: String? = null,
     summary: String? = null,
     label: String = "",
@@ -113,7 +114,6 @@ fun CouiInputDialog(
     neutral: DialogButtonBarAction? = null,
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     if (show) HideCouiBottomBarWhileComposed()
     val panel = rememberCouiDialogPanel()

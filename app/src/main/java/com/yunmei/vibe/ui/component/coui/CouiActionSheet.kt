@@ -12,10 +12,12 @@ package com.yunmei.vibe.ui.component.coui
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -101,7 +103,9 @@ fun CouiActionSheet(
                 }
                 // 让最后一行避开导航栏与手势条，与官方 Demo 的 SheetBottomSpacer 一致。
                 Spacer(
-                    modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars),
+                    modifier = Modifier.windowInsetsBottomHeight(
+                        WindowInsets.navigationBars.union(WindowInsets.captionBar),
+                    ),
                 )
             }
         }

@@ -30,11 +30,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 全局跨页面提示宿主。
  *
- * 两套主题各自使用**本方原生** Snackbar 组件，圆角、背景、字体全部由各自主题决定，
+ * 三套主题各自使用**本方原生** Snackbar 组件，圆角、背景、字体全部由各自主题决定，
  * 不出现只适配一套主题的情况：
  * - Material：模板 `ui/component/material/SnackBar.kt` 的 `SnackBarHost`
  *   （KernelSU-Style-UI-Kit 原样复用，含滑动消除）+ Material 3 `Snackbar`；
- * - Miuix：Miuix 官方 `SnackbarHost` / `Snackbar`（`top.yukonga.miuix.kmp.basic`）。
+ * - Miuix：Miuix 官方 `SnackbarHost` / `Snackbar`（`top.yukonga.miuix.kmp.basic`）；
+ * - COUI：COUI 官方 `SnackbarHost` / `Snackbar`（`io.github.suqi8.coui.kmp.basic`）。
  *
  * 颜色只按 [UiMessageTone] 语义取色，全部来自各主题的 ColorScheme，无任何硬编码色值。
  * 提示由 [UiMessageBus] 缓冲投递，因此「先发提示、再返回」也能在目标页弹出。
@@ -45,7 +46,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun GlobalMessageHost(modifier: Modifier = Modifier) {
     when (LocalUiMode.current) {
         UiMode.Miuix -> MiuixMessageHost(modifier)
-        else -> MaterialMessageHost(modifier)
+        UiMode.Coui -> CouiMessageHost(modifier)
+        UiMode.Material -> MaterialMessageHost(modifier)
     }
 }
 
@@ -159,7 +161,7 @@ private fun couiToneColors(tone: UiMessageTone): Pair<Color, Color> {
     val scheme = COUITheme.colorScheme
     return when (tone) {
         UiMessageTone.Error -> scheme.error to scheme.onError
-        UiMessageTone.Warning -> scheme.containerTheme to scheme.labelOnColor
+        UiMessageTone.Warning -> scheme.containerYellow to scheme.labelPrimary
         UiMessageTone.Success -> scheme.primary to scheme.onPrimary
     }
 }

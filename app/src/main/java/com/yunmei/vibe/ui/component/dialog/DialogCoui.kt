@@ -11,13 +11,9 @@ package com.yunmei.vibe.ui.component.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
-import com.yunmei.vibe.ui.component.coui.couiDialogBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
+import com.yunmei.vibe.ui.component.coui.rememberCouiDialogPanel
 import io.github.suqi8.coui.kmp.overlay.OverlayLoadingDialog as CouiOverlayLoadingDialog
-import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /**
  * 加载中弹窗（COUI）。
@@ -29,18 +25,12 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 fun LoadingDialogCoui(showDialog: MutableState<Boolean>) {
     if (!showDialog.value) return
     HideCouiBottomBarWhileComposed()
-    val backdropActive = isCouiBackdropActive()
+    val panel = rememberCouiDialogPanel()
     CouiOverlayLoadingDialog(
         show = true,
-        backgroundModifier = if (backdropActive) Modifier.couiDialogBlur() else Modifier,
-        backgroundColor = if (backdropActive) {
-            Color.Transparent
-        } else {
-            COUITheme.colorScheme.backgroundWithCard
-        },
-        materialStroke = true,
-        // 与 ConfirmDialog 同理：模糊生效时不再叠 window dim。
-        enableWindowDim = !backdropActive,
+        backgroundModifier = panel.backgroundModifier,
+        backgroundColor = panel.backgroundColor,
+        materialStroke = panel.materialStroke,
         // 加载中不可取消：不传 onDismissRequest，用户只能等操作结束。
         onDismissRequest = null,
     )

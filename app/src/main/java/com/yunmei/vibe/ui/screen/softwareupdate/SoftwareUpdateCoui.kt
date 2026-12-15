@@ -35,14 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
 import io.github.suqi8.coui.kmp.icon.extended.Download
 import io.github.suqi8.coui.kmp.icon.extended.Ok
 import io.github.suqi8.coui.kmp.icon.extended.Sort
 import io.github.suqi8.coui.kmp.icon.extended.Update
-import com.yunmei.vibe.ui.component.coui.couiDialogBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
+import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -64,7 +61,6 @@ import io.github.suqi8.coui.kmp.basic.Switch as CouiSwitch
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
-import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
 
 @Composable
 internal fun SoftwareUpdateCoui(
@@ -84,19 +80,11 @@ internal fun SoftwareUpdateCoui(
         // Scaffold 的弹层列表注册，写在模板外就找不到宿主，点了不会显示。
         overlayContent = {
         if (showSourceDialog) {
-            HideCouiBottomBarWhileComposed()
-            CouiOverlayDialog(
+            CouiAlertDialog(
                 show = true,
-                backgroundModifier = Modifier.couiDialogBlur(),
-                backgroundColor = if (isCouiBackdropActive()) {
-                    Color.Transparent
-                } else {
-                    COUITheme.colorScheme.backgroundWithCard
-                },
-                materialStroke = true,
                 title = stringResource(R.string.software_update_choose_source),
                 onDismissRequest = { showSourceDialog = false },
-            ) {
+                customContent = {
                 Column(modifier = Modifier.padding(top = 8.dp)) {
                     Row(
                         modifier = Modifier
@@ -155,7 +143,9 @@ internal fun SoftwareUpdateCoui(
                         }
                     }
                 }
-            }
+                },
+                content = {},
+            )
         }
         },
         bottomBar = {

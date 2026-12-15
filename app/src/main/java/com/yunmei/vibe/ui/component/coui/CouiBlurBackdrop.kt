@@ -203,6 +203,20 @@ fun Modifier.couiDialogBlur(): Modifier {
 }
 
 /**
+ * 底部面板模糊（`BOTTOM_SHEET` 档 → bottomSheet 预设），与官方 `PanelBlur.kt` 的
+ * `MaterialBlurDefaults::bottomSheet` 对齐。
+ */
+@Composable
+fun Modifier.couiBottomSheetBlur(): Modifier {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return Modifier
+    if (LocalCouiBackdrop.current == null) return Modifier
+    if (!isRuntimeShaderSupported()) return Modifier
+    return couiBlurBackdrop(
+        style = MaterialBlurDefaults.bottomSheet(COUITheme.colorScheme.isDark),
+    )
+}
+
+/**
  * 把 COUI 的「视图模糊」接到 [MaterialBackdropProvider] 上，供 `FloatingNavigationBar` 的
  * `materialEffect` 采样。
  *

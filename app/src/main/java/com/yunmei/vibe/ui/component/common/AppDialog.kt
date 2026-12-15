@@ -1,9 +1,6 @@
 package com.yunmei.vibe.ui.component.common
 
-import com.yunmei.vibe.ui.component.coui.couiDialogBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
-import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
+import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import androidx.compose.foundation.layout.Arrangement
@@ -38,8 +35,7 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
-import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
-import com.yunmei.vibe.ui.component.coui.LocalCouiDialogHostAvailable
+
 
 /**
  * 确认对话框（替代直接使用 AlertDialog / WindowDialog）。
@@ -128,15 +124,7 @@ private fun AppConfirmDialogMaterial(
 }
 
 /**
- * COUI 分支：使用 COUI 的 `WindowDialog`，按钮用 COUI 的 `TextButton`。
- *
- * 与 Material/Miuix 分支的差异（暂时接受）：
- * - Markdown/HTML 内容不做富文本渲染，只按纯文本展示；
- * - 破坏性操作用 `visuals.destructive` 控制主按钮颜色，COUI 的
- *   `textButtonColors()` 目前没有暴露 error 档，故仅做提示文案层面的区分。
- */
-/**
- * COUI 的 `WindowDialog` 的 `summary` 只有纯文本插槽，没有富文本渲染。
+ * COUI 的 `OverlayDialog` 的 `summary` 只有纯文本插槽，没有富文本渲染。
  *
  * 这里做一次极简的标记剥离：保留全部文字内容，只去掉标题井号、加粗/斜体星号、
  * 行内代码反引号、链接的方括号与圆括号，以及 HTML 标签。提示依然可读，
@@ -161,6 +149,13 @@ private fun plainTextForCoui(source: String?, isMarkdown: Boolean, isHtml: Boole
         .trim()
 }
 
+/**
+ * COUI 分支：所有 COUI 确认框统一走 [CouiAlertDialog]（官方 `OverlayDialog` 的包装，
+ * 统一了材质模糊、底色、描边、圆角、边距与 window dim），按钮条统一用官方 `DialogButtonBar`。
+ *
+ * 与 Material/Miuix 分支的差异：Markdown/HTML 内容不做富文本渲染，只按纯文本展示。
+ * 破坏性操作的确认按钮走 `neutral`（COUI 把 `neutral` 画成 error 色文字）。
+ */
 @Composable
 private fun AppConfirmDialogCoui(
     visuals: ConfirmDialogVisuals,
@@ -168,19 +163,6 @@ private fun AppConfirmDialogCoui(
     dismiss: () -> Unit,
     showDialog: MutableState<Boolean>,
 ) {
-    // COUI 的 OverlayDialog 挂在页面 Scaffold 的弹层列表里；组合在模板之外（例如共享页面
-    // 里与 `when` 平级调用的 `rememberConfirmDialog`）时找不到宿主，弹窗根本不会渲染，表现
-    // 为「点了没反应」。这种情况回退到平台 AlertDialog，保证确认框照样能弹出来。
-    if (!LocalCouiDialogHostAvailable.current) {
-        AppConfirmDialogMaterial(visuals, confirm, dismiss, showDialog)
-        return
-    }
-    // 弹窗打开期间让底栏让位：COUI 的 OverlayDialog 挂在页面 Scaffold 上，
-    // 外壳的底栏画在它之上，不隐藏就会压住弹窗底部的按钮。
-    if (showDialog.value) HideCouiBottomBarWhileComposed()
-    // OverlayDialog 挂在根 Scaffold 的弹层里，才能吃到页面录制的背景模糊；
-    // WindowDialog 是独立窗口，采样不到页面内容。
-    val backdropActive = isCouiBackdropActive()
     val cancelText = visuals.dismiss ?: stringResource(id = android.R.string.cancel)
     val confirmText = visuals.confirm ?: stringResource(id = android.R.string.ok)
     val onCancel: () -> Unit = {
@@ -191,18 +173,8 @@ private fun AppConfirmDialogCoui(
         confirm()
         showDialog.value = false
     }
-    CouiOverlayDialog(
+    CouiAlertDialog(
         show = showDialog.value,
-        backgroundModifier = Modifier.couiDialogBlur(),
-        backgroundColor = if (backdropActive) {
-            Color.Transparent
-        } else {
-            COUITheme.colorScheme.backgroundWithCard
-        },
-        materialStroke = true,
-        // 模糊已经充当遮罩：再叠一层 COUI 的 window dim，两层半透明相加就会发灰发脏。
-        // 没有模糊（低版本 / 无 backdrop）时仍保留原生 dim，保证弹窗与背景可区分。
-        enableWindowDim = !backdropActive,
         title = visuals.title,
         summary = plainTextForCoui(visuals.content, visuals.isMarkdown, visuals.isHtml),
         onDismissRequest = onCancel,

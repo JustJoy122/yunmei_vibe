@@ -22,13 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
-import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
-import com.yunmei.vibe.ui.component.coui.couiDialogBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
+import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
-import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import com.yunmei.vibe.ui.LocalUiMode
@@ -93,20 +89,10 @@ fun SteppedWarningDialog(
         }
 
         UiMode.Coui -> {
-            // COUI：官方 OverlayDialog + DialogButtonBar，文本用 COUI 字阶（标题 headlineS、正文 bodyS），
-            // 强警告级正文走 error 色，与 COUI 弹窗默认样式一致。
-            val backdropActive = isCouiBackdropActive()
-            HideCouiBottomBarWhileComposed()
-            CouiOverlayDialog(
+            // COUI：统一走 [CouiAlertDialog]（官方 OverlayDialog 封装，统一材质模糊、底色、描边与 window dim），
+            // 文本用 COUI 字阶（标题 headlineS、正文 bodyS），强警告级正文走 error 色。
+            CouiAlertDialog(
                 show = true,
-                backgroundModifier = if (backdropActive) Modifier.couiDialogBlur() else Modifier,
-                backgroundColor = if (backdropActive) {
-                    Color.Transparent
-                } else {
-                    COUITheme.colorScheme.backgroundWithCard
-                },
-                materialStroke = true,
-                enableWindowDim = !backdropActive,
                 title = null,
                 onDismissRequest = onDismiss,
             ) {

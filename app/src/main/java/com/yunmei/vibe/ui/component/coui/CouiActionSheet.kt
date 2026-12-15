@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import io.github.suqi8.coui.kmp.basic.Card
@@ -60,19 +59,13 @@ fun CouiActionSheet(
     // 面板挂在页面自己的 Scaffold 上，底栏在外壳 Scaffold 上，不隐藏就会被底栏压住。
     HideCouiBottomBarWhileComposed()
     val colorScheme = COUITheme.colorScheme
-    val backdropActive = isCouiBackdropActive()
+    val panel = rememberCouiSheetPanel()
     CouiOverlayBottomSheet(
         show = true,
         title = title,
-        backgroundModifier = if (backdropActive) Modifier.couiDialogBlur() else Modifier,
-        backgroundColor = if (backdropActive) {
-            Color.Transparent
-        } else {
-            colorScheme.cardBackground
-        },
-        materialStroke = backdropActive,
-        // 与 AppConfirmDialog 同理：模糊生效时不再叠 window dim，否则两层半透明会发灰。
-        enableWindowDim = !backdropActive,
+        backgroundModifier = panel.backgroundModifier,
+        backgroundColor = panel.backgroundColor,
+        materialStroke = panel.materialStroke,
         showDragHandle = true,
         onDismissRequest = onDismiss,
     ) {

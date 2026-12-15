@@ -16,16 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
-import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
-import com.yunmei.vibe.ui.component.coui.couiDialogBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
+import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import com.yunmei.vibe.ui.util.LatestVersionInfo
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 import io.github.suqi8.coui.kmp.basic.LinearProgressIndicator as CouiLinearProgressIndicator
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
-import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
@@ -37,23 +34,13 @@ fun UpdateDialogCoui(
     onPrimary: () -> Unit,
 ) {
     val busy = state is UpdateDownloadState.Downloading || state is UpdateDownloadState.Verifying
-    HideCouiBottomBarWhileComposed()
-    val backdropActive = isCouiBackdropActive()
-    CouiOverlayDialog(
+    CouiAlertDialog(
         show = true,
-        backgroundModifier = if (backdropActive) Modifier.couiDialogBlur() else Modifier,
-        backgroundColor = if (backdropActive) {
-            androidx.compose.ui.graphics.Color.Transparent
-        } else {
-            COUITheme.colorScheme.backgroundWithCard
-        },
-        materialStroke = true,
-        enableWindowDim = !backdropActive,
         title = stringResource(R.string.update_available_title),
         summary = stringResource(R.string.update_available_message, info.versionName),
         onDismissRequest = { if (!busy) onLater() },
+        customContent = { UpdateProgressCoui(state = state) },
     ) {
-        UpdateProgressCoui(state = state)
         DialogButtonBar(
             // 三个动作照 COUI 的三键条：negative=稍后、neutral=跳过此版本、positive=主操作。
             negative = DialogButtonBarAction(

@@ -1,7 +1,6 @@
 package com.yunmei.vibe.ui
 
 import io.github.suqi8.coui.kmp.basic.Scaffold as CouiScaffold
-import com.yunmei.vibe.ui.component.coui.LocalCouiDialogHostAvailable
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import androidx.compose.foundation.background
 import androidx.compose.runtime.mutableIntStateOf
@@ -432,13 +431,11 @@ class MainActivity : ComponentActivity() {
                         // COUI：外层用官方 Scaffold 铺主题底色，并充当全应用的弹层宿主。
                         // 页面自己的 COUI Scaffold 只负责页内弹层；页面之外（rememberConfirmDialog
                         // 这类在模板外组合的确认框）需要渲染到根 Scaffold 的弹层列表里才能显示。
-                        UiMode.Coui -> CompositionLocalProvider(LocalCouiDialogHostAvailable provides true) {
-                            CouiScaffold(
-                                modifier = Modifier.fillMaxSize(),
-                                containerColor = COUITheme.colorScheme.background,
-                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                            ) { navDisplay() }
-                        }
+                        UiMode.Coui -> CouiScaffold(
+                            modifier = Modifier.fillMaxSize(),
+                            containerColor = COUITheme.colorScheme.background,
+                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        ) { navDisplay() }
                     }
                 }
             }

@@ -53,15 +53,6 @@ import io.github.suqi8.coui.kmp.basic.rememberScrollBarAdapter
  */
 val LocalCouiPageContentPadding = staticCompositionLocalOf { PaddingValues(0.dp) }
 
-/**
- * 当前组合树里是否真的有一个 COUI 弹层宿主（`CouiScaffold`）。
- *
- * COUI 的 OverlayDialog / OverlayBottomSheet 把状态注册进最近的 Scaffold 的弹层列表，
- * 组合在模板之外（例如共享页面里与 `when` 平级的确认框）就找不到宿主，弹窗不会被渲染、
- * 点击表现为「没反应」。COUI 分支的对话框据此判断并回退到平台对话框。
- */
-val LocalCouiDialogHostAvailable = staticCompositionLocalOf { false }
-
 /** 内容区与底栏之间的收尾间距，对齐官方 `AppPageContentPadding` 的 12dp。 */
 private val ContentBottomTailGap = 12.dp
 
@@ -127,16 +118,14 @@ fun CouiScreenTemplate(
             },
             containerColor = COUITheme.colorScheme.backgroundWithCard,
         ) { paddingValues ->
-            CompositionLocalProvider(LocalCouiDialogHostAvailable provides true) {
-                ContentWithInsetsAndScroll(
-                    paddingValues = paddingValues,
-                    extraBottomPadding = extraBottomPadding,
-                    topBar = topBar,
-                    backdrop = backdrop,
-                    content = content,
-                    overlayContent = overlayContent,
-                )
-            }
+            ContentWithInsetsAndScroll(
+                paddingValues = paddingValues,
+                extraBottomPadding = extraBottomPadding,
+                topBar = topBar,
+                backdrop = backdrop,
+                content = content,
+                overlayContent = overlayContent,
+            )
         }
     }
 }
@@ -263,7 +252,6 @@ fun CouiLazyScreenTemplate(
                 )
             }
             val listState = rememberLazyListState()
-            CompositionLocalProvider(LocalCouiDialogHostAvailable provides true) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -289,7 +277,6 @@ fun CouiLazyScreenTemplate(
                 )
             }
             overlayContent()
-            }
         }
     }
 }

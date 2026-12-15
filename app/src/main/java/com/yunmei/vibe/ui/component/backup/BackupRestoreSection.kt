@@ -3,7 +3,6 @@ package com.yunmei.vibe.ui.component.backup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
-import io.github.suqi8.coui.kmp.overlay.OverlayInputDialog as CouiOverlayInputDialog
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import android.net.Uri
 import android.widget.Toast
@@ -62,6 +61,7 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 import com.yunmei.vibe.ui.component.coui.CouiActionSheet
+import com.yunmei.vibe.ui.component.coui.CouiInputDialog
 
 /** 备份/还原的两个动作。 */
 private enum class BackupAction { BACKUP, RESTORE }
@@ -107,7 +107,7 @@ private fun PasswordDialog(
     )
     val hint = stringResource(R.string.backup_password_hint)
     if (LocalUiMode.current == UiMode.Coui) {
-        CouiOverlayInputDialog(
+        CouiInputDialog(
             show = true,
             value = password,
             onValueChange = onPasswordChange,

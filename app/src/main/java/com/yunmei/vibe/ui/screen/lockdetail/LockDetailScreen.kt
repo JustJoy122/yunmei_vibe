@@ -88,15 +88,8 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.data.qrcode.QrCode
-import androidx.compose.ui.graphics.Color
-import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
-import com.yunmei.vibe.ui.component.coui.couiDialogBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
-import io.github.suqi8.coui.kmp.basic.TextField as CouiTextField
-import io.github.suqi8.coui.kmp.layout.DialogButtonBar as CouiDialogButtonBar
+import com.yunmei.vibe.ui.component.coui.CouiInputDialog
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
-import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
-import io.github.suqi8.coui.kmp.theme.COUITheme
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.dialog.ConfirmResult
@@ -898,38 +891,25 @@ internal fun AesKeyDialog(
         )
 
         UiMode.Coui -> {
-            // COUI 的覆层对话框（官方 Demo 默认的 Overlay 承载方式）：
-            // 模糊底色 + DialogButtonBar 胶囊按钮，与其余 COUI 弹窗同一套样式。
-            HideCouiBottomBarWhileComposed()
-            val backdropActive = isCouiBackdropActive()
-            CouiOverlayDialog(
+            // 统一走 [CouiInputDialog]（官方 OverlayInputDialog 封装）：材质、模糊、描边、
+            // 圆角、边距与按钮条全部来自中间件，不再单独拼装模糊底色与按钮条。
+            CouiInputDialog(
                 show = true,
+                value = value,
+                onValueChange = { value = it },
                 title = title,
-                summary = hint,
-                backgroundModifier = if (backdropActive) Modifier.couiDialogBlur() else Modifier,
-                backgroundColor = if (backdropActive) Color.Transparent else COUITheme.colorScheme.backgroundWithCard,
-                materialStroke = true,
-                enableWindowDim = !backdropActive,
+                label = hint,
+                negative = CouiDialogButtonBarAction(
+                    text = stringResource(R.string.cancel),
+                    onClick = onDismiss,
+                ),
+                positive = CouiDialogButtonBarAction(
+                    text = stringResource(R.string.confirm),
+                    recommended = true,
+                    onClick = { onConfirm(value.trim()) },
+                ),
                 onDismissRequest = onDismiss,
-            ) {
-                CouiTextField(
-                    value = value,
-                    onValueChange = { value = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                CouiDialogButtonBar(
-                    negative = CouiDialogButtonBarAction(
-                        text = stringResource(R.string.cancel),
-                        onClick = onDismiss,
-                    ),
-                    positive = CouiDialogButtonBarAction(
-                        text = stringResource(R.string.confirm),
-                        recommended = true,
-                        onClick = { onConfirm(value.trim()) },
-                    ),
-                )
-            }
+            )
         }
 
         else -> AlertDialog(

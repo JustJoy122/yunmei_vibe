@@ -47,18 +47,15 @@ import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
+import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
-import com.yunmei.vibe.ui.component.coui.couiDialogBlur
-import com.yunmei.vibe.ui.component.coui.isCouiBackdropActive
-import io.github.suqi8.coui.kmp.basic.Button as CouiButton
-import io.github.suqi8.coui.kmp.basic.HorizontalDivider as CouiHorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
-import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.preference.StatusSwitchingPreference as CouiStatusPreference
-import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
 
 /**
  * 门锁详情（COUI 分支）。
@@ -66,8 +63,7 @@ import com.yunmei.vibe.ui.component.coui.HideCouiBottomBarWhileComposed
  * 三组卡的字段与另外两套完全一致，只是：
  * - 「设为默认」用 [AppSettingItem]（开关）；
  * - 「删除」自绘一行，标题与图标用 `error` 色（[AppSettingRow] 不支持着色）；
- * - 「生成二维码」走 [CouiOverlayDialog]，并套上与 [com.yunmei.vibe.ui.component.common.AppDialog]
- *   相同的对话框材质（`backgroundModifier` 挂模糊、底色条件透明、`materialStroke`）。
+ * - 「生成二维码」走 [CouiAlertDialog]（统一中间件，材质与按钮条不再单独拼装）。
  */
 @Composable
 internal fun LockDetailScreenCoui(
@@ -335,9 +331,9 @@ private fun DestructiveRow(
 /**
  * 二维码弹窗（COUI）。
  *
- * COUI 的 `AppConfirmDialog` 只接受「标题 + 文本 + 双按钮」，没有自定义正文插槽，
- * 二维码是位图，塞不进去；这里用 [CouiOverlayDialog] 并把材质做成与 `AppDialog`
- * 完全一致的三件套（`backgroundModifier` 挂 dialog 模糊、底色条件透明、`materialStroke`）。
+ * 统一走 [CouiAlertDialog]（官方 `OverlayDialog` 的材质/模糊/描边/圆角/边距都来自中间件），
+ * 二维码与提示放进官方 `customContent` 插槽，按钮条用官方 `DialogButtonBar`，
+ * 不再手写按钮 `Row`。
  */
 @Composable
 private fun QrDialogCoui(
@@ -348,23 +344,17 @@ private fun QrDialogCoui(
     onCopyLink: () -> Unit,
 ) {
     if (!show) return
-    // 弹窗期间让底栏让位，避免浮动底栏压住二维码弹窗的按钮。
-    HideCouiBottomBarWhileComposed()
     val qrImage = rememberShareQrImage(lock)
     val qrAlpha by animateFloatAsState(
         targetValue = if (qrImage != null) 1f else 0f,
         label = "qrFadeCoui",
     )
     val colorScheme = COUITheme.colorScheme
-    val backdropActive = isCouiBackdropActive()
-    CouiOverlayDialog(
+    CouiAlertDialog(
         show = show,
         title = stringResource(R.string.lock_detail_share_qr),
         onDismissRequest = onToggle,
-        backgroundModifier = Modifier.couiDialogBlur(),
-        backgroundColor = if (backdropActive) Color.Transparent else colorScheme.backgroundWithCard,
-        materialStroke = true,
-        content = {
+        customContent = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -388,25 +378,18 @@ private fun QrDialogCoui(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp),
                 )
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    CouiButton(
-                        onClick = { onShare(); onToggle() },
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        CouiText(text = stringResource(R.string.lock_detail_share), style = COUITheme.textStyles.buttonM)
-                    }
-                    CouiButton(
-                        onClick = { onCopyLink(); onToggle() },
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        CouiText(text = stringResource(R.string.lock_detail_copy_link), style = COUITheme.textStyles.buttonM)
-                    }
-                }
             }
         },
-    )
+    ) {
+        DialogButtonBar(
+            negative = DialogButtonBarAction(
+                text = stringResource(R.string.lock_detail_share),
+                onClick = { onShare(); onToggle() },
+            ),
+            positive = DialogButtonBarAction(
+                text = stringResource(R.string.lock_detail_copy_link),
+                onClick = { onCopyLink(); onToggle() },
+            ),
+        )
+    }
 }

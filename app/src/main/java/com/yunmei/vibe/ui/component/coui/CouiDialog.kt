@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import io.github.suqi8.coui.kmp.layout.BottomSheetDefaults
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.layout.DialogDefaults
+import io.github.suqi8.coui.kmp.layout.ListDialogItem
+import io.github.suqi8.coui.kmp.overlay.OverlayListDialog as CouiOverlayListDialog
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog as CouiOverlayDialog
 import io.github.suqi8.coui.kmp.overlay.OverlayInputDialog as CouiOverlayInputDialog
 
@@ -128,6 +130,45 @@ fun CouiInputDialog(
         label = label,
         showPasswordToggle = showPasswordToggle,
         keyboardOptions = keyboardOptions,
+        negative = negative,
+        positive = positive,
+        neutral = neutral,
+        backgroundColor = panel.backgroundColor,
+        onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
+        materialStroke = panel.materialStroke,
+    )
+}
+
+/**
+ * 统一的 COUI 列表选择/操作对话框：走 [rememberCouiDialogPanel] 的材质（模糊、底色、描边成组切换），
+ * 标题、边距、圆角与 window dim 沿用官方 OverlayListDialog 默认值。
+ * 列表项使用官方 ListDialogItem，不再手写行与勾选图标。
+ */
+@Composable
+fun CouiListDialog(
+    show: Boolean,
+    items: List<ListDialogItem>,
+    onItemClick: (index: Int) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    summary: String? = null,
+    negative: DialogButtonBarAction? = null,
+    positive: DialogButtonBarAction? = null,
+    neutral: DialogButtonBarAction? = null,
+    onDismissRequest: (() -> Unit)? = null,
+    onDismissFinished: (() -> Unit)? = null,
+) {
+    if (show) HideCouiBottomBarWhileComposed()
+    val panel = rememberCouiDialogPanel()
+    CouiOverlayListDialog(
+        show = show,
+        items = items,
+        onItemClick = onItemClick,
+        modifier = modifier,
+        backgroundModifier = panel.backgroundModifier,
+        title = title,
+        summary = summary,
         negative = negative,
         positive = positive,
         neutral = neutral,

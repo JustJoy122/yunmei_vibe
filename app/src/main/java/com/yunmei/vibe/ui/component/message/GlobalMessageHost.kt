@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.yunmei.vibe.ui.LocalUiMode
@@ -27,6 +28,9 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost as MiuixSnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState as MiuixSnackbarHostState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** 标记外层 Scaffold 已挂载全局提示宿主，页面模板据此避免重复挂载（单消费者总线不能被两个宿主争抢）。 */
+val LocalGlobalMessageHostProvided = staticCompositionLocalOf { false }
+
 /**
  * 全局跨页面提示宿主。
  *
@@ -42,6 +46,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * @param modifier 由宿主 Scaffold 的 `snackbarHost` 槽位传入（Scaffold 会自行让开底栏与系统栏）。
  */
+
 @Composable
 fun GlobalMessageHost(modifier: Modifier = Modifier) {
     when (LocalUiMode.current) {

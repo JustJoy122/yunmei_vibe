@@ -5,7 +5,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +41,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.UiMessage
+import com.yunmei.vibe.ui.component.UiMessageBus
+import com.yunmei.vibe.ui.component.UiMessageTone
 import com.yunmei.vibe.data.backup.BackupManager
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
@@ -368,14 +370,11 @@ private fun runBackup(
             BackupManager.export(context, password.toCharArray(), out).getOrThrow()
         }
         done()
-        Toast.makeText(
-            context,
-            result.fold(
-                onSuccess = { context.getString(R.string.backup_success) },
-                onFailure = { context.getString(R.string.backup_failed, it.message ?: "") },
-            ),
-            Toast.LENGTH_LONG,
-        ).show()
+        val (text, tone) = result.fold(
+            onSuccess = { context.getString(R.string.backup_success) to UiMessageTone.Success },
+            onFailure = { context.getString(R.string.backup_failed, it.message ?: "") to UiMessageTone.Error },
+        )
+        UiMessageBus.send(UiMessage(text = text, tone = tone))
     }
 }
 
@@ -398,13 +397,10 @@ private fun runRestore(
             }
         }
         done()
-        Toast.makeText(
-            context,
-            result.fold(
-                onSuccess = { context.getString(R.string.restore_success) },
-                onFailure = { context.getString(R.string.restore_failed, it.message ?: "") },
-            ),
-            Toast.LENGTH_LONG,
-        ).show()
+        val (text, tone) = result.fold(
+            onSuccess = { context.getString(R.string.restore_success) to UiMessageTone.Success },
+            onFailure = { context.getString(R.string.restore_failed, it.message ?: "") to UiMessageTone.Error },
+        )
+        UiMessageBus.send(UiMessage(text = text, tone = tone))
     }
 }

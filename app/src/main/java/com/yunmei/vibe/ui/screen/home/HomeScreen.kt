@@ -2,7 +2,6 @@ package com.yunmei.vibe.ui.screen.home
 
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
@@ -23,6 +22,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.UiMessage
+import com.yunmei.vibe.ui.component.UiMessageBus
+import com.yunmei.vibe.ui.component.UiMessageTone
 import com.yunmei.vibe.ui.LocalSelectMainPage
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.SignLocationMode
@@ -48,6 +50,8 @@ fun HomePager(
     val viewModel = viewModel<HomeViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val autoExitMessage = stringResource(R.string.unlock_auto_exit)
+    val bluetoothDisabledMessage = stringResource(R.string.unlock_bluetooth_disabled)
     val confirmDialog = rememberConfirmDialog()
     val scope = rememberCoroutineScope()
     // CompositionLocal 只能在 Composable 上下文读取：这里先取值，再交给下面的 lambda 使用。
@@ -79,7 +83,7 @@ fun HomePager(
         viewModel.events.collect { event ->
             when (event) {
                 HomeEvent.AutoExitRequested -> {
-                    Toast.makeText(context, R.string.unlock_auto_exit, Toast.LENGTH_LONG).show()
+                    UiMessageBus.send(UiMessage(text = autoExitMessage))
                     val activity = context as? android.app.Activity ?: return@collect
                     Handler(Looper.getMainLooper()).postDelayed({
                         activity.finish()
@@ -119,7 +123,7 @@ fun HomePager(
             }.isSuccess
             if (!launched) {
                 // 拉不起系统对话框时按失败处理，避免一直卡在"准备中"。
-                Toast.makeText(context, R.string.unlock_bluetooth_disabled, Toast.LENGTH_LONG).show()
+                UiMessageBus.send(UiMessage(text = bluetoothDisabledMessage, tone = UiMessageTone.Error))
                 viewModel.onBluetoothEnableResult(false)
             }
         }

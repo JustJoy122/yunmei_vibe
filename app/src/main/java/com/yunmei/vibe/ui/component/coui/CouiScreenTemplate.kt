@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.component.common.AppTopBar
+import com.yunmei.vibe.ui.component.message.GlobalMessageHost
+import com.yunmei.vibe.ui.component.message.LocalGlobalMessageHostProvided
 import com.yunmei.vibe.ui.component.common.AppTopBarState
 import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import io.github.suqi8.coui.kmp.basic.Scaffold as CouiScaffold
@@ -98,6 +100,7 @@ fun CouiScreenTemplate(
     bottomBar: @Composable () -> Unit = {},
     extraBottomPadding: Dp = 0.dp,
     overlayContent: @Composable () -> Unit = {},
+    messageHostEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     CouiBackdropHost(modifier = modifier) { backdrop ->
@@ -110,6 +113,11 @@ fun CouiScreenTemplate(
                     onBack = onBack,
                     actions = actions,
                 )
+            },
+            snackbarHost = {
+                if (messageHostEnabled && !LocalGlobalMessageHostProvided.current) {
+                    GlobalMessageHost()
+                }
             },
             bottomBar = {
                 Box(modifier = Modifier.navigationBarsPadding()) {
@@ -220,6 +228,7 @@ fun CouiLazyScreenTemplate(
     bottomBar: @Composable () -> Unit = {},
     extraBottomPadding: Dp = 0.dp,
     overlayContent: @Composable () -> Unit = {},
+    messageHostEnabled: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
     CouiBackdropHost(modifier = modifier) { backdrop ->
@@ -232,6 +241,11 @@ fun CouiLazyScreenTemplate(
                     onBack = onBack,
                     actions = actions,
                 )
+            },
+            snackbarHost = {
+                if (messageHostEnabled && !LocalGlobalMessageHostProvided.current) {
+                    GlobalMessageHost()
+                }
             },
             bottomBar = {
                 Box(modifier = Modifier.navigationBarsPadding()) {

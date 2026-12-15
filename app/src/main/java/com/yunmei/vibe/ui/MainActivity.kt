@@ -81,6 +81,7 @@ import com.yunmei.vibe.ui.component.bottombar.SideRail
 import com.yunmei.vibe.ui.component.bottombar.rememberMainPagerState
 import com.yunmei.vibe.ui.component.dialog.UpdateDialog
 import com.yunmei.vibe.ui.component.message.GlobalMessageHost
+import com.yunmei.vibe.ui.component.message.LocalGlobalMessageHostProvided
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Navigator
 import com.yunmei.vibe.ui.navigation.PendingRouteHolder
@@ -569,7 +570,10 @@ fun MainScreen(
     val useNavigationRail = isLandscape && !(uiMode == UiMode.Miuix && enableFloatingBottomBar)
 
     CompositionLocalProvider(
-        LocalMainPagerState provides mainPagerState
+        LocalMainPagerState provides mainPagerState,
+        // 主外壳各主题分支的 Scaffold 都挂了 GlobalMessageHost，
+        // 标记后嵌套的 COUI 页面模板不再挂第二个宿主，防止争抢 UiMessageBus。
+        LocalGlobalMessageHostProvided provides true,
     ) {
         val contentReady = true
         val pagerContent = @Composable { bottomInnerPadding: Dp, couiBackdrop: CouiLayerBackdrop? ->

@@ -34,6 +34,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.UiMessage
+import com.yunmei.vibe.ui.component.UiMessageBus
+import com.yunmei.vibe.ui.component.UiMessageTone
 import com.yunmei.vibe.data.model.DormMember
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
@@ -259,11 +262,9 @@ private fun EmptyHint() {
 private fun android.content.Context.dialPhoneForCoui(phone: String) {
     val intent = android.content.Intent(android.content.Intent.ACTION_DIAL, "tel:$phone".toUri())
     runCatching { startActivity(intent) }.onFailure {
-        android.widget.Toast.makeText(
-            this,
-            getString(R.string.dorm_members_action_failed),
-            android.widget.Toast.LENGTH_SHORT,
-        ).show()
+        UiMessageBus.send(
+            UiMessage(text = getString(R.string.dorm_members_action_failed), tone = UiMessageTone.Error)
+        )
     }
 }
 
@@ -276,10 +277,8 @@ private fun android.content.Context.saveContactForCoui(name: String, phone: Stri
         putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, phone)
     }
     runCatching { startActivity(intent) }.onFailure {
-        android.widget.Toast.makeText(
-            this,
-            getString(R.string.dorm_members_action_failed),
-            android.widget.Toast.LENGTH_SHORT,
-        ).show()
+        UiMessageBus.send(
+            UiMessage(text = getString(R.string.dorm_members_action_failed), tone = UiMessageTone.Error)
+        )
     }
 }

@@ -85,6 +85,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.UiMessage
+import com.yunmei.vibe.ui.component.UiMessageBus
+import com.yunmei.vibe.ui.component.UiMessageTone
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.data.qrcode.QrCode
@@ -120,6 +123,7 @@ private const val QR_ANIM_DURATION_MS = 250
 fun LockDetailScreen(label: String) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.lock_detail_copied)
     val confirmDialog = rememberConfirmDialog()
     val scope = rememberCoroutineScope()
     // 数据读取全部下沉到 LockDetailViewModel：页面只消费 UiState。
@@ -143,10 +147,16 @@ fun LockDetailScreen(label: String) {
         context.startActivity(Intent.createChooser(send, null))
     }
 
+    val uiMode = LocalUiMode.current
+
     fun copyLink(current: Lock) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("yunmei", current.toShareUrl()))
-        Toast.makeText(context, R.string.lock_detail_copied, Toast.LENGTH_SHORT).show()
+        if (uiMode == UiMode.Coui) {
+            UiMessageBus.send(UiMessage(text = copiedMessage, tone = UiMessageTone.Success))
+        } else {
+            Toast.makeText(context, R.string.lock_detail_copied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     // 只有「已读取完成且确实找不到该门锁」时才返回，避免首帧误弹。
@@ -183,7 +193,7 @@ fun LockDetailScreen(label: String) {
         onSaveAesKey = { value -> viewModel.setCustomAesKey(value) },
     )
 
-    when (LocalUiMode.current) {
+    when (uiMode) {
         UiMode.Miuix -> LockDetailScreenMiuix(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
         UiMode.Coui -> LockDetailScreenCoui(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
         else -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)

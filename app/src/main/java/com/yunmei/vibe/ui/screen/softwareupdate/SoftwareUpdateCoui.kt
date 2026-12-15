@@ -13,11 +13,9 @@ package com.yunmei.vibe.ui.screen.softwareupdate
 
 import android.text.format.Formatter
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,15 +34,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.suqi8.coui.kmp.icon.extended.Download
-import io.github.suqi8.coui.kmp.icon.extended.Ok
 import io.github.suqi8.coui.kmp.icon.extended.Sort
 import io.github.suqi8.coui.kmp.icon.extended.Update
-import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
+import com.yunmei.vibe.ui.component.coui.CouiListDialog
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
@@ -57,10 +55,10 @@ import com.yunmei.vibe.ui.util.UpdateDownloadState
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
-import io.github.suqi8.coui.kmp.basic.Switch as CouiSwitch
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
+import io.github.suqi8.coui.kmp.layout.ListDialogItem
 
 @Composable
 internal fun SoftwareUpdateCoui(
@@ -79,74 +77,63 @@ internal fun SoftwareUpdateCoui(
         // 来源选择弹窗组合在模板内部的 overlay 槽里：COUI 的 OverlayDialog 往最近的
         // Scaffold 的弹层列表注册，写在模板外就找不到宿主，点了不会显示。
         overlayContent = {
-        if (showSourceDialog) {
-            CouiAlertDialog(
-                show = true,
-                title = stringResource(R.string.software_update_choose_source),
-                onDismissRequest = { showSourceDialog = false },
-                customContent = {
-                Column(modifier = Modifier.padding(top = 8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { actions.onToggleAutoMirror(!state.isAutoMirror) }
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CouiText(
+            if (showSourceDialog) {
+                val autoMirrorSelected = state.isAutoMirror
+                val items = buildList {
+                    add(
+                        ListDialogItem(
                             text = stringResource(R.string.software_update_auto_mirror),
-                            style = COUITheme.textStyles.bodyM,
-                            modifier = Modifier.weight(1f),
+                            summary = stringResource(R.string.software_update_auto_mirror_summary),
+                            textColor = if (autoMirrorSelected) {
+                                COUITheme.colorScheme.primary
+                            } else {
+                                Color.Unspecified
+                            },
                         )
-                        CouiSwitch(
-                            checked = state.isAutoMirror,
-                            onCheckedChange = actions.onToggleAutoMirror,
-                        )
-                    }
-                    CouiText(
-                        text = if (state.isProbing) {
-                            stringResource(R.string.software_update_probing)
+                    )
+                    add(
+                        if (state.isProbing) {
+                            ListDialogItem(
+                                text = stringResource(R.string.software_update_probing),
+                                enabled = false,
+                            )
                         } else {
-                            stringResource(R.string.software_update_refresh_speed)
-                        },
-                        style = COUITheme.textStyles.bodyM,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { actions.onRefreshMirrors() }
-                            .padding(vertical = 10.dp),
-                        color = COUITheme.colorScheme.primary,
+                            ListDialogItem(text = stringResource(R.string.software_update_refresh_speed))
+                        }
                     )
                     state.mirrorList.forEach { (url, latency) ->
-                        val selected = url == state.selectedManualMirror
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    actions.onSelectManualMirror(url)
-                                    showSourceDialog = false
-                                }
-                                .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CouiText(
-                                text = "${hostOf(url)}  ($latency ms)",
-                                style = COUITheme.textStyles.bodyM,
-                                modifier = Modifier.weight(1f),
+                        add(
+                            ListDialogItem(
+                                text = hostOf(url),
+                                summary = "latency ms",
+                                textColor = if (!autoMirrorSelected && url == state.selectedManualMirror) {
+                                    COUITheme.colorScheme.primary
+                                } else {
+                                    Color.Unspecified
+                                },
                             )
-                            if (selected) {
-                                CouiIcon(
-                                    imageVector = COUIIcons.Ok,
-                                    contentDescription = null,
-                                    tint = COUITheme.colorScheme.primary,
-                                )
-                            }
-                        }
+                        )
                     }
                 }
-                },
-                content = {},
-            )
-        }
+                CouiListDialog(
+                    show = true,
+                    title = stringResource(R.string.software_update_choose_source),
+                    items = items,
+                    onDismissRequest = { showSourceDialog = false },
+                    onItemClick = { index ->
+                        when (index) {
+                            0 -> actions.onToggleAutoMirror(!state.isAutoMirror)
+                            1 -> if (!state.isProbing) {
+                                actions.onRefreshMirrors()
+                            }
+                            else -> state.mirrorList.getOrNull(index - 2)?.let { (url, _) ->
+                                actions.onSelectManualMirror(url)
+                                showSourceDialog = false
+                            }
+                        }
+                    },
+                )
+            }
         },
         bottomBar = {
             Column(

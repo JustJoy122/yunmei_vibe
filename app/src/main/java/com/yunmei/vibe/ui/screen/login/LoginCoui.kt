@@ -69,6 +69,9 @@ fun LoginScreenCoui(
         title = stringResource(R.string.login_title),
         topBar = topBar,
         onBack = backToMain,
+        // 登录成功提示由 finishLogin 先发到 UiMessageBus，留给主界面宿主弹出；
+        // 登录页自己挂宿主会先消费掉这条消息，返回主界面后便看不到提示。
+        messageHostEnabled = false,
         bottomBar = {
             Column(
                 modifier = Modifier

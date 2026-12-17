@@ -254,20 +254,22 @@ class MainActivity : ComponentActivity() {
                         viewModel.retryPendingInstall()
                         onPauseOrDispose { }
                     }
-                    latestVersion?.let { info ->
-                        UpdateDialog(
-                            info = info,
-                            state = updateDownloadState,
-                            onSkip = viewModel::skipCurrentVersion,
-                            onLater = viewModel::dismissUpdate,
-                            onPrimary = {
-                                if (updateDownloadState is UpdateDownloadState.Ready) {
-                                    viewModel.installReadyUpdate()
-                                } else {
-                                    viewModel.startUpdateDownload()
-                                }
-                            },
-                        )
+                    val updateDialog: @Composable () -> Unit = {
+                        latestVersion?.let { info ->
+                            UpdateDialog(
+                                info = info,
+                                state = updateDownloadState,
+                                onSkip = viewModel::skipCurrentVersion,
+                                onLater = viewModel::dismissUpdate,
+                                onPrimary = {
+                                    if (updateDownloadState is UpdateDownloadState.Ready) {
+                                        viewModel.installReadyUpdate()
+                                    } else {
+                                        viewModel.startUpdateDownload()
+                                    }
+                                },
+                            )
+                        }
                     }
                     // 稳定化 NavDisplay 参数：主题热切换（莫奈开关等）时参数引用保持不变，
                     // NavDisplay 被 strong skipping 跳过，避免导航场景/手势状态 churn
@@ -423,20 +425,44 @@ class MainActivity : ComponentActivity() {
                     when (uiMode) {
                         // 外层 Scaffold 只负责铺底色：不应用它的 paddingValues、也不消费窗口 insets，
                         // 否则内层二级页的 Scaffold 拿到的 safeDrawing 会被扣成 0，标题栏会钻到状态栏下面。
-                        UiMode.Material -> androidx.compose.material3.Scaffold(
-                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                        ) { navDisplay() }
-                        UiMode.Miuix -> Scaffold(
-                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                        ) { navDisplay() }
+                        UiMode.Material -> {
+                            updateDialog()
+                            androidx.compose.material3.Scaffold(
+                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                            ) { navDisplay() }
+                        }
+                        UiMode.Miuix -> {
+                            updateDialog()
+                            Scaffold(
+                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                            ) { navDisplay() }
+                        }
                         // COUI：外层用官方 Scaffold 铺主题底色，并充当全应用的弹层宿主。
                         // 页面自己的 COUI Scaffold 只负责页内弹层；页面之外（rememberConfirmDialog
                         // 这类在模板外组合的确认框）需要渲染到根 Scaffold 的弹层列表里才能显示。
-                        UiMode.Coui -> CouiScaffold(
-                            modifier = Modifier.fillMaxSize(),
-                            containerColor = COUITheme.colorScheme.background,
-                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                        ) { navDisplay() }
+                        //
+                        // 材质：弹层宿主在根 Scaffold 内部，只有根这一层也提供 [CouiBackdropHost]，
+                        // 在页面模板之外组合的弹层（门锁详情的删除确认 / AES 密钥框、开锁设置的
+                        // 三级危险警告、根级更新弹窗）才能拿到 LocalCouiBackdrop，进而启用
+                        // couiDialogBlur / 透明底 / 材质描边；否则它们只能退化成纯色不透明面板。
+                        // 录制的范围是 navDisplay 的全部内容（整页，不含弹层自身），由外层
+                        // CouiBackdropHost 的 LayerBackdrop 承载。
+                        UiMode.Coui -> CouiBackdropHost { backdrop ->
+                            CouiScaffold(
+                                modifier = Modifier.fillMaxSize(),
+                                containerColor = COUITheme.colorScheme.background,
+                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .couiRecordBackdrop(backdrop),
+                                ) {
+                                    navDisplay()
+                                    updateDialog()
+                                }
+                            }
+                        }
                     }
                 }
             }

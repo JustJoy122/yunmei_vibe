@@ -54,6 +54,7 @@ import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.preference.StatusSwitchingPreference as CouiStatusPreference
 
@@ -355,8 +356,12 @@ private fun QrDialogCoui(
         title = stringResource(R.string.lock_detail_share_qr),
         onDismissRequest = onToggle,
         customContent = {
+            // 官方 OverlayDialog 的 customContent 槽不带横向内边距，由内容自补 insideMargin，
+            // 与标题 / 摘要的文字边距对齐；顶部间距已由标题的 TitleMarginBottom 提供。
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DialogDefaults.insideMargin.width),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(modifier = Modifier.size(220.dp), contentAlignment = Alignment.Center) {
@@ -374,9 +379,7 @@ private fun QrDialogCoui(
                     style = COUITheme.textStyles.bodyS,
                     color = colorScheme.labelSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },

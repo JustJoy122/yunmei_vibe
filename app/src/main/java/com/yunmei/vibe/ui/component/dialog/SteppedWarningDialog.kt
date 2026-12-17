@@ -6,12 +6,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import com.yunmei.vibe.ui.LocalUiMode
@@ -91,12 +95,25 @@ fun SteppedWarningDialog(
         UiMode.Coui -> {
             // COUI：统一走 [CouiAlertDialog]（官方 OverlayDialog 封装，统一材质模糊、底色、描边与 window dim），
             // 文本用 COUI 字阶（标题 headlineS、正文 bodyS），强警告级正文走 error 色。
+            // 官方规范：customContent 是标题/摘要之后的正文槽（无任何内边距、可伸缩），
+            // content 是按钮条槽；因此标题/正文放进 customContent 并自补 insideMargin，
+            // 按钮条保持原样由 DialogButtonBar 自己带边距。
             CouiAlertDialog(
                 show = true,
                 title = null,
                 onDismissRequest = onDismiss,
+                customContent = {
+                    SteppedWarningTextCoui(
+                        step = step,
+                        texts = texts,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = DialogDefaults.insideMargin.height)
+                            .padding(horizontal = DialogDefaults.insideMargin.width)
+                            .verticalScroll(rememberScrollState()),
+                    )
+                },
             ) {
-                SteppedWarningTextCoui(step = step, texts = texts)
                 DialogButtonBar(
                     negative = DialogButtonBarAction(text = dismissText, onClick = onDismiss),
                     positive = DialogButtonBarAction(
@@ -192,9 +209,11 @@ private fun SteppedWarningText(
 private fun SteppedWarningTextCoui(
     step: Int,
     texts: (Int) -> WarningStepText,
+    modifier: Modifier = Modifier,
 ) {
     AnimatedContent(
         targetState = step,
+        modifier = modifier,
         transitionSpec = {
             val spec = tween<Float>(durationMillis = STEP_TRANSITION_MS)
             (

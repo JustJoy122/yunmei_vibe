@@ -23,6 +23,7 @@ import io.github.suqi8.coui.kmp.basic.LinearProgressIndicator as CouiLinearProgr
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
@@ -39,7 +40,16 @@ fun UpdateDialogCoui(
         title = stringResource(R.string.update_available_title),
         summary = stringResource(R.string.update_available_message, info.versionName),
         onDismissRequest = { if (!busy) onLater() },
-        customContent = { UpdateProgressCoui(state = state) },
+        // 官方 OverlayDialog 的 customContent 槽没有横向内边距，进度条/说明自补
+        // insideMargin，才能与上方标题、摘要的文字左边对齐。
+        customContent = {
+            UpdateProgressCoui(
+                state = state,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DialogDefaults.insideMargin.width),
+            )
+        },
     ) {
         DialogButtonBar(
             // 三个动作照 COUI 的三键条：negative=稍后、neutral=跳过此版本、positive=主操作。
@@ -63,10 +73,13 @@ fun UpdateDialogCoui(
 }
 
 @Composable
-private fun UpdateProgressCoui(state: UpdateDownloadState) {
+private fun UpdateProgressCoui(
+    state: UpdateDownloadState,
+    modifier: Modifier = Modifier,
+) {
     when (state) {
         is UpdateDownloadState.Downloading -> {
-            Column(modifier = Modifier.padding(top = 12.dp)) {
+            Column(modifier = modifier.padding(top = 12.dp)) {
                 CouiText(
                     text = stringResource(R.string.update_downloading, state.percent),
                     style = COUITheme.textStyles.bodyS,
@@ -83,14 +96,14 @@ private fun UpdateProgressCoui(state: UpdateDownloadState) {
 
         UpdateDownloadState.Verifying -> CouiText(
             text = stringResource(R.string.update_verifying),
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = modifier.padding(top = 12.dp),
             style = COUITheme.textStyles.bodyS,
             color = COUITheme.colorScheme.labelSecondary,
         )
 
         is UpdateDownloadState.Failed -> CouiText(
             text = stringResource(R.string.update_verify_failed, state.message),
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = modifier.padding(top = 12.dp),
             style = COUITheme.textStyles.bodyS,
             color = COUITheme.colorScheme.error,
         )

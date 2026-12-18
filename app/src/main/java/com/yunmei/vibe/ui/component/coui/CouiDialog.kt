@@ -88,7 +88,8 @@ fun CouiAlertDialog(
         title = title,
         summary = summary,
         backgroundColor = panel.backgroundColor,
-        onDismissRequest = onDismissRequest,
+        // 退场动画期间 show 已为 false，但弹层仍可接收点击/返回：门控后不再向上转发。
+        onDismissRequest = onDismissRequest?.let { request -> { if (show) request() } },
         onDismissFinished = onDismissFinished,
         materialStroke = panel.materialStroke,
         customContent = customContent,
@@ -122,7 +123,7 @@ fun CouiInputDialog(
     CouiOverlayInputDialog(
         show = show,
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { newValue -> if (show) onValueChange(newValue) },
         modifier = modifier,
         backgroundModifier = panel.backgroundModifier,
         title = title,
@@ -130,11 +131,11 @@ fun CouiInputDialog(
         label = label,
         showPasswordToggle = showPasswordToggle,
         keyboardOptions = keyboardOptions,
-        negative = negative,
-        positive = positive,
-        neutral = neutral,
+        negative = negative.gatedByShow(show),
+        positive = positive.gatedByShow(show),
+        neutral = neutral.gatedByShow(show),
         backgroundColor = panel.backgroundColor,
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = onDismissRequest?.let { request -> { if (show) request() } },
         onDismissFinished = onDismissFinished,
         materialStroke = panel.materialStroke,
     )
@@ -164,17 +165,29 @@ fun CouiListDialog(
     CouiOverlayListDialog(
         show = show,
         items = items,
-        onItemClick = onItemClick,
+        onItemClick = { index -> if (show) onItemClick(index) },
         modifier = modifier,
         backgroundModifier = panel.backgroundModifier,
         title = title,
         summary = summary,
-        negative = negative,
-        positive = positive,
-        neutral = neutral,
+        negative = negative.gatedByShow(show),
+        positive = positive.gatedByShow(show),
+        neutral = neutral.gatedByShow(show),
         backgroundColor = panel.backgroundColor,
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = onDismissRequest?.let { request -> { if (show) request() } },
         onDismissFinished = onDismissFinished,
         materialStroke = panel.materialStroke,
+    )
+}
+
+/**
+ * 退场期间的按钮门控：show=false 后一律禁用并拦截点击回调。
+ * 官方 `DialogButtonBar` 直接把 [DialogButtonBarAction.enabled] 交给 `CouiButton`，
+ * 但按钮/蒙层在退场动画里仍有可点窗口，所以这里同时兜底包装 `onClick`。
+ */
+private fun DialogButtonBarAction?.gatedByShow(show: Boolean): DialogButtonBarAction? = this?.let { action ->
+    action.copy(
+        enabled = action.enabled && show,
+        onClick = { if (show) action.onClick() },
     )
 }

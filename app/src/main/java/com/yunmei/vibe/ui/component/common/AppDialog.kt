@@ -170,12 +170,17 @@ private fun AppConfirmDialogCoui(
     val cancelText = visuals.dismiss ?: stringResource(id = android.R.string.cancel)
     val confirmText = visuals.confirm ?: stringResource(id = android.R.string.ok)
     val onCancel: () -> Unit = {
-        dismiss()
-        showDialog.value = false
+        // 退场动画期间按钮/蒙层仍可点：已收起后一律忽略，避免重复回调或重复发结果。
+        if (showDialog.value) {
+            dismiss()
+            showDialog.value = false
+        }
     }
     val onConfirm: () -> Unit = {
-        confirm()
-        showDialog.value = false
+        if (showDialog.value) {
+            confirm()
+            showDialog.value = false
+        }
     }
     CouiAlertDialog(
         show = showDialog.value,
@@ -187,18 +192,19 @@ private fun AppConfirmDialogCoui(
         // 官方弹窗按钮条：胶囊按钮、副按钮与主按钮左右并排（放不下自动纵向堆叠），
         // 破坏性操作走 neutral（COUI 把它画成错误色），普通确认走 positive 并标记 recommended。
         DialogButtonBar(
-            negative = DialogButtonBarAction(text = cancelText, onClick = onCancel),
+            negative = DialogButtonBarAction(text = cancelText, enabled = showDialog.value, onClick = onCancel),
             positive = if (visuals.destructive) {
                 null
             } else {
                 DialogButtonBarAction(
                     text = confirmText,
+                    enabled = showDialog.value,
                     recommended = true,
                     onClick = onConfirm,
                 )
             },
             neutral = if (visuals.destructive) {
-                DialogButtonBarAction(text = confirmText, onClick = onConfirm)
+                DialogButtonBarAction(text = confirmText, enabled = showDialog.value, onClick = onConfirm)
             } else {
                 null
             },

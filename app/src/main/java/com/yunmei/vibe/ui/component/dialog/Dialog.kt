@@ -255,6 +255,12 @@ private class ConfirmDialogHandleImpl(
     /** 极端情况下退场回调早于结果被收集协程处理：记下来，建新信号时直接补全，避免挂死。 */
     private var exitFinishedPending = false
 
+    /**
+     * 每个弹窗周期只接受首个结果：COUI 退场动画期间按钮/蒙层仍可能再次发来结果，
+     * 若继续处理会重建 dismissFinishedSignal，让 [awaitDismissFinished] 等不到本次退场完成。
+     */
+    private var resultAccepted = false
+
     private val isCallbackEmpty = callback.isEmpty
 
     init {
@@ -262,6 +268,9 @@ private class ConfirmDialogHandleImpl(
             resultFlow
                 .consumeAsFlow()
                 .onEach { result ->
+                    // 重复结果（退场期间再次点按钮/蒙层/返回）直接忽略：不重建信号、不重复回调、不重复 resume。
+                    if (resultAccepted) return@onEach
+                    resultAccepted = true
                     // 先同步收起，再唤醒等待者：等待者被唤醒后会立刻发起下一次 showConfirm，
                     // 若收起动作是异步 launch（hide() 的实现），可能晚于下一次 show 执行，
                     // 把刚弹出的下一级对话框又盖掉。连续多级确认（如门锁的危险开关）依赖这个顺序。
@@ -319,7 +328,8 @@ private class ConfirmDialogHandleImpl(
 
     override fun show() {
         if (visuals !== ConfirmDialogVisualsImpl.Empty) {
-            // 新一次确认开始：清掉上一轮可能遗留的「退场完成」标记。
+            // 新一次确认开始：允许接受本轮首个结果，并清掉上一轮可能遗留的「退场完成」标记。
+            resultAccepted = false
             exitFinishedPending = false
             super.show()
         } else {

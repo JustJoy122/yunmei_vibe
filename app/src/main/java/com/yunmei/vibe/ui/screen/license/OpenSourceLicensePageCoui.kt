@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,15 +61,22 @@ fun OpenSourceLicensePageCoui() {
     val libraries by produceLibraries(R.raw.aboutlibraries)
     val topBar = rememberAppTopBarState()
     var selectedLibrary by remember { mutableStateOf<Library?>(null) }
+    // 最近一次非空的选中库：selectedLibrary 清空后仍用原卡片内容渲染退出动画，避免标题/正文闪空。
+    val lastSelectedLibrary = remember { mutableStateOf<Library?>(null) }
+    LaunchedEffect(selectedLibrary) {
+        if (selectedLibrary != null) lastSelectedLibrary.value = selectedLibrary
+    }
 
     CouiLazyScreenTemplate(
         title = stringResource(id = R.string.about_open_source_license),
         topBar = topBar,
         onBack = { navigator.pop() },
         overlayContent = {
-            selectedLibrary?.let { library ->
+            val library = selectedLibrary ?: lastSelectedLibrary.value
+            if (library != null) {
                 LicenseDetailDialogCoui(
                     library = library,
+                    show = selectedLibrary != null,
                     onDismiss = { selectedLibrary = null },
                 )
             }
@@ -108,6 +116,7 @@ private fun librarySummary(library: Library): String {
 @Composable
 private fun LicenseDetailDialogCoui(
     library: Library,
+    show: Boolean,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -116,7 +125,7 @@ private fun LicenseDetailDialogCoui(
     val close = stringResource(id = R.string.close)
 
     CouiAlertDialog(
-        show = true,
+        show = show,
         title = library.name,
         summary = stringResource(id = R.string.license, licenseNames),
         onDismissRequest = onDismiss,

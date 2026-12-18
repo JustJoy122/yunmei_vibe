@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,11 @@ fun DormMembersCoui(
     val context = LocalContext.current
     val colorScheme = COUITheme.colorScheme
     var menuMember by remember { mutableStateOf<DormMember?>(null) }
+    // 最近一次非空的目标成员：菜单清空后仍用原标题/条目渲染退场动画，避免闪空或缩短。
+    val lastMenuMember = remember { mutableStateOf<DormMember?>(null) }
+    LaunchedEffect(menuMember) {
+        if (menuMember != null) lastMenuMember.value = menuMember
+    }
 
     CouiScreenTemplate(
         title = stringResource(R.string.dorm_members),
@@ -73,9 +79,11 @@ fun DormMembersCoui(
         // 弹窗必须组合在模板内部的 overlay 槽里：COUI 的 Overlay/Sheet 往最近的
         // Scaffold 的弹层列表注册，写在模板外面就找不到宿主，点了不会显示。
         overlayContent = {
-            menuMember?.let { target ->
+            // 常驻组合：由 show 驱动显示与退场动画，target 用最近一次非空值兜底。
+            val target = menuMember ?: lastMenuMember.value
+            if (target != null) {
                 CouiActionSheet(
-                    show = true,
+                    show = menuMember != null,
                     title = target.displayName,
                     items = listOf(
                         ActionMenuItem(

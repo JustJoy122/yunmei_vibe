@@ -62,9 +62,11 @@ fun SettingPagerCoui(
             title = stringResource(R.string.settings),
             topBar = topBar,
             overlayContent = {
-                if (showBottomSheet) {
-                    CouiSendLogSheet(onDismiss = { showBottomSheet = false })
-                }
+                // 常驻组合：show 由 showBottomSheet 驱动，退场动画由 COUI 面板自己播完。
+                CouiSendLogSheet(
+                    show = showBottomSheet,
+                    onDismiss = { showBottomSheet = false },
+                )
             },
             extraBottomPadding = bottomInnerPadding,
         ) {

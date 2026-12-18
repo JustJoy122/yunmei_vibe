@@ -35,6 +35,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -91,7 +96,16 @@ fun HomePagerCoui(
         // 打卡确认弹窗组合在模板内部的 overlay 槽里：COUI 的 OverlayDialog 往最近的
         // Scaffold 的弹层列表注册，写在模板外就找不到宿主，点了不会显示。
         overlayContent = {
-            state.signAsk?.let { ask ->
+            // 常驻挂载：signAsk 清空后仍保留节点，由 COUI 的 OverlayDialog 自己播完退场动画。
+            // 用最近一次非空的 signAsk 渲染内容，show 状态由 signAsk 是否为空驱动。
+            var lastSignAsk by remember { mutableStateOf(state.signAsk) }
+            val signAskShowDialog = remember { mutableStateOf(state.signAsk != null) }
+            LaunchedEffect(state.signAsk) {
+                val ask = state.signAsk
+                if (ask != null) lastSignAsk = ask
+                signAskShowDialog.value = ask != null
+            }
+            lastSignAsk?.let { ask ->
                 val visuals = confirmDialogVisuals(
                     title = stringResource(R.string.unlock_sign_ask_title),
                     content = stringResource(
@@ -100,14 +114,11 @@ fun HomePagerCoui(
                     ),
                     dismiss = stringResource(R.string.cancel),
                 )
-                val showDialog = androidx.compose.runtime.remember {
-                    androidx.compose.runtime.mutableStateOf(true)
-                }
                 AppConfirmDialog(
                     visuals = visuals,
                     confirm = { actions.onDismissSignAsk() },
                     dismiss = { actions.onDismissSignAsk() },
-                    showDialog = showDialog,
+                    showDialog = signAskShowDialog,
                 )
             }
         },

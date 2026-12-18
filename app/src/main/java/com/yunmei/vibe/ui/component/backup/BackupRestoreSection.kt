@@ -310,18 +310,23 @@ fun BackupRestoreEntry() {
             iconBackup,
             stringResource(R.string.backup_action),
         ) {
-            showChooser = false
-            password = ""
-            pendingAction = BackupAction.BACKUP
-            createLauncher.launch(BackupManager.fileName())
+            // 退场动画期间面板若仍收到点击，已置 false 的 showChooser 会拦住重复拉起 SAF。
+            if (showChooser) {
+                showChooser = false
+                password = ""
+                pendingAction = BackupAction.BACKUP
+                createLauncher.launch(BackupManager.fileName())
+            }
         },
         ActionMenuItem(
             iconRestore,
             stringResource(R.string.restore_action),
         ) {
-            showChooser = false
-            password = ""
-            openLauncher.launch(arrayOf("*/*"))
+            if (showChooser) {
+                showChooser = false
+                password = ""
+                openLauncher.launch(arrayOf("*/*"))
+            }
         },
     )
     AppActionSheet(

@@ -126,7 +126,7 @@ fun SteppedWarningDialog(
             CouiAlertDialog(
                 show = show,
                 title = null,
-                onDismissRequest = onDismiss,
+                onDismissRequest = { if (show) onDismiss() },
                 onDismissFinished = onDismissFinished,
                 customContent = {
                     SteppedWarningTextCoui(
@@ -141,11 +141,17 @@ fun SteppedWarningDialog(
                 },
             ) {
                 DialogButtonBar(
-                    negative = DialogButtonBarAction(text = displayDismissText, onClick = onDismiss),
+                    // 退场期间 show 已为 false：按钮禁用并拦截点击，避免再次推进步进或重复确认。
+                    negative = DialogButtonBarAction(
+                        text = displayDismissText,
+                        enabled = show,
+                        onClick = { if (show) onDismiss() },
+                    ),
                     positive = DialogButtonBarAction(
                         text = displayConfirmText,
+                        enabled = show,
                         recommended = true,
-                        onClick = onConfirm,
+                        onClick = { if (show) onConfirm() },
                     ),
                 )
             }

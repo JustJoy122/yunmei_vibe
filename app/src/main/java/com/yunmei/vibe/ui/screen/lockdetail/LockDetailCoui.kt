@@ -355,7 +355,8 @@ private fun QrDialogCoui(
     CouiAlertDialog(
         show = show,
         title = stringResource(R.string.lock_detail_share_qr),
-        onDismissRequest = onToggle,
+        // 退场期间 show 已为 false：遮罩/返回不再转发，避免把已关闭的二维码又 toggle 回来。
+        onDismissRequest = { if (show) onToggle() },
         customContent = {
             // 官方 OverlayDialog 的 customContent 槽不带横向内边距，由内容自补 insideMargin，
             // 与标题 / 摘要的文字边距对齐；顶部间距已由标题的 TitleMarginBottom 提供。
@@ -388,11 +389,13 @@ private fun QrDialogCoui(
         DialogButtonBar(
             negative = DialogButtonBarAction(
                 text = stringResource(R.string.lock_detail_share),
-                onClick = { onShare(); onToggle() },
+                enabled = show,
+                onClick = { if (show) { onShare(); onToggle() } },
             ),
             positive = DialogButtonBarAction(
                 text = stringResource(R.string.lock_detail_copy_link),
-                onClick = { onCopyLink(); onToggle() },
+                enabled = show,
+                onClick = { if (show) { onCopyLink(); onToggle() } },
             ),
         )
     }

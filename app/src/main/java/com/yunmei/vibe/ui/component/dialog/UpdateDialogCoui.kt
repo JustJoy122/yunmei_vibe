@@ -41,7 +41,8 @@ fun UpdateDialogCoui(
         show = show,
         title = stringResource(R.string.update_available_title),
         summary = stringResource(R.string.update_available_message, info.versionName),
-        onDismissRequest = { if (!busy) onLater() },
+        // 退场期间 show 已为 false：三个入口都不再转发，避免重复 later/skip/primary 副作用。
+        onDismissRequest = { if (show && !busy) onLater() },
         onDismissFinished = onDismissFinished,
         // 官方 OverlayDialog 的 customContent 槽没有横向内边距，进度条/说明自补
         // insideMargin，才能与上方标题、摘要的文字左边对齐。
@@ -58,18 +59,19 @@ fun UpdateDialogCoui(
             // 三个动作照 COUI 的三键条：negative=稍后、neutral=跳过此版本、positive=主操作。
             negative = DialogButtonBarAction(
                 text = stringResource(R.string.update_later),
-                enabled = !busy,
-                onClick = onLater,
+                enabled = show && !busy,
+                onClick = { if (show && !busy) onLater() },
             ),
             neutral = DialogButtonBarAction(
                 text = stringResource(R.string.update_skip_version),
-                enabled = !busy,
-                onClick = onSkip,
+                enabled = show && !busy,
+                onClick = { if (show && !busy) onSkip() },
             ),
             positive = DialogButtonBarAction(
                 text = stringResource(updatePrimaryLabel(state)),
+                enabled = show,
                 recommended = true,
-                onClick = onPrimary,
+                onClick = { if (show) onPrimary() },
             ),
         )
     }

@@ -77,63 +77,62 @@ internal fun SoftwareUpdateCoui(
         // 来源选择弹窗组合在模板内部的 overlay 槽里：COUI 的 OverlayDialog 往最近的
         // Scaffold 的弹层列表注册，写在模板外就找不到宿主，点了不会显示。
         overlayContent = {
-            if (showSourceDialog) {
-                val autoMirrorSelected = state.isAutoMirror
-                val items = buildList {
+            // 常驻组合：去掉外层 if 与常量 show=true，由 showSourceDialog 驱动显示与退场动画。
+            val autoMirrorSelected = state.isAutoMirror
+            val items = buildList {
+                add(
+                    ListDialogItem(
+                        text = stringResource(R.string.software_update_auto_mirror),
+                        summary = stringResource(R.string.software_update_auto_mirror_summary),
+                        textColor = if (autoMirrorSelected) {
+                            COUITheme.colorScheme.primary
+                        } else {
+                            Color.Unspecified
+                        },
+                    )
+                )
+                add(
+                    if (state.isProbing) {
+                        ListDialogItem(
+                            text = stringResource(R.string.software_update_probing),
+                            enabled = false,
+                        )
+                    } else {
+                        ListDialogItem(text = stringResource(R.string.software_update_refresh_speed))
+                    }
+                )
+                state.mirrorList.forEach { (url, latency) ->
                     add(
                         ListDialogItem(
-                            text = stringResource(R.string.software_update_auto_mirror),
-                            summary = stringResource(R.string.software_update_auto_mirror_summary),
-                            textColor = if (autoMirrorSelected) {
+                            text = hostOf(url),
+                            summary = "latency ms",
+                            textColor = if (!autoMirrorSelected && url == state.selectedManualMirror) {
                                 COUITheme.colorScheme.primary
                             } else {
                                 Color.Unspecified
                             },
                         )
                     )
-                    add(
-                        if (state.isProbing) {
-                            ListDialogItem(
-                                text = stringResource(R.string.software_update_probing),
-                                enabled = false,
-                            )
-                        } else {
-                            ListDialogItem(text = stringResource(R.string.software_update_refresh_speed))
-                        }
-                    )
-                    state.mirrorList.forEach { (url, latency) ->
-                        add(
-                            ListDialogItem(
-                                text = hostOf(url),
-                                summary = "latency ms",
-                                textColor = if (!autoMirrorSelected && url == state.selectedManualMirror) {
-                                    COUITheme.colorScheme.primary
-                                } else {
-                                    Color.Unspecified
-                                },
-                            )
-                        )
-                    }
                 }
-                CouiListDialog(
-                    show = true,
-                    title = stringResource(R.string.software_update_choose_source),
-                    items = items,
-                    onDismissRequest = { showSourceDialog = false },
-                    onItemClick = { index ->
-                        when (index) {
-                            0 -> actions.onToggleAutoMirror(!state.isAutoMirror)
-                            1 -> if (!state.isProbing) {
-                                actions.onRefreshMirrors()
-                            }
-                            else -> state.mirrorList.getOrNull(index - 2)?.let { (url, _) ->
-                                actions.onSelectManualMirror(url)
-                                showSourceDialog = false
-                            }
-                        }
-                    },
-                )
             }
+            CouiListDialog(
+                show = showSourceDialog,
+                title = stringResource(R.string.software_update_choose_source),
+                items = items,
+                onDismissRequest = { showSourceDialog = false },
+                onItemClick = { index ->
+                    when (index) {
+                        0 -> actions.onToggleAutoMirror(!state.isAutoMirror)
+                        1 -> if (!state.isProbing) {
+                            actions.onRefreshMirrors()
+                        }
+                        else -> state.mirrorList.getOrNull(index - 2)?.let { (url, _) ->
+                            actions.onSelectManualMirror(url)
+                            showSourceDialog = false
+                        }
+                    }
+                },
+            )
         },
         bottomBar = {
             Column(

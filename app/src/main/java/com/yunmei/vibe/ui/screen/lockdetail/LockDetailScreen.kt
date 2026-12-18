@@ -182,6 +182,12 @@ fun LockDetailScreen(label: String) {
                     dismiss = cancelText,
                 )
                 if (result == ConfirmResult.Confirmed) {
+                    // COUI 的 OverlayDialog 退场是异步的：awaitConfirm 返回时 visible 已置 false，
+                    // 但退场动画才刚开始。先等退场播完再删门锁并返回；取消不需要等。
+                    // Miuix / Material 立即返回（awaitDismissFinished 直接完成），保持旧行为。
+                    if (uiMode == UiMode.Coui) {
+                        confirmDialog.awaitDismissFinished()
+                    }
                     viewModel.removeLock()
                     navigator.pop()
                 }
@@ -199,8 +205,11 @@ fun LockDetailScreen(label: String) {
         else -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
     }
 
-    if (showAesKey) {
+    // COUI 常驻组合、只切 show：确认/取消后 showAesKey=false 但节点仍在，退场动画能播完；
+    // Miuix / Material 仍靠原来的条件挂载，不读取 show。
+    if (showAesKey || uiMode == UiMode.Coui) {
         AesKeyDialog(
+            show = showAesKey,
             initialValue = current.customAesKey.orEmpty(),
             onDismiss = { showAesKey = false },
             onConfirm = { value ->
@@ -867,6 +876,8 @@ internal fun AesKeyDialog(
     initialValue: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    /** 仅 COUI 分支使用：常驻挂载时由它驱动 OverlayInputDialog 的显隐与退场动画。 */
+    show: Boolean = true,
 ) {
     var value by remember(initialValue) { mutableStateOf(initialValue) }
     val title = stringResource(R.string.lock_detail_aes_key)
@@ -904,7 +915,7 @@ internal fun AesKeyDialog(
             // 统一走 [CouiInputDialog]（官方 OverlayInputDialog 封装）：材质、模糊、描边、
             // 圆角、边距与按钮条全部来自中间件，不再单独拼装模糊底色与按钮条。
             CouiInputDialog(
-                show = true,
+                show = show,
                 value = value,
                 onValueChange = { value = it },
                 title = title,

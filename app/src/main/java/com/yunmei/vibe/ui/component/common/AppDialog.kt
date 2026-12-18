@@ -54,6 +54,8 @@ fun AppConfirmDialog(
     confirm: () -> Unit,
     dismiss: () -> Unit,
     showDialog: MutableState<Boolean>,
+    /** 仅 COUI：OverlayDialog 退场动画播放完毕回调；其它主题忽略。 */
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     when (LocalUiMode.current) {
         UiMode.Material -> AppConfirmDialogMaterial(visuals, confirm, dismiss, showDialog)
@@ -62,6 +64,7 @@ fun AppConfirmDialog(
             confirm = confirm,
             dismiss = dismiss,
             showDialog = showDialog,
+            onDismissFinished = onDismissFinished,
         )
 
         else -> AppConfirmDialogMiuix(visuals, confirm, dismiss, showDialog)
@@ -162,6 +165,7 @@ private fun AppConfirmDialogCoui(
     confirm: () -> Unit,
     dismiss: () -> Unit,
     showDialog: MutableState<Boolean>,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     val cancelText = visuals.dismiss ?: stringResource(id = android.R.string.cancel)
     val confirmText = visuals.confirm ?: stringResource(id = android.R.string.ok)
@@ -178,6 +182,7 @@ private fun AppConfirmDialogCoui(
         title = visuals.title,
         summary = plainTextForCoui(visuals.content, visuals.isMarkdown, visuals.isHtml),
         onDismissRequest = onCancel,
+        onDismissFinished = onDismissFinished,
     ) {
         // 官方弹窗按钮条：胶囊按钮、副按钮与主按钮左右并排（放不下自动纵向堆叠），
         // 破坏性操作走 neutral（COUI 把它画成错误色），普通确认走 positive 并标记 recommended。

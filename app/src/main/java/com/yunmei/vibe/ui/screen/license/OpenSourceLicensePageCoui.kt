@@ -139,7 +139,7 @@ private fun LicenseDetailDialogCoui(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 library.licenses.forEach { license ->
-                    LicenseCardCoui(license = license)
+                    LicenseCardCoui(license = license, enabled = show)
                 }
             }
         },
@@ -165,7 +165,10 @@ private fun LicenseDetailDialogCoui(
 
 /** 单个许可证卡片：名称（有链接时可点，主题色）+ 许可证文本。 */
 @Composable
-private fun LicenseCardCoui(license: License) {
+private fun LicenseCardCoui(
+    license: License,
+    enabled: Boolean = true,
+) {
     val context = LocalContext.current
     val url = license.url
 
@@ -183,8 +186,10 @@ private fun LicenseCardCoui(license: License) {
                 text = license.name,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = url != null) {
-                        url?.let { openUrlWithCustomTab(context, it) }
+                    .clickable(enabled = enabled && url != null) {
+                        if (enabled) {
+                            url?.let { openUrlWithCustomTab(context, it) }
+                        }
                     },
                 style = COUITheme.textStyles.headlineXS,
                 color = if (url != null) {

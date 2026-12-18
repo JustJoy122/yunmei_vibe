@@ -4,6 +4,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import androidx.compose.foundation.layout.width
@@ -880,6 +881,10 @@ internal fun AesKeyDialog(
     show: Boolean = true,
 ) {
     var value by remember(initialValue) { mutableStateOf(initialValue) }
+    // COUI 常驻挂载：每次重新打开（show false→true）都把输入重置为 initialValue；
+    // 输入过程中 show 保持 true、initialValue 不变，effect 不会重跑。Miuix / Material 的
+    // show 恒为 true，仅首次以相同值执行，语义与原来的 remember(initialValue) 一致。
+    LaunchedEffect(show, initialValue) { if (show) value = initialValue }
     val title = stringResource(R.string.lock_detail_aes_key)
     val hint = stringResource(R.string.lock_detail_aes_key_hint)
     when (LocalUiMode.current) {

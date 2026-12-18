@@ -21,6 +21,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +52,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * Medium 字重居中（与 miuix `WindowDialog` 的标题完全一致）。
  *
  * @param step 当前级数；`<= 0` 表示不显示。
+ * @param show 是否显示，默认由 [step] 推导。COUI 的 OverlayDialog 需要常驻挂载才能播完
+ *   退场动画，调用方可在把 [step] 归零后仍保留组合、只把这里置为 `false`。
  */
 @Composable
 fun SteppedWarningDialog(
@@ -59,8 +63,11 @@ fun SteppedWarningDialog(
     dismissText: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    show: Boolean = step > 0,
 ) {
-    if (step <= 0) return
+    // COUI 走 OverlayDialog，显隐与退场动画由 show 驱动：常驻挂载后 `step <= 0` 也要继续组合。
+    // Miuix / Material 保持原来的「step<=0 直接不组合」语义不变。
+    if (LocalUiMode.current != UiMode.Coui && step <= 0) return
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> {
@@ -93,18 +100,23 @@ fun SteppedWarningDialog(
         }
 
         UiMode.Coui -> {
+            // 退场期间 step 可能已经归 0：COUI 分支保留最近一次的正式级数，
+            // 避免退场的一帧文案突然闪回第一级（Miuix/Material 仍直接用 step）。
+            val lastStep = remember { mutableIntStateOf(step.coerceAtLeast(1)) }
+            if (step > 0) lastStep.intValue = step
+            val displayStep = if (step > 0) step else lastStep.intValue
             // COUI：统一走 [CouiAlertDialog]（官方 OverlayDialog 封装，统一材质模糊、底色、描边与 window dim），
             // 文本用 COUI 字阶（标题 headlineS、正文 bodyS），强警告级正文走 error 色。
             // 官方规范：customContent 是标题/摘要之后的正文槽（无任何内边距、可伸缩），
             // content 是按钮条槽；因此标题/正文放进 customContent 并自补 insideMargin，
             // 按钮条保持原样由 DialogButtonBar 自己带边距。
             CouiAlertDialog(
-                show = true,
+                show = show,
                 title = null,
                 onDismissRequest = onDismiss,
                 customContent = {
                     SteppedWarningTextCoui(
-                        step = step,
+                        step = displayStep,
                         texts = texts,
                         modifier = Modifier
                             .fillMaxWidth()

@@ -132,7 +132,7 @@ fun AboutScreenCoui(
 /**
  * 顶部 Hero 卡（抄官方 `AboutPage.kt` 的 `AboutHero`，含 logo 已按用户要求去掉）：
  * 240dp 高、24dp 圆角、主题 accent 渐变 + 左上柔光；
- * 52sp SemiBold 应用名 → 16sp Medium 版本号 → 40dp 胶囊「查看源代码」。
+ * COUI 字阶 displayM（36sp SemiBold）应用名 → 16sp Medium 版本号 → 40dp 胶囊「查看源代码」。
  */
 @Composable
 private fun AboutHero(
@@ -174,11 +174,12 @@ private fun AboutHero(
                 .padding(top = HeroLogoTop - 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // 官方 52sp 英文字标对中文改走 COUI 字阶 displayM（36sp SemiBold）：
+            // 52sp 的中文字形过重且行盒过高，改用主题字阶后字号/行高随 COUITheme 统一。
             CouiText(
                 text = appName,
                 color = HeroTextColor,
-                fontSize = 52.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = COUITheme.textStyles.displayM,
                 textAlign = TextAlign.Center,
             )
             CouiText(

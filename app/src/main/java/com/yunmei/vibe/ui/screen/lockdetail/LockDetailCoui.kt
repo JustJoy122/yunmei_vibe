@@ -344,7 +344,8 @@ private fun QrDialogCoui(
     onShare: () -> Unit,
     onCopyLink: () -> Unit,
 ) {
-    if (!show) return
+    // 不再提前 return：show 透传给统一的 CouiAlertDialog（内部再交给 COUI 的 OverlayDialog），
+    // 由官方弹层自己处理显隐与退场动画。
     val qrImage = rememberShareQrImage(lock)
     val qrAlpha by animateFloatAsState(
         targetValue = if (qrImage != null) 1f else 0f,

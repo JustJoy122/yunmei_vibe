@@ -23,11 +23,12 @@ import io.github.suqi8.coui.kmp.overlay.OverlayLoadingDialog as CouiOverlayLoadi
  */
 @Composable
 fun LoadingDialogCoui(showDialog: MutableState<Boolean>) {
-    if (!showDialog.value) return
-    HideCouiBottomBarWhileComposed()
+    val show = showDialog.value
+    // 只有真正显示时才让底栏让位：常驻挂载后 show=false 时不能一直把底栏藏住。
+    if (show) HideCouiBottomBarWhileComposed()
     val panel = rememberCouiDialogPanel()
     CouiOverlayLoadingDialog(
-        show = true,
+        show = show,
         backgroundModifier = panel.backgroundModifier,
         backgroundColor = panel.backgroundColor,
         materialStroke = panel.materialStroke,

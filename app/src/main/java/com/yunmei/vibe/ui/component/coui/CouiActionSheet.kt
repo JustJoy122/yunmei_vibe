@@ -45,7 +45,8 @@ import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
  * 内容用 `LazyColumn` + `contentPadding(horizontal = 16.dp)`，动作放进一张
  * `secondaryContainer` 卡片，行用 `ArrowPreference`，分割线由 `CardListGroup` 负责。
  *
- * @param show 是否展开，`false` 时整个组合不产生内容
+ * @param show 是否展开；`false` 时由 COUI 的 `OverlayBottomSheet` 自己走退场动画，
+ *   所以本组件可以常驻挂载，不能在这里提前 return
  * @param items 条目（图标 + 文案 + 点击），与 Material/Miuix 共用同一模型
  * @param onDismiss 关闭回调
  * @param title 面板标题，`null` 时由 COUI 只画拖拽手柄
@@ -57,13 +58,13 @@ fun CouiActionSheet(
     onDismiss: () -> Unit,
     title: String? = null,
 ) {
-    if (!show) return
     // 面板挂在页面自己的 Scaffold 上，底栏在外壳 Scaffold 上，不隐藏就会被底栏压住。
-    HideCouiBottomBarWhileComposed()
+    // 只有真正显示时才让底栏让位：常驻挂载后 show=false 时不能一直把底栏藏住。
+    if (show) HideCouiBottomBarWhileComposed()
     val colorScheme = COUITheme.colorScheme
     val panel = rememberCouiSheetPanel()
     CouiOverlayBottomSheet(
-        show = true,
+        show = show,
         title = title,
         backgroundModifier = panel.backgroundModifier,
         backgroundColor = panel.backgroundColor,

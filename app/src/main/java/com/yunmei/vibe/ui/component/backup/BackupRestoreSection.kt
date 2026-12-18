@@ -14,12 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Backup
 import io.github.suqi8.coui.kmp.icon.extended.Download
 import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
-import io.github.suqi8.coui.kmp.preference.ArrowPreference as CouiArrowPreference
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Save as SaveRounded
 import androidx.compose.material.icons.twotone.History
@@ -51,6 +49,7 @@ import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppActionSheet
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
+import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
@@ -76,9 +75,12 @@ private enum class BackupAction { BACKUP, RESTORE }
 @Composable
 fun BackupSecureStoreWarning(show: Boolean) {
     if (!show) return
+    // COUI：外层 SettingsCoui 已给 16dp 水平内边距，这里只留上下 8dp，避免双层缩进；
+    // Miuix / Material 的宿主没有这层水平内边距，保留原来的 20dp，不改动它们的版式。
+    val horizontalPadding = if (LocalUiMode.current == UiMode.Coui) 0.dp else 20.dp
     val modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 20.dp, vertical = 8.dp)
+        .padding(horizontal = horizontalPadding, vertical = 8.dp)
     AppWarningCard(
         message = stringResource(R.string.secure_store_unavailable),
         modifier = modifier,
@@ -261,17 +263,11 @@ fun BackupRestoreEntry() {
             onClick = { showChooser = true },
         )
     } else if (uiMode == UiMode.Coui) {
-        // COUI 不借 Material 的 SegmentedListItem，用官方 ArrowPreference + COUI 图标，
-        // 行本身仍是 BasicComponent，分割线由 CardListGroup 负责。
-        CouiArrowPreference(
+        // COUI 走统一的「可点击设置行」中间件 AppSettingRow（内部是官方 ArrowPreference +
+        // 24dp 的 COUI 图标），与其他设置页入口同一套尺寸；分割线由 CardListGroup 负责。
+        AppSettingRow(
+            icon = COUIIcons.Backup,
             title = stringResource(R.string.backup_restore_title),
-            startAction = {
-                CouiIcon(
-                    imageVector = COUIIcons.Backup,
-                    contentDescription = stringResource(R.string.backup_restore_title),
-                    modifier = Modifier.padding(end = 6.dp),
-                )
-            },
             onClick = { showChooser = true },
         )
     } else {

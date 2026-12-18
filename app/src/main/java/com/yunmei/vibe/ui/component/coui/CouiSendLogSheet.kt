@@ -50,11 +50,17 @@ private tailrec fun Context.findActivityOrNull(): ComponentActivity? = when (thi
  *
  * 必须组合在页面模板的 `overlayContent` 槽里（Scaffold 的 overlay host 内），
  * 否则 `OverlayBottomSheet` 无处挂载。
+ *
+ * @param show 是否展开；`false` 时由 COUI 面板自己播退场动画，因此可以常驻挂载。
  */
 @Composable
-fun CouiSendLogSheet(onDismiss: () -> Unit) {
+fun CouiSendLogSheet(
+    onDismiss: () -> Unit,
+    show: Boolean = true,
+) {
     // 面板打开期间让底栏让位，否则面板会插在浮动底栏下面。
-    HideCouiBottomBarWhileComposed()
+    // 只有显示时才让位：常驻挂载后 show=false 不能一直把底栏藏住。
+    if (show) HideCouiBottomBarWhileComposed()
     val context = LocalContext.current
     val activity = context.findActivityOrNull()
     val scope = rememberCoroutineScope()
@@ -113,7 +119,7 @@ fun CouiSendLogSheet(onDismiss: () -> Unit) {
     )
 
     CouiActionSheet(
-        show = true,
+        show = show,
         title = sendLog,
         items = items,
         onDismiss = onDismiss,

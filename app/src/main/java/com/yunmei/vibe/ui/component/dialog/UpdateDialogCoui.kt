@@ -33,10 +33,11 @@ fun UpdateDialogCoui(
     onSkip: () -> Unit,
     onLater: () -> Unit,
     onPrimary: () -> Unit,
+    show: Boolean = true,
 ) {
     val busy = state is UpdateDownloadState.Downloading || state is UpdateDownloadState.Verifying
     CouiAlertDialog(
-        show = true,
+        show = show,
         title = stringResource(R.string.update_available_title),
         summary = stringResource(R.string.update_available_message, info.versionName),
         onDismissRequest = { if (!busy) onLater() },

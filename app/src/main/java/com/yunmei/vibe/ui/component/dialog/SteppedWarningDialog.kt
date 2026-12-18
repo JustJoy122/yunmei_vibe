@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +65,8 @@ fun SteppedWarningDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     show: Boolean = step > 0,
+    /** 仅 COUI：OverlayDialog 退场动画结束回调（调用方等它完成后再执行最终动作）。 */
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     // COUI 走 OverlayDialog，显隐与退场动画由 show 驱动：常驻挂载后 `step <= 0` 也要继续组合。
     // Miuix / Material 保持原来的「step<=0 直接不组合」语义不变。
@@ -105,6 +108,16 @@ fun SteppedWarningDialog(
             val lastStep = remember { mutableIntStateOf(step.coerceAtLeast(1)) }
             if (step > 0) lastStep.intValue = step
             val displayStep = if (step > 0) step else lastStep.intValue
+            // 按钮文案由调用方按 step 计算：step 归 0 后的退场期间保留最后一级的文案，
+            // 避免确认/放弃按钮在退场的一帧闪回「继续 / 取消」。
+            val lastConfirmText = remember { mutableStateOf(confirmText) }
+            val lastDismissText = remember { mutableStateOf(dismissText) }
+            if (step > 0) {
+                lastConfirmText.value = confirmText
+                lastDismissText.value = dismissText
+            }
+            val displayConfirmText = if (step > 0) confirmText else lastConfirmText.value
+            val displayDismissText = if (step > 0) dismissText else lastDismissText.value
             // COUI：统一走 [CouiAlertDialog]（官方 OverlayDialog 封装，统一材质模糊、底色、描边与 window dim），
             // 文本用 COUI 字阶（标题 headlineS、正文 bodyS），强警告级正文走 error 色。
             // 官方规范：customContent 是标题/摘要之后的正文槽（无任何内边距、可伸缩），
@@ -114,6 +127,7 @@ fun SteppedWarningDialog(
                 show = show,
                 title = null,
                 onDismissRequest = onDismiss,
+                onDismissFinished = onDismissFinished,
                 customContent = {
                     SteppedWarningTextCoui(
                         step = displayStep,
@@ -127,9 +141,9 @@ fun SteppedWarningDialog(
                 },
             ) {
                 DialogButtonBar(
-                    negative = DialogButtonBarAction(text = dismissText, onClick = onDismiss),
+                    negative = DialogButtonBarAction(text = displayDismissText, onClick = onDismiss),
                     positive = DialogButtonBarAction(
-                        text = confirmText,
+                        text = displayConfirmText,
                         recommended = true,
                         onClick = onConfirm,
                     ),

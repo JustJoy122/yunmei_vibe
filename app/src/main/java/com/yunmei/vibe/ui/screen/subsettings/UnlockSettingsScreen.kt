@@ -2,7 +2,11 @@ package com.yunmei.vibe.ui.screen.subsettings
 
 import com.yunmei.vibe.ui.navigation.safePop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,9 +55,46 @@ fun UnlockSettingsScreen() {
     }
 
     // 确认前不写入偏好，所以任何一级点「放弃」只需清空请求，开关自然回到原位置。
+    val isCoui = LocalUiMode.current == UiMode.Coui
+    // COUI：OverlayDialog 的显隐由本地的 couiDangerShow 驱动，这样最终级确认 / 放弃时
+    // 可以先关弹窗、等退场动画播完，再执行落盘或清状态；请求在退场期间仍保留作为文案数据。
+    var couiDangerShow by remember { mutableStateOf(false) }
+    var pendingDangerFinal by remember { mutableStateOf(false) }
+    if (isCoui) {
+        LaunchedEffect(dangerRequest) {
+            if (dangerRequest != null) {
+                couiDangerShow = true
+                pendingDangerFinal = false
+            } else {
+                couiDangerShow = false
+            }
+        }
+    }
     DangerConfirmDialog(
         level = dangerRequest?.level ?: 0,
-        onConfirm = viewModel::confirmDangerToggle,
-        onDismiss = viewModel::dismissDangerToggle,
+        show = if (isCoui) couiDangerShow else (dangerRequest?.level ?: 0) > 0,
+        onConfirm = {
+            val request = dangerRequest
+            if (isCoui && request != null && request.level >= DANGER_LEVEL_FINAL) {
+                // 最终级：先收起弹窗，等 onDismissFinished 再真正写入并清请求。
+                pendingDangerFinal = true
+                couiDangerShow = false
+            } else {
+                // 前两级只推进 level，弹窗保持显示、内部步进动画照旧。
+                viewModel.confirmDangerToggle()
+            }
+        },
+        onDismiss = {
+            // 放弃 / 点遮罩 / 返回：请求立即清空（开关保持原位），COUI 节点常驻播退场。
+            pendingDangerFinal = false
+            viewModel.dismissDangerToggle()
+        },
+        onDismissFinished = {
+            // 只有「最终级点确认」才在退场完成后落盘；取消 / 点遮罩不会走到这里执行动作。
+            if (isCoui && pendingDangerFinal) {
+                pendingDangerFinal = false
+                viewModel.confirmDangerToggle()
+            }
+        },
     )
 }

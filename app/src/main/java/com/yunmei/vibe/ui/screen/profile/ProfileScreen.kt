@@ -101,6 +101,9 @@ fun ProfileScreen(
     var showAvatarMenu by remember { mutableStateOf(false) }
     // 注销是三级确认：0=不显示，1=标准警告，2=最后确认，3=最终警告（第 3 级确认后才真正注销）。
     var destroyStep by remember { mutableIntStateOf(0) }
+    // COUI：最终级确认后先收起弹窗，等 OverlayDialog 退场完成再真正调用 destroyAccount()。
+    var pendingDestroyAfterExit by remember { mutableStateOf(false) }
+    val uiMode = LocalUiMode.current
     val destroyTitle = stringResource(R.string.profile_destroy_account_confirm_title)
     val destroyContent = stringResource(R.string.profile_destroy_account_confirm_content)
     val destroyContinue = stringResource(R.string.profile_destroy_continue)
@@ -186,16 +189,32 @@ fun ProfileScreen(
         onConfirm = {
             if (destroyStep >= 3) {
                 destroyStep = 0
-                viewModel.destroyAccount()
+                if (uiMode == UiMode.Coui) {
+                    // COUI：先让弹窗退场，等 onDismissFinished 再真正注销（Miuix / Material 保持立即执行）。
+                    pendingDestroyAfterExit = true
+                } else {
+                    viewModel.destroyAccount()
+                }
             } else {
                 destroyStep += 1
             }
         },
-        onDismiss = { destroyStep = 0 },
+        onDismiss = {
+            // 放弃 / 点遮罩 / 返回：不得触发注销。
+            pendingDestroyAfterExit = false
+            destroyStep = 0
+        },
+        onDismissFinished = {
+            // 只有最终级点「确认」才会在这里注销；退场期间的文案与按钮由组件缓存最后一级。
+            if (pendingDestroyAfterExit) {
+                pendingDestroyAfterExit = false
+                viewModel.destroyAccount()
+            }
+        },
     )
     }
 
-    when (LocalUiMode.current) {
+    when (uiMode) {
         UiMode.Material -> {
             ProfileScreenMaterial(state, actions)
             dialogs()
@@ -740,8 +759,16 @@ private fun RemoveAccountDialog(
     account: StoredUser?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
-    if (account == null) return
+    val isCoui = LocalUiMode.current == UiMode.Coui
+    // Miuix / Material 保持原来的「account 为空不组合」语义；COUI 常驻组合、由 show 驱动退场。
+    if (account == null && !isCoui) return
+    // 确认文案是固定资源（不引用具体账号）；仍保留最近一次非空 account 作为退场期间的视觉数据快照。
+    val lastAccount = remember { mutableStateOf(account) }
+    if (account != null) lastAccount.value = account
+    @Suppress("UNUSED_VARIABLE")
+    val displayAccount = account ?: lastAccount.value
     val title = stringResource(R.string.profile_remove_account_confirm_title)
     val content = stringResource(R.string.profile_remove_account_confirm_content)
     val confirmText = stringResource(R.string.profile_remove_account_confirm)
@@ -755,11 +782,15 @@ private fun RemoveAccountDialog(
             destructive = true,
         )
     }
-    val showDialog = remember { mutableStateOf(true) }
+    // 外层 pendingRemove != null 驱动显隐；COUI 点击确认/取消 / 点遮罩后 show=false，
+    // 节点仍保留组合，退场动画播完才收起。其它主题随 account 置空被移除（旧行为）。
+    val show = account != null
+    val showDialog = remember(show) { mutableStateOf(show) }
     AppConfirmDialog(
         visuals = visuals,
         confirm = onConfirm,
         dismiss = onDismiss,
         showDialog = showDialog,
+        onDismissFinished = onDismissFinished,
     )
 }

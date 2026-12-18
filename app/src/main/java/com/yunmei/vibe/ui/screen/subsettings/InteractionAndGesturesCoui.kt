@@ -35,7 +35,6 @@ import io.github.suqi8.coui.kmp.icon.extended.ListView
 import io.github.suqi8.coui.kmp.icon.extended.Location
 import io.github.suqi8.coui.kmp.icon.extended.Lock
 import io.github.suqi8.coui.kmp.icon.extended.Messages
-import io.github.suqi8.coui.kmp.icon.extended.Music
 import io.github.suqi8.coui.kmp.icon.extended.VolumeOff
 import io.github.suqi8.coui.kmp.icon.extended.VolumeUp
 import io.github.suqi8.coui.kmp.icon.extended.Tune
@@ -97,7 +96,7 @@ fun InteractionAndGesturesCoui(
                 item {
                     AnimatedVisibility(visible = uiState.enableHaptics) {
                         AppSlider(
-                            icon = COUIIcons.Music,
+                            icon = COUIIcons.Tune,
                             title = stringResource(R.string.settings_haptic_intensity),
                             summary = stringResource(R.string.settings_haptic_intensity_summary),
                             value = uiState.hapticIntensity.toFloat(),

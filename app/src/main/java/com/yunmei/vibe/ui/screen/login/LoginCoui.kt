@@ -30,7 +30,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.icon.extended.Contacts
-import io.github.suqi8.coui.kmp.icon.extended.Show
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Show
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -183,7 +184,7 @@ fun LoginScreenCoui(
             AppCard {
                 item {
                     AppSettingItem(
-                        icon = COUIIcons.Show,
+                        icon = MiuixIcons.Show,
                         title = stringResource(R.string.login_show_password),
                         checked = state.showPassword,
                         onCheckedChange = actions.onToggleShowPassword,

@@ -46,7 +46,7 @@ import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import io.github.suqi8.coui.kmp.icon.COUIIcons
-import io.github.suqi8.coui.kmp.icon.extended.ContactsBook
+import io.github.suqi8.coui.kmp.icon.extended.Contacts
 import io.github.suqi8.coui.kmp.icon.extended.Phone
 import io.github.suqi8.coui.kmp.theme.COUITheme
 /**
@@ -86,7 +86,7 @@ fun DormMembersCoui(
                             context.dialPhoneForCoui(target.userTel)
                         },
                         ActionMenuItem(
-                            icon = COUIIcons.ContactsBook,
+                            icon = COUIIcons.Contacts,
                             label = stringResource(R.string.dorm_members_save_contact),
                         ) {
                             menuMember = null

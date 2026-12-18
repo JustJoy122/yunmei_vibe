@@ -52,7 +52,6 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import io.github.suqi8.coui.kmp.icon.extended.Background
 import io.github.suqi8.coui.kmp.icon.extended.GridView
-import io.github.suqi8.coui.kmp.icon.extended.Home
 import io.github.suqi8.coui.kmp.icon.extended.HorizontalSplit
 import io.github.suqi8.coui.kmp.icon.extended.Layers
 import io.github.suqi8.coui.kmp.icon.extended.Lock
@@ -67,6 +66,7 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.common.AppCard
+import com.yunmei.vibe.ui.component.coui.CouiLineHome
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSlider
@@ -384,7 +384,7 @@ private fun CouiThemePreview() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            listOf(COUIIcons.Home, COUIIcons.Lock, COUIIcons.Settings).forEach { icon ->
+            listOf(CouiLineHome, COUIIcons.Lock, COUIIcons.Settings).forEach { icon ->
                 CouiIcon(
                     imageVector = icon,
                     contentDescription = null,

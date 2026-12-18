@@ -91,7 +91,7 @@ internal val BottomBarDestination.couiIcon: ImageVector
     }
 
 /** 官方 `COUIIcons.Home` 路径的线框渲染（几何与官方一致，仅把 fill 改成 stroke）。 */
-private val CouiLineHome: ImageVector by lazy {
+internal val CouiLineHome: ImageVector by lazy {
     ImageVector.Builder(
         name = "HomeLine",
         defaultWidth = 24.dp,

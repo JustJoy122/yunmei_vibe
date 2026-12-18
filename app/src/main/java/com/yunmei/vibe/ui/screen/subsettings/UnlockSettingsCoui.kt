@@ -13,8 +13,6 @@
 
 package com.yunmei.vibe.ui.screen.subsettings
 
-import io.github.suqi8.coui.kmp.icon.extended.Pause
-
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.icon.extended.Link
-import io.github.suqi8.coui.kmp.icon.extended.Pause
+import io.github.suqi8.coui.kmp.icon.extended.Timer
 import io.github.suqi8.coui.kmp.icon.extended.Unlock
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -78,7 +76,7 @@ fun UnlockSettingsCoui(
                 }
                 item(key = "auto_exit") {
                     AppSettingItem(
-                        icon = COUIIcons.Pause,
+                        icon = COUIIcons.Timer,
                         title = stringResource(R.string.settings_auto_exit),
                         checked = state.settings.autoExit,
                         onCheckedChange = actions.onSetAutoExit,

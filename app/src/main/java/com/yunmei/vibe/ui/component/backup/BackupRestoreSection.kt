@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import io.github.suqi8.coui.kmp.icon.COUIIcons
-import io.github.suqi8.coui.kmp.icon.extended.Backup
 import io.github.suqi8.coui.kmp.icon.extended.Download
 import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
 import androidx.compose.material.icons.rounded.History
@@ -266,7 +265,7 @@ fun BackupRestoreEntry() {
         // COUI 走统一的「可点击设置行」中间件 AppSettingRow（内部是官方 ArrowPreference +
         // 24dp 的 COUI 图标），与其他设置页入口同一套尺寸；分割线由 CardListGroup 负责。
         AppSettingRow(
-            icon = COUIIcons.Backup,
+            icon = COUIIcons.UploadCloud,
             title = stringResource(R.string.backup_restore_title),
             onClick = { showChooser = true },
         )

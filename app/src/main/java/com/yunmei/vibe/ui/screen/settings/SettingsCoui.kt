@@ -35,8 +35,8 @@ import io.github.suqi8.coui.kmp.icon.extended.Lock
 import io.github.suqi8.coui.kmp.icon.extended.Theme
 import io.github.suqi8.coui.kmp.icon.extended.Tune
 import io.github.suqi8.coui.kmp.icon.extended.Unlock
-import io.github.suqi8.coui.kmp.icon.extended.Update
-import io.github.suqi8.coui.kmp.icon.extended.Report
+import io.github.suqi8.coui.kmp.icon.extended.Refresh
+import io.github.suqi8.coui.kmp.icon.extended.File
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
@@ -114,7 +114,7 @@ fun SettingPagerCoui(
                 AppCard(title = stringResource(R.string.settings_group_general)) {
                     item {
                         AppSettingRow(
-                            icon = COUIIcons.Update,
+                            icon = COUIIcons.Refresh,
                             title = stringResource(R.string.settings_software_update),
                             onClick = actions.onOpenSoftwareUpdate,
                         )
@@ -139,7 +139,7 @@ fun SettingPagerCoui(
                 AppCard(title = stringResource(R.string.settings_group_other)) {
                     item {
                         AppSettingRow(
-                            icon = COUIIcons.Report,
+                            icon = COUIIcons.File,
                             title = stringResource(R.string.send_log),
                             onClick = { showBottomSheet = true },
                         )

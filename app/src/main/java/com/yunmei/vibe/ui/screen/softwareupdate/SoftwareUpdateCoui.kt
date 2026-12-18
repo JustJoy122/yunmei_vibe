@@ -34,8 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.suqi8.coui.kmp.icon.extended.Download
+import io.github.suqi8.coui.kmp.icon.extended.Refresh
 import io.github.suqi8.coui.kmp.icon.extended.Sort
-import io.github.suqi8.coui.kmp.icon.extended.Update
 import com.yunmei.vibe.ui.component.coui.CouiListDialog
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -284,7 +284,7 @@ internal fun SoftwareUpdateCoui(
             AppCard(title = stringResource(R.string.software_update_settings)) {
                 item {
                     AppSettingItem(
-                        icon = COUIIcons.Update,
+                        icon = COUIIcons.Refresh,
                         title = stringResource(R.string.software_update_auto_check),
                         summary = stringResource(R.string.software_update_auto_check_summary),
                         checked = state.autoCheckUpdate,

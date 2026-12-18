@@ -148,12 +148,15 @@ private fun LicenseDetailDialogCoui(
             negative = library.website?.let { website ->
                 DialogButtonBarAction(
                     text = visitHomePage,
-                    onClick = { openUrlWithCustomTab(context, website) },
+                    // 退场动画期间 show 已为 false，按钮禁用且回调加守卫，避免重复打开外部链接。
+                    enabled = show,
+                    onClick = { if (show) openUrlWithCustomTab(context, website) },
                 )
             },
             positive = DialogButtonBarAction(
                 text = close,
-                onClick = onDismiss,
+                enabled = show,
+                onClick = { if (show) onDismiss() },
                 recommended = true,
             ),
         )

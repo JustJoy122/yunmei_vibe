@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.component.ActionMenuItem
@@ -46,7 +47,8 @@ import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
  * `secondaryContainer` 卡片，行用 `ArrowPreference`，分割线由 `CardListGroup` 负责。
  *
  * @param show 是否展开；`false` 时由 COUI 的 `OverlayBottomSheet` 自己走退场动画，
- *   所以本组件可以常驻挂载，不能在这里提前 return
+ *   所以本组件可以常驻挂载，不能在这里提前 return；退场期间条目点击与
+ *   `onDismiss` 都会被门控，只有 `show = true` 时才会上报
  * @param items 条目（图标 + 文案 + 点击），与 Material/Miuix 共用同一模型
  * @param onDismiss 关闭回调
  * @param title 面板标题，`null` 时由 COUI 只画拖拽手柄
@@ -61,6 +63,9 @@ fun CouiActionSheet(
     // 面板挂在页面自己的 Scaffold 上，底栏在外壳 Scaffold 上，不隐藏就会被底栏压住。
     // 只有真正显示时才让底栏让位：常驻挂载后 show=false 时不能一直把底栏藏住。
     if (show) HideCouiBottomBarWhileComposed()
+    // 退场动画期间面板节点仍组合、仍可能收到触摸：通过 State 读最新的 show，
+    // 避免旧闭包在 show=false 时再次触发条目（重复 launch SAF / 重复分享）或再次 onDismiss。
+    val interactive = rememberUpdatedState(show)
     val colorScheme = COUITheme.colorScheme
     val panel = rememberCouiSheetPanel()
     CouiOverlayBottomSheet(
@@ -70,7 +75,7 @@ fun CouiActionSheet(
         backgroundColor = panel.backgroundColor,
         materialStroke = panel.materialStroke,
         showDragHandle = true,
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (interactive.value) onDismiss() },
     ) {
         LazyColumn(
             modifier = Modifier
@@ -96,7 +101,7 @@ fun CouiActionSheet(
                                             modifier = Modifier.size(24.dp),
                                         )
                                     },
-                                    onClick = { item.onClick() },
+                                    onClick = { if (interactive.value) item.onClick() },
                                 )
                             }
                         }

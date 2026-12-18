@@ -18,6 +18,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
@@ -65,6 +66,9 @@ fun CouiSendLogSheet(
     val activity = context.findActivityOrNull()
     val scope = rememberCoroutineScope()
     val loadingDialog = rememberLoadingDialog()
+    // 面板退场期间仍会组合；异步回调里读最新 show，show=false 后不再重复 onDismiss，
+    // 条目点击也再守一道门（CouiActionSheet 内已按 show 门控）。
+    val visible = rememberUpdatedState(show)
 
     val sendLog = stringResource(R.string.send_log)
     val saveLog = stringResource(R.string.save_log)
@@ -74,7 +78,7 @@ fun CouiSendLogSheet(
         ActivityResultContracts.CreateDocument("application/gzip")
     ) { uri: Uri? ->
         if (uri == null) {
-            onDismiss()
+            if (visible.value) onDismiss()
             return@rememberLauncherForActivityResult
         }
         val lifecycleScope = activity?.lifecycleScope ?: scope
@@ -89,15 +93,16 @@ fun CouiSendLogSheet(
             } finally {
                 loadingDialog.hide()
             }
-            onDismiss()
+            if (visible.value) onDismiss()
         }
     }
 
     val items = listOf(
         ActionMenuItem(COUIIcons.Download, saveLog) {
-            exportLauncher.launch(bugreportFileName())
+            if (visible.value) exportLauncher.launch(bugreportFileName())
         },
         ActionMenuItem(COUIIcons.Share, sendLogDirect) {
+            if (!visible.value) return@ActionMenuItem
             scope.launch {
                 val bugreport = loadingDialog.withLoading {
                     withContext(Dispatchers.IO) { getBugreportFile(context) }
@@ -113,7 +118,7 @@ fun CouiSendLogSheet(
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 context.startActivity(Intent.createChooser(shareIntent, sendLog))
-                onDismiss()
+                if (visible.value) onDismiss()
             }
         },
     )

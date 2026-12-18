@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.runtime.mutableIntStateOf
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.navigation.PendingLockImport
+import com.yunmei.vibe.ui.util.LatestVersionInfo
 import com.yunmei.vibe.ui.util.NotificationDowngrade
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 import top.yukonga.miuix.kmp.utils.PagerFlingTrackerConnection
@@ -254,21 +255,57 @@ class MainActivity : ComponentActivity() {
                         viewModel.retryPendingInstall()
                         onPauseOrDispose { }
                     }
+                    // COUI：latestVersion 置空（稍后 / 跳过 / 安装成功）时不能立刻移除节点，
+                    // 否则 OverlayDialog 的退场动画被截断。这里缓存最近一次非空更新信息与状态快照，
+                    // 常驻组合 UpdateDialog，只把 show 改成 latestVersion != null。
+                    var lastUpdateInfo by remember { mutableStateOf<LatestVersionInfo?>(null) }
+                    var lastUpdateState by remember { mutableStateOf(updateDownloadState) }
+                    if (latestVersion != null) {
+                        lastUpdateInfo = latestVersion
+                        lastUpdateState = updateDownloadState
+                    }
                     val updateDialog: @Composable () -> Unit = {
-                        latestVersion?.let { info ->
-                            UpdateDialog(
-                                info = info,
-                                state = updateDownloadState,
-                                onSkip = viewModel::skipCurrentVersion,
-                                onLater = viewModel::dismissUpdate,
-                                onPrimary = {
-                                    if (updateDownloadState is UpdateDownloadState.Ready) {
-                                        viewModel.installReadyUpdate()
-                                    } else {
-                                        viewModel.startUpdateDownload()
-                                    }
-                                },
-                            )
+                        if (uiMode == UiMode.Coui) {
+                            val info = latestVersion ?: lastUpdateInfo
+                            if (info != null) {
+                                UpdateDialog(
+                                    info = info,
+                                    state = if (latestVersion != null) updateDownloadState else lastUpdateState,
+                                    onSkip = viewModel::skipCurrentVersion,
+                                    onLater = viewModel::dismissUpdate,
+                                    onPrimary = {
+                                        if (updateDownloadState is UpdateDownloadState.Ready) {
+                                            viewModel.installReadyUpdate()
+                                        } else {
+                                            viewModel.startUpdateDownload()
+                                        }
+                                    },
+                                    show = latestVersion != null,
+                                    onDismissFinished = {
+                                        // 退场播完后清掉视觉快照；期间若已有新版本则不动。
+                                        if (latestVersion == null) {
+                                            lastUpdateInfo = null
+                                            lastUpdateState = UpdateDownloadState.Idle
+                                        }
+                                    },
+                                )
+                            }
+                        } else {
+                            latestVersion?.let { info ->
+                                UpdateDialog(
+                                    info = info,
+                                    state = updateDownloadState,
+                                    onSkip = viewModel::skipCurrentVersion,
+                                    onLater = viewModel::dismissUpdate,
+                                    onPrimary = {
+                                        if (updateDownloadState is UpdateDownloadState.Ready) {
+                                            viewModel.installReadyUpdate()
+                                        } else {
+                                            viewModel.startUpdateDownload()
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                     // 稳定化 NavDisplay 参数：主题热切换（莫奈开关等）时参数引用保持不变，

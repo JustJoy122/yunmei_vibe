@@ -23,10 +23,12 @@ fun UpdateDialog(
     onLater: () -> Unit,
     onPrimary: () -> Unit,
     show: Boolean = true,
+    /** 仅 COUI：OverlayDialog 退场动画结束回调；其它主题忽略。 */
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     when (LocalUiMode.current) {
         UiMode.Miuix -> UpdateDialogMiuix(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary)
-        UiMode.Coui -> UpdateDialogCoui(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary, show = show)
+        UiMode.Coui -> UpdateDialogCoui(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary, show = show, onDismissFinished = onDismissFinished)
         else -> UpdateDialogMaterial(info = info, state = state, onSkip = onSkip, onLater = onLater, onPrimary = onPrimary)
     }
 }

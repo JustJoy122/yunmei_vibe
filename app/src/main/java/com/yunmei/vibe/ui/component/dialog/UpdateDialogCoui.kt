@@ -34,6 +34,7 @@ fun UpdateDialogCoui(
     onLater: () -> Unit,
     onPrimary: () -> Unit,
     show: Boolean = true,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     val busy = state is UpdateDownloadState.Downloading || state is UpdateDownloadState.Verifying
     CouiAlertDialog(
@@ -41,6 +42,7 @@ fun UpdateDialogCoui(
         title = stringResource(R.string.update_available_title),
         summary = stringResource(R.string.update_available_message, info.versionName),
         onDismissRequest = { if (!busy) onLater() },
+        onDismissFinished = onDismissFinished,
         // 官方 OverlayDialog 的 customContent 槽没有横向内边距，进度条/说明自补
         // insideMargin，才能与上方标题、摘要的文字左边对齐。
         customContent = {

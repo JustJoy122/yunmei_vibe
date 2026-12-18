@@ -102,6 +102,10 @@ private fun PasswordDialog(
     onPasswordChange: (String) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    /** 仅 COUI 分支使用：常驻挂载时由它驱动显隐与退场动画。 */
+    show: Boolean = true,
+    /** 仅 COUI：OverlayInputDialog 退场动画结束回调。 */
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     val title = stringResource(
         if (isBackup) R.string.backup_password_title else R.string.restore_password_title
@@ -109,7 +113,7 @@ private fun PasswordDialog(
     val hint = stringResource(R.string.backup_password_hint)
     if (LocalUiMode.current == UiMode.Coui) {
         CouiInputDialog(
-            show = true,
+            show = show,
             value = password,
             onValueChange = onPasswordChange,
             title = title,
@@ -127,6 +131,7 @@ private fun PasswordDialog(
                 onClick = onConfirm,
             ),
             onDismissRequest = onDismiss,
+            onDismissFinished = onDismissFinished,
         )
         return
     }
@@ -186,7 +191,12 @@ private fun PasswordDialog(
 
 /** 覆盖确认弹窗（双主题，与相邻弹窗同一套组件）。 */
 @Composable
-private fun OverwriteConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun OverwriteConfirmDialog(
+    show: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
+) {
     val title = stringResource(R.string.restore_confirm_title)
     val message = stringResource(R.string.restore_confirm_message)
     val ok = stringResource(android.R.string.ok)
@@ -199,12 +209,14 @@ private fun OverwriteConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit)
             dismiss = cancel,
         )
     }
-    val showDialog = remember { mutableStateOf(true) }
+    // 显隐由外层 askOverwrite 驱动：COUI 常驻组合时确认 / 取消后 show=false 但节点仍在，退场可播。
+    val showDialog = remember(show) { mutableStateOf(show) }
     AppConfirmDialog(
         visuals = visuals,
         confirm = onConfirm,
         dismiss = onDismiss,
         showDialog = showDialog,
+        onDismissFinished = onDismissFinished,
     )
 }
 
@@ -227,6 +239,8 @@ fun BackupRestoreEntry() {
     var askOverwrite by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
+    // COUI：口令确认「去覆盖」后等口令弹窗退场完成再弹覆盖确认；取消/返回不置位。
+    var pendingAfterPasswordExit by remember { mutableStateOf(false) }
 
     // 备份：选保存位置（SAF CreateDocument，文件名 yunmei-backup-YYYYMMDD.bak）
     val createLauncher = rememberLauncherForActivityResult(
@@ -280,71 +294,94 @@ fun BackupRestoreEntry() {
 
     // 1. 选择动作：与「扫码添加门锁」弹窗复用同一套容器与图标分派方式
     //    （Material = ActionMenuBottomSheet，Miuix = ActionMenuDialog；图标 TwoTone / Rounded）。
-    if (showChooser) {
-        val iconBackup = when (uiMode) {
-            UiMode.Material -> Icons.TwoTone.Save
-            UiMode.Miuix -> Icons.Rounded.SaveRounded
-            UiMode.Coui -> COUIIcons.UploadCloud
-        }
-        val iconRestore = when (uiMode) {
-            UiMode.Material -> Icons.TwoTone.History
-            UiMode.Miuix -> Icons.Rounded.History
-            UiMode.Coui -> COUIIcons.Download
-        }
-        val items = listOf(
-            ActionMenuItem(
-                iconBackup,
-                stringResource(R.string.backup_action),
-            ) {
-                showChooser = false
-                password = ""
-                pendingAction = BackupAction.BACKUP
-                createLauncher.launch(BackupManager.fileName())
-            },
-            ActionMenuItem(
-                iconRestore,
-                stringResource(R.string.restore_action),
-            ) {
-                showChooser = false
-                password = ""
-                openLauncher.launch(arrayOf("*/*"))
-            },
-        )
-        AppActionSheet(
-            show = true,
-            title = stringResource(R.string.backup_restore_title),
-            summary = stringResource(R.string.backup_restore_hint),
-            items = items,
-            onDismissRequest = { showChooser = false },
-        )
+    //    COUI 需要常驻组合、只切 show 才能播退场动画，因此不再用 if(showChooser) 条件挂载。
+    val iconBackup = when (uiMode) {
+        UiMode.Material -> Icons.TwoTone.Save
+        UiMode.Miuix -> Icons.Rounded.SaveRounded
+        UiMode.Coui -> COUIIcons.UploadCloud
     }
+    val iconRestore = when (uiMode) {
+        UiMode.Material -> Icons.TwoTone.History
+        UiMode.Miuix -> Icons.Rounded.History
+        UiMode.Coui -> COUIIcons.Download
+    }
+    val items = listOf(
+        ActionMenuItem(
+            iconBackup,
+            stringResource(R.string.backup_action),
+        ) {
+            showChooser = false
+            password = ""
+            pendingAction = BackupAction.BACKUP
+            createLauncher.launch(BackupManager.fileName())
+        },
+        ActionMenuItem(
+            iconRestore,
+            stringResource(R.string.restore_action),
+        ) {
+            showChooser = false
+            password = ""
+            openLauncher.launch(arrayOf("*/*"))
+        },
+    )
+    AppActionSheet(
+        show = showChooser,
+        title = stringResource(R.string.backup_restore_title),
+        summary = stringResource(R.string.backup_restore_hint),
+        items = items,
+        onDismissRequest = { showChooser = false },
+    )
 
-    // 2. 口令输入（按主题分派）
-    if (askPassword) {
+    // 2. 口令输入（按主题分派）：COUI 常驻组合、只切 show；其它主题保持条件挂载。
+    if (askPassword || uiMode == UiMode.Coui) {
         PasswordDialog(
             isBackup = pendingAction == BackupAction.BACKUP,
             password = password,
             onPasswordChange = { password = it },
+            show = askPassword,
             onConfirm = {
                 askPassword = false
-                if (pendingAction == BackupAction.RESTORE) {
-                    askOverwrite = true
+                val isRestore = pendingAction == BackupAction.RESTORE
+                if (uiMode == UiMode.Coui && isRestore) {
+                    // COUI：先收起口令弹窗，等退场完成（onDismissFinished）再弹覆盖确认；
+                    // 退场期间 pendingUri / password 保持不动，避免内容闪变。
+                    pendingAfterPasswordExit = true
                 } else {
-                    runBackup(context, scope, pendingUri, password) { pendingUri = null }
+                    pendingAfterPasswordExit = false
+                    if (isRestore) {
+                        askOverwrite = true
+                    } else {
+                        runBackup(context, scope, pendingUri, password) { pendingUri = null }
+                    }
                 }
             },
-            onDismiss = { askPassword = false; pendingUri = null },
+            onDismiss = {
+                // 取消 / 点遮罩 / 返回：丢弃待执行意图，退场完成后绝不弹出覆盖确认。
+                pendingAfterPasswordExit = false
+                askPassword = false
+                pendingUri = null
+            },
+            onDismissFinished = {
+                if (pendingAfterPasswordExit) {
+                    pendingAfterPasswordExit = false
+                    askOverwrite = true
+                }
+            },
         )
     }
 
-    // 3. 覆盖确认（按主题分派）
-    if (askOverwrite) {
+    // 3. 覆盖确认（按主题分派）：COUI 常驻组合、由 askOverwrite 驱动 show。
+    if (askOverwrite || uiMode == UiMode.Coui) {
         OverwriteConfirmDialog(
+            show = askOverwrite,
             onConfirm = {
                 askOverwrite = false
                 runRestore(context, scope, pendingUri, password) { pendingUri = null }
             },
-            onDismiss = { askOverwrite = false; pendingUri = null },
+            onDismiss = {
+                askOverwrite = false
+                pendingUri = null
+            },
         )
     }
 }

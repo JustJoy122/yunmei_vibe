@@ -101,8 +101,8 @@ android {
     }
 
     lint {
-        // 冻结历史告警（22 条既有版本/权限类告警，非本轮引入）：仅对新增告警失败；
-        // 需要更新时删除 app/lint-baseline.xml 后重跑 lintDebug。
+        // 冻结历史告警（29 条：NewApi 14 / GradleDependency 7 / NewerVersionAvailable 4 / 其余 4，均为既有 API 版本、依赖版本与既有写法）：
+        // 仅对新增告警失败；需要更新时删除 app/lint-baseline.xml 后重跑 lintDebug（AGP 会自动重建基线）。
         baseline = file("lint-baseline.xml")
         abortOnError = true
         checkReleaseBuilds = false
@@ -217,5 +217,5 @@ dependencies {
     // 而主运行时类路径解析出的是 1.1.0，AGP 会把它作为严格约束注入 androidTest 变体，
     // 于是 :app:debugAndroidTestRuntimeClasspath 报「Conflicting requirements: 1.1.0 vs 1.2.0」。
     // 在主依赖里显式声明 1.2.0，两边的约束才会一致。
-    implementation("androidx.concurrent:concurrent-futures:1.2.0")
+    implementation(libs.androidx.concurrent.futures)
 }

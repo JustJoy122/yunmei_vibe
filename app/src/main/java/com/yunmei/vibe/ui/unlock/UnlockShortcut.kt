@@ -3,6 +3,7 @@ package com.yunmei.vibe.ui.unlock
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import androidx.core.content.edit
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -68,7 +69,7 @@ object UnlockShortcut {
         val generated = UUID.randomUUID().toString().replace("-", "") +
             UUID.randomUUID().toString().replace("-", "")
         store.putString(KEY_TOKEN, generated)
-        SettingsPrefs.of(context).edit().remove(SettingsPrefs.SHORTCUT_TOKEN).apply()
+        SettingsPrefs.of(context).edit { remove(SettingsPrefs.SHORTCUT_TOKEN) }
         return generated
     }
 

@@ -13,22 +13,30 @@
 package com.yunmei.vibe.ui.theme
 
 import android.app.Activity
+import android.content.SharedPreferences
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
+import com.yunmei.vibe.data.preferences.SettingsPrefs
+import com.yunmei.vibe.data.repository.SettingsRepository
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.COUIThemeColor
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as CouiColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.Colors as CouiColors
+import io.github.suqi8.coui.kmp.theme.DarkStyle as CouiDarkStyle
 import io.github.suqi8.coui.kmp.theme.ThemeColorSpec as CouiColorSpec
 import io.github.suqi8.coui.kmp.theme.ThemeController as CouiThemeController
 import io.github.suqi8.coui.kmp.theme.ThemePaletteStyle as CouiPaletteStyle
@@ -87,14 +95,27 @@ internal fun AppSettings.toCouiThemeColor(): COUIThemeColor? =
  * 用名字映射即可；未知名字回落到 TonalSpot。
  */
 internal fun AppSettings.toCouiPaletteStyle(): CouiPaletteStyle =
-    runCatching { CouiPaletteStyle.valueOf(paletteStyle.name) }
+    runCatching { CouiPaletteStyle.valueOf(paletteStyle.toMiuixCouiSupportedOrDefault().toString()) }
         .getOrDefault(CouiPaletteStyle.TonalSpot)
+
+/**
+ * COUI 深色模式档位映射：官方 `DarkStyle` 枚举 Enhanced / Medium / Gentle 分别对应
+ * 增强 / 适中 / 柔和；`null`（自动）与任何未知值都返回 `null`，交给官方按系统设置处理。
+ * 该档位只作用于深色配色，浅色模式下 COUI 内部不会抬升背景。
+ */
+internal fun String?.toCouiDarkStyle(): CouiDarkStyle? = when (this) {
+    SettingsRepository.COUI_DARK_STYLE_ENHANCED -> CouiDarkStyle.Enhanced
+    SettingsRepository.COUI_DARK_STYLE_MEDIUM -> CouiDarkStyle.Medium
+    SettingsRepository.COUI_DARK_STYLE_GENTLE -> CouiDarkStyle.Gentle
+    else -> null
+}
 
 /**
  * 色彩标准：沿用云莓既有规则——Spec2025 只对部分色板成立，其余降级 Spec2021。
  */
 internal fun AppSettings.toCouiColorSpec(): CouiColorSpec {
-    val effective = colorSpec.effectiveFor(paletteStyle)
+    val effective = colorSpec.toMiuixCouiSupportedOrDefault()
+        .effectiveFor(paletteStyle.toMiuixCouiSupportedOrDefault())
     return if (effective == ColorSpec.SpecVersion.SPEC_2025) {
         CouiColorSpec.Spec2025
     } else {
@@ -146,6 +167,11 @@ private fun CouiColors.toMaterialScheme(dark: Boolean): ColorScheme {
  * （底栏与侧栏走 Miuix，发送日志面板与头像菜单走 Material），
  * 若不铺这两层，它们会落回各自的默认浅色。
  *
+ * COUI 深色档位（[SettingsPrefs.COUI_DARK_STYLE]）不走 `AppSettings`，这里直接监听同一个
+ * `settings` SharedPreferences：注册在 [DisposableEffect] 里、离开组合时注销，修改后立即更新
+ * 状态并重建 controller，主题即时生效。只接受 `COUI_DARK_STYLE_VALUES` 中的枚举名，其余（含
+ * 旧版本遗留的非法值）读作自动（`null`）；自动时由官方 `ThemeController` 跟随系统深色设置。
+ *
  * @param appSettings 云莓当前的外观设置，只在它变化时重建 [CouiThemeController]。
  */
 @Composable
@@ -153,7 +179,25 @@ fun CouiTemplateTheme(
     appSettings: AppSettings,
     content: @Composable () -> Unit
 ) {
-    val controller = remember(appSettings) {
+    val context = LocalContext.current
+    val prefs = remember(context) { SettingsPrefs.of(context) }
+    var couiDarkStyle by remember(prefs) {
+        mutableStateOf(
+            prefs.getString(SettingsPrefs.COUI_DARK_STYLE, null)
+                ?.takeIf { it in SettingsRepository.COUI_DARK_STYLE_VALUES }
+        )
+    }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { shared, key ->
+            if (key == null || key == SettingsPrefs.COUI_DARK_STYLE) {
+                couiDarkStyle = shared.getString(SettingsPrefs.COUI_DARK_STYLE, null)
+                    ?.takeIf { it in SettingsRepository.COUI_DARK_STYLE_VALUES }
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val controller = remember(appSettings, couiDarkStyle) {
         CouiThemeController(
             colorSchemeMode = appSettings.toCouiColorSchemeMode(),
             keyColor = appSettings.toCouiKeyColor(),
@@ -161,6 +205,7 @@ fun CouiTemplateTheme(
             paletteStyle = appSettings.toCouiPaletteStyle(),
             isDark = appSettings.toCouiIsDark(),
             themeColor = appSettings.toCouiThemeColor(),
+            darkStyle = couiDarkStyle.toCouiDarkStyle(),
         )
     }
     val isDark = appSettings.toCouiIsDark() ?: isSystemInDarkTheme()
@@ -170,7 +215,6 @@ fun CouiTemplateTheme(
         val base = if (isDark) miuixDarkColorScheme() else miuixLightColorScheme()
         base.mappedFrom(materialScheme)
     }
-    val context = LocalContext.current
 
     MaterialTheme(colorScheme = materialScheme) {
         MiuixTheme(colors = miuixColors) {

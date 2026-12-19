@@ -36,6 +36,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.blur.MaterialBlendMode
 import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.blur.MaterialBlurStyle
 import io.github.suqi8.coui.kmp.blur.ViewBlurStyle
@@ -46,6 +47,9 @@ import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.effect.MaterialBackdropProvider
 import io.github.suqi8.coui.kmp.effect.MaterialBackdropSpec
+import io.github.suqi8.coui.kmp.effect.MaterialBlurBlendMode
+import io.github.suqi8.coui.kmp.effect.MaterialBlurProvider
+import io.github.suqi8.coui.kmp.effect.MaterialBlurSpec
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /**
@@ -86,15 +90,13 @@ private fun CouiBackdropHostApi33(
     modifier: Modifier,
     content: @Composable (backdrop: LayerBackdrop?) -> Unit,
 ) {
-    // 与官方 `utils/PageUtils.kt` 的 `rememberBlurBackdrop` 逐字一致：
-    // 先铺页面底色再录内容。缺了这层 `drawRect`，录出来的 layer 在卡片间隙处是全透明的，
+    // 官方 2.3.0 的 `rememberBlurBackdrop` 改为 `rememberLayerBackdrop(backgroundColor = ...)`：
+    // 底色只在捕获时铺在内容后面，屏幕上仍透出页面本身，不会把内容录两遍。
+    // 缺了这层底色，录出来的 layer 在卡片间隙处是全透明的，
     // 顶栏的辉光以 NoBlend 采样这张「有洞的图」，会与下方实时内容叠加成重影，
     // 模糊半径也会把透明区糊成色带。
     val surfaceColor = COUITheme.colorScheme.backgroundWithCard
-    val backdrop = rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    val backdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
     CompositionLocalProvider(LocalCouiBackdrop provides backdrop) {
         content(backdrop)
     }
@@ -242,6 +244,45 @@ private fun MaterialBackdropSpec.toViewBlurStyle(): ViewBlurStyle = ViewBlurStyl
     mode1 = mode1,
     layer2 = layer2,
     mode2 = mode2,
+)
+
+/**
+ * 把 COUI 的「材质模糊（窗口级）」接到 [MaterialBlurProvider] 上，供 `LocalPopupMaterialBlur` /
+ * `LocalPanelMaterialBlur` 的消费者采样（列表弹窗、OverlayDialog、OverlayBottomSheet 等）。
+ *
+ * 与官方 2.3.0 的 `MaterialBlurProvider` 契约一致：coui-ui 自己**不采集**背景，只在拿到非空
+ * provider 时把面板底色换成透明并加材质描边；采集由调用方用 coui-blur 的 `layerBackdrop` 完成。
+ * 只有确实可绘制（API 33+、有 backdrop、运行时支持 RuntimeShader）才返回非空 provider——
+ * 否则返回 `null`，消费者保留不透明底色。`materialBlur` 返回的 `null` 同样表示「画不了」。
+ *
+ * @param backdrop 记录「面板之外的内容」的层；必须是**不包含**弹窗/面板自身的页面录制层，
+ *   否则面板会采样到自己（官方 `LayerBackdrop` 会打印 self-sampling 警告并跳过）。
+ */
+@Composable
+fun rememberCouiMaterialBlurProvider(backdrop: LayerBackdrop?): MaterialBlurProvider? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+    if (backdrop == null || !isRuntimeShaderSupported()) return null
+    return remember(backdrop) {
+        MaterialBlurProvider { spec, shape ->
+            Modifier.couiMaterialBlur(
+                backdrop = backdrop,
+                style = spec.toMaterialBlurStyle(),
+                shape = shape,
+            )
+        }
+    }
+}
+
+private fun MaterialBlurSpec.toMaterialBlurStyle(): MaterialBlurStyle = MaterialBlurStyle(
+    blurRadiusPx = blurRadiusPx,
+    mixColor = mixColor,
+    blendColor = blendColor,
+    blendMode = when (blendMode) {
+        MaterialBlurBlendMode.Overlay -> MaterialBlendMode.Overlay
+        MaterialBlurBlendMode.ColorDodge -> MaterialBlendMode.ColorDodge
+        MaterialBlurBlendMode.GlowOverlay -> MaterialBlendMode.GlowOverlay
+        MaterialBlurBlendMode.GlowColorDodge -> MaterialBlendMode.GlowColorDodge
+    },
 )
 
 /**

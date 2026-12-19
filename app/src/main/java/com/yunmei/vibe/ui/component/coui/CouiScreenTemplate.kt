@@ -32,6 +32,8 @@ import com.yunmei.vibe.ui.component.common.AppTopBarState
 import com.yunmei.vibe.ui.component.common.appTopBarNestedScroll
 import io.github.suqi8.coui.kmp.basic.Scaffold as CouiScaffold
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
@@ -157,28 +159,39 @@ private fun ContentWithInsetsAndScroll(
             ) + ContentBottomTailGap + extraBottomPadding,
         )
     }
+    // 材质模糊（COUI 2.3.0）：在 Scaffold 的 content 槽里提供，而不是包在 CouiScaffold 调用处——
+    // 官方 `Scaffold` 以「调用处能否读到 LocalPopupMaterialBlur」判断弹层宿主是否落在页面录制里
+    // （`Scaffold.kt:120`），包在 Scaffold 外会让列表弹窗判定为「在录制内」而永远保持不透明。
+    // provider 的 backdrop 是页面录制层；弹层本身渲染在根 Scaffold 的 popup host，不在录制范围内。
+    // 作用域覆盖 content 与 overlayContent：两者里的弹窗/面板在调用处读取这两个 local。
+    val materialBlurProvider = rememberCouiMaterialBlurProvider(backdrop)
     // 官方的层级是「录制层包住滚动效果」（`AppPage.kt:217-228`）：`layerBackdrop` 挂在
     // Scaffold content 的 Box 上，页面自己的列表再挂 `appPageScroll`（触感 / 越界回弹 /
     // 顶栏折叠联动）。顺序反了的话，`overScrollVertical()` 的 graphicsLayer 会把「录进
     // layer 的内容」和「屏幕上画的内容」拆成两套坐标，顶栏按 layer 坐标采样就会采到空白，
     // 表现为「层明明录到了、玻璃却是纯色」。
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .couiRecordBackdrop(backdrop)
+    CompositionLocalProvider(
+        LocalPopupMaterialBlur provides materialBlurProvider,
+        LocalPanelMaterialBlur provides materialBlurProvider,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .appTopBarNestedScroll(topBar)
+                .couiRecordBackdrop(backdrop)
         ) {
-            CompositionLocalProvider(LocalCouiPageContentPadding provides contentPadding) {
-                content()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .appTopBarNestedScroll(topBar)
+            ) {
+                CompositionLocalProvider(LocalCouiPageContentPadding provides contentPadding) {
+                    content()
+                }
             }
+            overlayContent()
         }
-        overlayContent()
     }
 }
 
@@ -266,31 +279,38 @@ fun CouiLazyScreenTemplate(
                 )
             }
             val listState = rememberLazyListState()
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .couiRecordBackdrop(backdrop)
+            // 与普通模板同理：在 content 槽内提供材质模糊 provider，作用域覆盖列表与 overlayContent。
+            val materialBlurProvider = rememberCouiMaterialBlurProvider(backdrop)
+            CompositionLocalProvider(
+                LocalPopupMaterialBlur provides materialBlurProvider,
+                LocalPanelMaterialBlur provides materialBlurProvider,
             ) {
-                LazyColumn(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .scrollEndHaptic()
-                        .overScrollVertical()
-                        .appTopBarNestedScroll(topBar),
-                    state = listState,
-                    contentPadding = contentPadding,
-                    flingBehavior = rememberCOUIFlingBehavior(),
-                    content = content,
-                )
-                VerticalScrollBar(
-                    adapter = rememberScrollBarAdapter(listState),
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight(),
-                    trackPadding = contentPadding,
-                )
+                        .couiRecordBackdrop(backdrop)
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .scrollEndHaptic()
+                            .overScrollVertical()
+                            .appTopBarNestedScroll(topBar),
+                        state = listState,
+                        contentPadding = contentPadding,
+                        flingBehavior = rememberCOUIFlingBehavior(),
+                        content = content,
+                    )
+                    VerticalScrollBar(
+                        adapter = rememberScrollBarAdapter(listState),
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight(),
+                        trackPadding = contentPadding,
+                    )
+                }
+                overlayContent()
             }
-            overlayContent()
         }
     }
 }

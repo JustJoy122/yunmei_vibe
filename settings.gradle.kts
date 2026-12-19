@@ -29,8 +29,8 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
 
-        // JitPack：小米超级岛参数库 com.xzakota.hyper.notification:focus-api 只在此发布
-        // （Maven Central 无该坐标，InstallerX Revived 的通知实现同样依赖它）。
+        // JitPack：小米超级岛参数库 com.xzakota.hyper.notification:focus-api 1.4 已由 Maven Central 提供；
+        // 保留该仓库配置，以防 FastBle 未来迁回 JitPack。
         maven { url = uri("https://jitpack.io") }
 
         // GitHub Packages（compose-miuix-ui/miuix）。

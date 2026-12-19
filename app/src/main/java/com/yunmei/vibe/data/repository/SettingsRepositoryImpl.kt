@@ -33,12 +33,24 @@ class SettingsRepositoryImpl : SettingsRepository {
         get() = prefs.getBoolean(SettingsPrefs.AMOLED, false)
         set(value) = prefs.edit { putBoolean(SettingsPrefs.AMOLED, value) }
 
+    /** COUI 深色档位：只接受 Enhanced / Medium / Gentle；自动（null）时移除该键，非法历史值读作自动。 */
+    override var couiDarkStyle: String?
+        get() = prefs.getString(SettingsPrefs.COUI_DARK_STYLE, null)
+            ?.takeIf { it in SettingsRepository.COUI_DARK_STYLE_VALUES }
+        set(value) {
+            val valid = value?.takeIf { it in SettingsRepository.COUI_DARK_STYLE_VALUES }
+            prefs.edit {
+                if (valid == null) remove(SettingsPrefs.COUI_DARK_STYLE)
+                else putString(SettingsPrefs.COUI_DARK_STYLE, valid)
+            }
+        }
+
     override var keyColor: Int
         get() = prefs.getInt(SettingsPrefs.KEY_COLOR, 0)
         set(value) = prefs.edit { putInt(SettingsPrefs.KEY_COLOR, value) }
 
     override var colorStyle: String
-        get() = prefs.getString(SettingsPrefs.COLOR_STYLE, PaletteStyle.TonalSpot.name) ?: PaletteStyle.TonalSpot.name
+        get() = prefs.getString(SettingsPrefs.COLOR_STYLE, PaletteStyle.TonalSpot.toString()) ?: PaletteStyle.TonalSpot.toString()
         set(value) = prefs.edit { putString(SettingsPrefs.COLOR_STYLE, value) }
 
     override var colorSpec: String
@@ -98,9 +110,10 @@ class SettingsRepositoryImpl : SettingsRepository {
         }
         set(value) = prefs.edit { putBoolean("enable_floating_bottom_bar_blur", value) }
 
+    /** 页面缩放：读取侧与写入侧都夹到 0.8~1.1，历史越界值不会让整页密度失真。 */
     override var pageScale: Float
-        get() = prefs.getFloat(SettingsPrefs.PAGE_SCALE, 1.0f)
-        set(value) = prefs.edit { putFloat(SettingsPrefs.PAGE_SCALE, value) }
+        get() = prefs.getFloat(SettingsPrefs.PAGE_SCALE, 1.0f).coerceIn(0.8f, 1.1f)
+        set(value) = prefs.edit { putFloat(SettingsPrefs.PAGE_SCALE, value.coerceIn(0.8f, 1.1f)) }
 
     /** 开门记录上报：官方客户端开门成功即上报，这里默认开启，失败只打日志不补传。 */
     override var enableRecordUpload: Boolean

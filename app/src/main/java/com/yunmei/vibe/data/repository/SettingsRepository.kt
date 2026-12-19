@@ -5,6 +5,13 @@ interface SettingsRepository {
     var themeMode: Int
     var miuixMonet: Boolean
     var amoled: Boolean
+
+    /**
+     * COUI 深色模式档位（仅深色生效）：[COUI_DARK_STYLE_ENHANCED] / [COUI_DARK_STYLE_MEDIUM] /
+     * [COUI_DARK_STYLE_GENTLE]，与 COUI `DarkStyle` 枚举名一致。
+     * `null` 表示自动（跟随系统）；未设置或非法值按自动处理。
+     */
+    var couiDarkStyle: String?
     var keyColor: Int
     var colorStyle: String
     var colorSpec: String
@@ -47,5 +54,21 @@ interface SettingsRepository {
 
         /** 顶栏模糊样式取值：自顶向下的渐进模糊（内部依赖 RuntimeShader，仅 API 33+ 生效）。 */
         const val BLUR_STYLE_PROGRESSIVE = "progressive"
+
+        /** COUI 深色模式档位取值：增强（纯黑页面）。 */
+        const val COUI_DARK_STYLE_ENHANCED = "Enhanced"
+
+        /** COUI 深色模式档位取值：适中。 */
+        const val COUI_DARK_STYLE_MEDIUM = "Medium"
+
+        /** COUI 深色模式档位取值：柔和（页面底色更亮）。 */
+        const val COUI_DARK_STYLE_GENTLE = "Gentle"
+
+        /** COUI 深色模式档位的全部合法取值；未设置或其它值一律按自动（跟随系统）处理。 */
+        val COUI_DARK_STYLE_VALUES = setOf(
+            COUI_DARK_STYLE_ENHANCED,
+            COUI_DARK_STYLE_MEDIUM,
+            COUI_DARK_STYLE_GENTLE,
+        )
     }
 }

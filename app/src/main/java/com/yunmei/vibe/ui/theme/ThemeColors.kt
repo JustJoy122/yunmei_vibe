@@ -5,7 +5,7 @@ import android.content.res.Configuration
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import com.materialkolor.dynamicColorScheme
+import com.materialkolor.material3.dynamicColorScheme
 
 /**
  * 非 Compose 上下文（通知进度条、快捷方式等）可用的主题强调色。
@@ -34,7 +34,7 @@ object ThemeColors {
         val signature = buildString {
             append(settings.colorMode.value).append('|')
             append(settings.keyColor).append('|')
-            append(settings.paletteStyle.name).append('|')
+            append(settings.paletteStyle.toString()).append('|')
             append(settings.colorSpec.name).append('|')
             append(settings.amoled).append('|')
             append(dark)

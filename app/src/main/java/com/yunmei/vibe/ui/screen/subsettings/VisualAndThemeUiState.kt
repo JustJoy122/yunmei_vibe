@@ -23,6 +23,8 @@ data class VisualAndThemeActions(
     val onSetColorMode: (ColorMode) -> Unit,
     val onSetMiuixMonet: (Boolean) -> Unit,
     val onSetAmoled: (Boolean) -> Unit,
+    /** COUI 深色模式档位（Enhanced / Medium / Gentle）；`null` 表示自动跟随系统。 */
+    val onSetCouiDarkStyle: (String?) -> Unit,
     val onSetKeyColor: (Int) -> Unit,
     val onSetColorStyle: (String) -> Unit,
     val onSetColorSpec: (String) -> Unit,

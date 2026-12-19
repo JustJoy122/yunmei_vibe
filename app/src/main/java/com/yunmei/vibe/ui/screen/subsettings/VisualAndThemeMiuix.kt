@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wallpaper
-import com.yunmei.vibe.ui.theme.dynamicBaseColorScheme
 import androidx.compose.ui.platform.LocalContext
 
 import androidx.compose.runtime.Composable
@@ -64,12 +63,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
+import com.materialkolor.material3.rememberDynamicColorScheme
+import com.yunmei.vibe.ui.theme.dynamicBaseColorScheme
 import com.yunmei.vibe.ui.theme.effectiveFor
+import com.yunmei.vibe.ui.theme.mappedFrom
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.component.miuix.ScaleDialog
 import com.yunmei.vibe.ui.theme.LocalEnableBlur
 import com.yunmei.vibe.ui.theme.keyColorOptions
+import com.yunmei.vibe.ui.theme.miuixCouiColorSpecs
+import com.yunmei.vibe.ui.theme.miuixCouiPaletteStyles
+import com.yunmei.vibe.ui.theme.toMiuixCouiSupportedOrDefault
 import com.yunmei.vibe.ui.util.BlurredBar
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppTopBar
@@ -90,6 +95,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
+import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.yunmei.vibe.core.HapticType
@@ -260,16 +267,16 @@ fun VisualAndThemeMiuix(
                                 visible = uiState.keyColor != 0
                             ) {
                                 Column {
-                                    val styles = PaletteStyle.entries
+                                    val styles = miuixCouiPaletteStyles
                                     AppDropdown(
                                         icon = Icons.Rounded.Style,
                                         title = stringResource(R.string.settings_color_style),
-                                        items = styles.map { it.name },
-                                        selectedIndex = styles.indexOfFirst { it.name == uiState.colorStyle }.coerceAtLeast(0),
-                                        onItemSelected = { index -> actions.onSetColorStyle(styles[index].name) },
+                                        items = styles.map { it.toString() },
+                                        selectedIndex = styles.indexOfFirst { it.toString() == uiState.colorStyle }.coerceAtLeast(0),
+                                        onItemSelected = { index -> actions.onSetColorStyle(styles[index].toString()) },
                                     )
 
-                                    val specs = ColorSpec.SpecVersion.entries
+                                    val specs = miuixCouiColorSpecs
                                     AppDropdown(
                                         icon = Icons.Rounded.DesignServices,
                                         title = stringResource(R.string.settings_color_spec),
@@ -422,28 +429,46 @@ private fun ThemePreviewCardMiuix(
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2021,
 ) {
+    val effectivePaletteStyle = paletteStyle.toMiuixCouiSupportedOrDefault()
+    val effectiveColorSpec = colorSpec.toMiuixCouiSupportedOrDefault()
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.toFloat()
     val screenHeight = configuration.screenHeightDp.toFloat()
     val screenRatio = screenWidth / screenHeight
     val context = LocalContext.current
-
-    // 预览配色直接走 Miuix 自己的推导入口：与 MiuixTemplateTheme 用同一个 ThemeController、
-    // 同一套参数映射（莫奈/深浅色 → ColorSchemeMode，强调色 → keyColor 种子，色板与色彩标准 → 对应枚举），
-    // 不再用 material-kolor 模拟，避免预览色与实际应用色对不齐。
-    val previewController = remember(keyColor, isDark, miuixMonet, paletteStyle, colorSpec) {
-        val systemPrimary = dynamicBaseColorScheme(context, isDark).primary
+    // 与 MiuixTemplateTheme 保持同一套兼容策略：Miuix 0.9.4 的 colorsFromSeed 与
+    // material-color-utilities 6.1.0 不兼容，因此预览也不走 ThemeController 的 Monet 分支。
+    // 手选强调色或开启莫奈时，由 material-kolor-material3 生成当前明暗的色板并映射覆盖。
+    val previewSeed = when {
+        keyColor != 0 -> Color(keyColor)
+        miuixMonet -> dynamicBaseColorScheme(context, isDark).primary
+        else -> null
+    }
+    val customScheme = previewSeed?.let { seed ->
+        rememberDynamicColorScheme(
+            seedColor = seed,
+            isDark = isDark,
+            isAmoled = false,
+            style = effectivePaletteStyle,
+            specVersion = effectiveColorSpec.effectiveFor(effectivePaletteStyle),
+        )
+    }
+    val customColors = customScheme?.let { scheme ->
+        if (isDark) darkColorScheme().mappedFrom(scheme) else lightColorScheme().mappedFrom(scheme)
+    }
+    val previewController = remember(keyColor, isDark, miuixMonet, effectivePaletteStyle, effectiveColorSpec, customColors) {
         ThemeController(
             when {
-                miuixMonet && isDark -> ColorSchemeMode.MonetDark
-                miuixMonet -> ColorSchemeMode.MonetLight
+                customColors != null -> if (isDark) ColorSchemeMode.Dark else ColorSchemeMode.Light
                 isDark -> ColorSchemeMode.Dark
                 else -> ColorSchemeMode.Light
             },
-            keyColor = if (keyColor == 0) systemPrimary else Color(keyColor),
+            lightColors = customColors ?: lightColorScheme(),
+            darkColors = customColors ?: darkColorScheme(),
+            keyColor = null,
             isDark = isDark,
-            paletteStyle = ThemePaletteStyle.valueOf(paletteStyle.name),
-            colorSpec = if (colorSpec.effectiveFor(paletteStyle) == ColorSpec.SpecVersion.SPEC_2025) {
+            paletteStyle = ThemePaletteStyle.valueOf(effectivePaletteStyle.toString()),
+            colorSpec = if (effectiveColorSpec.effectiveFor(effectivePaletteStyle) == ColorSpec.SpecVersion.SPEC_2025) {
                 ThemeColorSpec.Spec2025
             } else {
                 ThemeColorSpec.Spec2021

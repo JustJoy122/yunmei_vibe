@@ -15,6 +15,11 @@ data class SettingsUiState(
     val themeMode: Int = 0,
     val miuixMonet: Boolean = false,
     val amoled: Boolean = false,
+    /**
+     * COUI 深色模式档位：`Enhanced` / `Medium` / `Gentle`；`null` 表示自动（跟随系统）。
+     * 仅 COUI 主题使用，只影响深色模式。
+     */
+    val couiDarkStyle: String? = null,
     val keyColor: Int = 0,
     val colorStyle: String = PaletteStyle.TonalSpot.name,
     val colorSpec: String = ColorSpec.SpecVersion.Default.name,

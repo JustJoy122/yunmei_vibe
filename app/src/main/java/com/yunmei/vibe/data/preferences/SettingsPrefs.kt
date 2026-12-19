@@ -21,6 +21,8 @@ object SettingsPrefs {
     const val CHECK_UPDATE = "check_update"
     const val COLOR_MODE = "color_mode"
     const val AMOLED = "amoled"
+    /** COUI 深色模式档位：Enhanced / Medium / Gentle；未设置表示自动跟随系统。 */
+    const val COUI_DARK_STYLE = "coui_dark_style"
     const val KEY_COLOR = "key_color"
     const val COLOR_STYLE = "color_style"
     const val COLOR_SPEC = "color_spec"

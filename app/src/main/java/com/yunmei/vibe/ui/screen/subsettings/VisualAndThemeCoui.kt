@@ -217,6 +217,29 @@ internal fun VisualAndThemeCoui(
                     )
                 }
                 item {
+                    // COUI 深色模式档位（ColorOS 的增强 / 适中 / 柔和）：只影响深色配色，
+                    // 自动 = 不传 darkStyle，由 COUI 跟随系统设置；与 AMOLED 开关互不联动。
+                    val darkStyleValues = listOf(
+                        null,
+                        SettingsRepository.COUI_DARK_STYLE_ENHANCED,
+                        SettingsRepository.COUI_DARK_STYLE_MEDIUM,
+                        SettingsRepository.COUI_DARK_STYLE_GENTLE,
+                    )
+                    AppDropdown(
+                        icon = COUIIcons.Background,
+                        title = stringResource(R.string.settings_coui_dark_style),
+                        summary = stringResource(R.string.settings_coui_dark_style_summary),
+                        items = listOf(
+                            stringResource(R.string.settings_coui_dark_style_auto),
+                            stringResource(R.string.settings_coui_dark_style_enhanced),
+                            stringResource(R.string.settings_coui_dark_style_medium),
+                            stringResource(R.string.settings_coui_dark_style_gentle),
+                        ),
+                        selectedIndex = darkStyleValues.indexOf(uiState.couiDarkStyle).coerceAtLeast(0),
+                        onItemSelected = { index -> actions.onSetCouiDarkStyle(darkStyleValues[index]) },
+                    )
+                }
+                item {
                     AppSettingItem(
                         icon = COUIIcons.Photos,
                         title = stringResource(R.string.settings_monet),

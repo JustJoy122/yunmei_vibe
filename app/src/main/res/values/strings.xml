@@ -203,6 +203,12 @@
     <string name="settings_group_other">其他</string>
       <string name="settings_amoled">AMOLED 纯黑背景</string>
     <string name="settings_amoled_summary">深色模式下使用纯黑背景</string>
+    <string name="settings_coui_dark_style">深色模式档位</string>
+    <string name="settings_coui_dark_style_summary">仅深色模式生效；自动跟随系统</string>
+    <string name="settings_coui_dark_style_auto">自动（跟随系统）</string>
+    <string name="settings_coui_dark_style_enhanced">增强</string>
+    <string name="settings_coui_dark_style_medium">适中</string>
+    <string name="settings_coui_dark_style_gentle">柔和</string>
     <string name="settings_enable_predictive_back">预测性返回手势</string>
     <string name="settings_enable_predictive_back_summary">返回时跟手预览页面内容</string>
     <string name="settings_enable_predictive_back_summary_legacy">当前系统可用，但无跟手预览动画</string>

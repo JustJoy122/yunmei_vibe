@@ -64,6 +64,7 @@ fun VisualAndThemeScreen() {
             onSetColorMode = viewModel::setColorMode,
             onSetMiuixMonet = viewModel::setMiuixMonet,
             onSetAmoled = viewModel::setAmoled,
+            onSetCouiDarkStyle = viewModel::setCouiDarkStyle,
             onSetKeyColor = viewModel::setKeyColor,
             onSetColorStyle = viewModel::setColorStyle,
             onSetColorSpec = viewModel::setColorSpec,

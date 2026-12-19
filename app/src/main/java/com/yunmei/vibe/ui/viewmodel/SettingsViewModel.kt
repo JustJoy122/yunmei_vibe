@@ -64,6 +64,7 @@ class SettingsViewModel(
                     themeMode = repo.themeMode,
                     miuixMonet = repo.miuixMonet,
                     amoled = repo.amoled,
+                    couiDarkStyle = repo.couiDarkStyle,
                     keyColor = repo.keyColor,
                     colorStyle = repo.colorStyle,
                     colorSpec = repo.colorSpec,
@@ -154,6 +155,17 @@ class SettingsViewModel(
     fun setAmoled(enabled: Boolean) {
         repo.amoled = enabled
         _uiState.update { it.copy(amoled = enabled) }
+    }
+
+    /**
+     * COUI 深色模式档位：取值 [SettingsRepository.COUI_DARK_STYLE_ENHANCED] /
+     * [SettingsRepository.COUI_DARK_STYLE_MEDIUM] / [SettingsRepository.COUI_DARK_STYLE_GENTLE]，
+     * `null` 表示自动（跟随系统）；非法值回退自动且不落盘。
+     */
+    fun setCouiDarkStyle(style: String?) {
+        val normalized = style?.takeIf { it in SettingsRepository.COUI_DARK_STYLE_VALUES }
+        repo.couiDarkStyle = normalized
+        _uiState.update { it.copy(couiDarkStyle = normalized) }
     }
 
     fun setKeyColor(color: Int) {

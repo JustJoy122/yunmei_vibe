@@ -33,6 +33,18 @@ class SettingsRepositoryImpl : SettingsRepository {
         get() = prefs.getBoolean(SettingsPrefs.AMOLED, false)
         set(value) = prefs.edit { putBoolean(SettingsPrefs.AMOLED, value) }
 
+    /** COUI 深色档位：只接受 Enhanced / Medium / Gentle；自动（null）时移除该键，非法历史值读作自动。 */
+    override var couiDarkStyle: String?
+        get() = prefs.getString(SettingsPrefs.COUI_DARK_STYLE, null)
+            ?.takeIf { it in SettingsRepository.COUI_DARK_STYLE_VALUES }
+        set(value) {
+            val valid = value?.takeIf { it in SettingsRepository.COUI_DARK_STYLE_VALUES }
+            prefs.edit {
+                if (valid == null) remove(SettingsPrefs.COUI_DARK_STYLE)
+                else putString(SettingsPrefs.COUI_DARK_STYLE, valid)
+            }
+        }
+
     override var keyColor: Int
         get() = prefs.getInt(SettingsPrefs.KEY_COLOR, 0)
         set(value) = prefs.edit { putInt(SettingsPrefs.KEY_COLOR, value) }

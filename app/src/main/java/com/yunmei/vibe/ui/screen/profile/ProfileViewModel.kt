@@ -163,7 +163,12 @@ class ProfileViewModel : ViewModel() {
     fun removeAccount(account: StoredUser) {
         viewModelScope.launch {
             val wasCurrent = account.usernameMd5 == _uiState.value.currentUsernameMd5
-            withContext(Dispatchers.IO) { container.accountStore.removeByUsernameMd5(account.usernameMd5) }
+            withContext(Dispatchers.IO) {
+                container.accountStore.removeByUsernameMd5(account.usernameMd5)
+                // 账号表里删掉后，该账号的分键档案缓存（profile_<md5>）也应一并作废；
+                // 只有账号全删才走 clearSession→clearAll，还有其他账号时它不会清这一份。
+                container.sessionStore.clearProfile(account.usernameMd5)
+            }
             val left = withContext(Dispatchers.IO) { container.accountStore.getAll() }
             when {
                 left.isEmpty() -> container.repository.clearSession()

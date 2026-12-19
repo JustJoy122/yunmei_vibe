@@ -318,6 +318,9 @@ class SettingsViewModel(
 
     fun removeAccount(user: StoredUser) {
         container.accountStore.removeByUsernameMd5(user.usernameMd5)
+        // 该账号已不在账号表里，对应的分键档案缓存（profile_<md5>）也要一起作废，
+        // 否则切号/重新登录前它会一直留在加密存储里；只清这一个账号，不动其他账号。
+        container.sessionStore.clearProfile(user.usernameMd5)
         // 最后一个账号被删掉时，连同持久化会话一起清空（否则冷启动会带着无效 token 发请求）。
         if (container.accountStore.getAll().isEmpty()) container.repository.clearSession()
         refresh()

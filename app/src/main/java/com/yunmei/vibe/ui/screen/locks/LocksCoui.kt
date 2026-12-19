@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
-import io.github.suqi8.coui.kmp.icon.extended.Community
 import io.github.suqi8.coui.kmp.icon.extended.Contacts
 import io.github.suqi8.coui.kmp.icon.extended.Delete
 import io.github.suqi8.coui.kmp.icon.extended.Info
@@ -187,7 +186,7 @@ private fun CouiLockCard(
                     }
                     CouiActionIconButton(onClick = { actions.onOpenMembers(lock) }) {
                         CouiIcon(
-                            imageVector = COUIIcons.Community,
+                            imageVector = COUIIcons.Contacts,
                             contentDescription = stringResource(R.string.dorm_members),
                             tint = colorScheme.labelPrimary,
                             modifier = Modifier.size(20.dp),

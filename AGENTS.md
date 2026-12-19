@@ -5,7 +5,7 @@
 ## 纪律
 - 只做本地 commit，严禁 git push；分支、合并、tag 由上游裁决。
 - 不猜 API、图标名、路径；不确定就停下报告。
-- 长任务优先拆给子代理执行；主会话只收摘要 + git 证据。
+- 复杂/多步任务必须使用 AgentTeam 或子代理执行：先建共享任务板、按文件分配所有权，主会话只收摘要 + git 证据；环境不支持时明说，不得静默退化为单会话硬做；未使用视为未完成。
 - UI 改动必须附真机验证点清单：页面 / 操作 / 现象，浅色、深色各一次。
 
 ## 文档地图（问题 → 看哪份，按实际路径）
@@ -15,4 +15,4 @@
 - 更新契约 → `docs/UPDATE_PROTOCOL.md`
 - 依赖 → `docs/DEPENDENCIES.md`
 - 变更 → `CHANGELOG.md`
-- COUI 规范 → `../ui-reference/coui/docs/`（`guide/upgrading.md`、`components/`、`coui17-retheme-spec.md`）
+- COUI 规范（如本地存在 `../ui-reference/coui/docs/`）→ `guide/upgrading.md`、`components/`、`coui17-retheme-spec.md`

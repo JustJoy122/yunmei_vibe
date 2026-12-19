@@ -393,7 +393,14 @@ private fun CouiCodeCard(
  *
  * 外层走官方 [BasicComponent] 自由内容重载：`CardListGroup` 只给 `BasicComponent` 行画
  * COUI 分隔线（官方 `CardListGroup.kt:68-76`），裸 `Row` 不登记 `LocalCardListItem`，
- * 组里永远不会为它画线。图标作为 `startAction` 交给官方布局，分隔线起点自动对齐标题。
+ * 组里永远不会为它画线。
+ *
+ * 图标不交给 `startAction`：官方只在 `startAction == null && !hasEnd` 时把 `dividerStart`
+ * 设为 `insideMargin` 的起始（官方 `Component.kt:319-324`）；给了 `startAction` 时起点会推到
+ * 「insideMargin 起始 + 图标宽 + StartActionSpacing」（官方 `Component.kt:391,465-466`），
+ * 导致开门行与打卡/取码行的线起点不一致。这里把图标放进 content 的 Row：图标 22dp +
+ * 间距 16dp（= `BasicComponentDefaults.StartActionSpacing`，官方 `Component.kt:637`），
+ * 文字起点、行高与点击区不变，分隔线从卡片左 16dp（insideMargin start）起。
  */
 @Composable
 private fun CouiRow(
@@ -408,18 +415,22 @@ private fun CouiRow(
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         enabled = enabled,
         onClick = onClick,
-        startAction = {
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             CouiIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
                 modifier = Modifier.size(22.dp),
             )
-        },
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) { titleContent() }
-            Box(modifier = Modifier.padding(top = 3.dp)) { supporting() }
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) { titleContent() }
+                Box(modifier = Modifier.padding(top = 3.dp)) { supporting() }
+            }
         }
     }
 }

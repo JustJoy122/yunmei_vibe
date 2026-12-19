@@ -24,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import android.content.Intent
 import android.location.LocationManager
@@ -39,9 +37,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.twotone.History
-import androidx.compose.material.icons.twotone.LocationOn
-import androidx.compose.material.icons.twotone.Save
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
@@ -50,8 +45,6 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.data.preferences.SettingsPrefs
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
-import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
 import com.yunmei.vibe.ui.theme.TemplateTheme
 import com.yunmei.vibe.ui.theme.ThemeController
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
@@ -62,9 +55,9 @@ import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
  * 由打卡通知的「选择定位方式」动作（`PendingIntent.getActivity`）打开；
  * 选完方式后经 [SignTrampolineActivity] 在前台启动 [SignService]，随后本页立即结束。
  *
- * 交互与结构完全对齐「扫码添加门锁」弹窗（`ScanAddLockMenu`）：
- * 两套主题共用同一份选项列表，仅图标族按主题切换；Miuix 用 `ActionMenuDialog`，
- * Material 用 `ActionMenuBottomSheet`（不再使用 `AlertDialog` + `SegmentedColumn`）。
+ * 外壳是三主题共用的 Compose [Dialog]（`DialogProperties(usePlatformDefaultWidth = false)`）
+ * + 全屏 `Box` 底部对齐（`contentAlignment = Alignment.BottomCenter`）；
+ * 内部内容只有 Miuix 与 Material/else 两路，COUI 当前落入 else 的 Material 皮肤。
  */
 class SignLocationActivity : ComponentActivity() {
 

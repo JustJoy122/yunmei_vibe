@@ -19,10 +19,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,6 +67,7 @@ import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
+import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CompleteState
 import io.github.suqi8.coui.kmp.basic.CompleteStateType
@@ -141,7 +142,8 @@ fun HomePagerCoui(
             }
             // 开门/打卡/取码共用一个 AppCard 卡片组。key 保持稳定：
             // unlock 恒有，sign/code 只在对应按钮出现时加入，条件行增减不会错位，
-            // 其它行的交互状态与动画子树也不会被重建。分隔线由 CardListGroup 负责。
+            // 其它行的交互状态与动画子树也不会被重建。分隔线由 CardListGroup 负责：
+            // 三行都走 BasicComponent（官方行语义），组才会在 Head/Middle 行下方画线。
             AppCard {
                 item(key = "unlock") { CouiUnlockCard(state = state, actions = actions) }
                 if (state.showSignButton) {
@@ -169,39 +171,47 @@ private fun CouiUnlockCard(
     val enabled = state.defaultLock != null
     val context = LocalContext.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled) {
-                AppHaptics.perform(context, HapticType.TAP)
-                actions.onOpenDoor()
-            }
-            .padding(vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    // CardListGroup 只给登记到 LocalCardListItem 的行画分隔线；登记入口是 BasicComponent
+    // (Component.kt:288-302)。裸 Column 收不到，所以整行改用 BasicComponent 自由内容重载，
+    // 由它负责点击反馈与行位置；insideMargin 的起始 16dp 也是分隔线的起点。
+    BasicComponent(
+        insideMargin = PaddingValues(horizontal = 16.dp),
+        enabled = enabled,
+        onClick = {
+            AppHaptics.perform(context, HapticType.TAP)
+            actions.onOpenDoor()
+        },
     ) {
-        AnimatedContent(
-            targetState = state.lastResult,
-            transitionSpec = {
-                fadeIn(animationSpec = tween(220)) togetherWith
-                    fadeOut(animationSpec = tween(140))
-            },
-            label = "unlock-result",
-        ) { result ->
-            when (result) {
-                UnlockResult.Success -> CompleteState(
-                    title = stringResource(R.string.unlock_success),
-                    subtitle = state.defaultLock
-                        ?.let { it.label.ifBlank { it.mac } },
-                    type = CompleteStateType.Success,
-                )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AnimatedContent(
+                targetState = state.lastResult,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(220)) togetherWith
+                        fadeOut(animationSpec = tween(140))
+                },
+                label = "unlock-result",
+            ) { result ->
+                when (result) {
+                    UnlockResult.Success -> CompleteState(
+                        title = stringResource(R.string.unlock_success),
+                        subtitle = state.defaultLock
+                            ?.let { it.label.ifBlank { it.mac } },
+                        type = CompleteStateType.Success,
+                    )
 
-                UnlockResult.Failed -> CompleteState(
-                    title = stringResource(R.string.unlock_failed),
-                    subtitle = state.statusText.ifBlank { null },
-                    type = CompleteStateType.Failed,
-                )
+                    UnlockResult.Failed -> CompleteState(
+                        title = stringResource(R.string.unlock_failed),
+                        subtitle = state.statusText.ifBlank { null },
+                        type = CompleteStateType.Failed,
+                    )
 
-                UnlockResult.None -> CouiUnlockIdle(state = state, enabled = enabled)
+                    UnlockResult.None -> CouiUnlockIdle(state = state, enabled = enabled)
+                }
             }
         }
     }
@@ -378,7 +388,13 @@ private fun CouiCodeCard(
     )
 }
 
-/** COUI 的行：图标 + 标题 + 副标题，整行可点。 */
+/**
+ * COUI 的行：图标 + 标题 + 副标题，整行可点。
+ *
+ * 外层走官方 [BasicComponent] 自由内容重载：`CardListGroup` 只给 `BasicComponent` 行画
+ * COUI 分隔线（官方 `CardListGroup.kt:68-76`），裸 `Row` 不登记 `LocalCardListItem`，
+ * 组里永远不会为它画线。图标作为 `startAction` 交给官方布局，分隔线起点自动对齐标题。
+ */
 @Composable
 private fun CouiRow(
     enabled: Boolean,
@@ -388,21 +404,20 @@ private fun CouiRow(
     supporting: @Composable () -> Unit,
 ) {
     val scheme = COUITheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    BasicComponent(
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        enabled = enabled,
+        onClick = onClick,
+        startAction = {
+            CouiIcon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
+                modifier = Modifier.size(22.dp),
+            )
+        },
     ) {
-        CouiIcon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) { titleContent() }
             Box(modifier = Modifier.padding(top = 3.dp)) { supporting() }
         }

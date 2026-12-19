@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Key
@@ -52,7 +52,7 @@ import com.yunmei.vibe.ui.util.BlurredBar
 import com.yunmei.vibe.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -63,7 +63,6 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -109,15 +108,27 @@ fun HomePagerMiuix(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        // 状态 Banner + 高频操作（开门/取码/打卡），旧版门锁信息卡已并入 Banner。
+                        // 状态 Banner 留在卡组外；开门/打卡/取码合并进同一张外层 Card。
                         LockStatusCardMiuix(state, actions)
-                        UnlockActionCard(state, actions)
-                        // 打卡放在「开门」按钮与「获取密码」之间（原顺序为 获取密码 → 打卡）。
-                        if (state.showSignButton) {
-                            SignCard(state, actions)
-                        }
-                        if (state.showCodeButton) {
-                            CodeCard(state, actions)
+                        val enabled = state.defaultLock != null
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .alpha(if (enabled) 1f else DISABLED_CARD_ALPHA),
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                UnlockActionSection(state, actions)
+                                // 仅在相邻可见项之间画分隔线；打卡仍位于「开门」与「获取密码」之间。
+                                if (state.showSignButton) {
+                                    HomeActionDivider()
+                                    SignSection(state, actions)
+                                }
+                                if (state.showCodeButton) {
+                                    // 打卡隐藏时这条线自然就是 开门 → 取码 的分隔线。
+                                    HomeActionDivider()
+                                    CodeSection(state, actions)
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.height(bottomInnerPadding))
@@ -151,70 +162,72 @@ private fun TopBar(
 }
 
 @Composable
-private fun UnlockActionCard(
+private fun HomeActionDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        thickness = 0.5.dp,
+        color = colorScheme.outline.copy(alpha = 0.5f),
+    )
+}
+
+@Composable
+private fun UnlockActionSection(
     state: HomeUiState,
     actions: HomeActions,
 ) {
-    // 仅在存在默认门锁时可用；未就绪时灰显且不响应点击（原因由顶部 Banner 说明）。
+    // 仅在存在默认门锁时可用；未就绪时由外层卡组整体灰显且不响应点击（原因由顶部 Banner 说明）。
     val enabled = state.defaultLock != null
-    Card(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else DISABLED_CARD_ALPHA),
-        onClick = if (enabled) actions.onOpenDoor else null,
-        showIndication = enabled,
+            .clickable(enabled = enabled, onClick = actions.onOpenDoor)
+            .padding(vertical = 24.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 24.dp, horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                // 禁用态不渲染进度环（主题色叠在置灰卡片上会发灰发脏），只留同尺寸占位保持居中。
-                if (enabled) {
-                    CircularProgressIndicator(
-                        progress = { state.progress / 100f },
-                        modifier = Modifier.size(112.dp),
-                        color = colorScheme.primary,
-                        trackColor = colorScheme.secondaryContainer,
-                        strokeWidth = 8.dp,
-                    )
-                } else {
-                    Box(modifier = Modifier.size(112.dp))
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (enabled) {
-                        Text(
-                            text = "${state.progress}%",
-                            fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.onSurface,
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.unlock_open),
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                        color = colorScheme.onSurfaceVariantSummary,
-                    )
-                }
+        Box(contentAlignment = Alignment.Center) {
+            // 禁用态不渲染进度环（主题色叠在置灰卡片上会发灰发脏），只留同尺寸占位保持居中。
+            if (enabled) {
+                CircularProgressIndicator(
+                    progress = { state.progress / 100f },
+                    modifier = Modifier.size(112.dp),
+                    color = colorScheme.primary,
+                    trackColor = colorScheme.secondaryContainer,
+                    strokeWidth = 8.dp,
+                )
+            } else {
+                Box(modifier = Modifier.size(112.dp))
             }
-            Text(
-                text = state.statusText.ifBlank { stringResource(R.string.unlock_ready) },
-                fontSize = MiuixTheme.textStyles.headline2.fontSize,
-                fontWeight = FontWeight.SemiBold,
-                color = colorScheme.onSurface,
-            )
-            // 电量优先用本次蓝牙回传值，没有时退回服务端记录值。
-            val shownBattery = state.battery ?: state.lock?.lockElectricity
-            if (shownBattery != null) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (enabled) {
+                    Text(
+                        text = "${state.progress}%",
+                        fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface,
+                    )
+                }
                 Text(
-                    text = stringResource(R.string.unlock_battery) + "：$shownBattery%",
+                    text = stringResource(R.string.unlock_open),
                     fontSize = MiuixTheme.textStyles.body2.fontSize,
                     color = colorScheme.onSurfaceVariantSummary,
                 )
             }
+        }
+        Text(
+            text = state.statusText.ifBlank { stringResource(R.string.unlock_ready) },
+            fontSize = MiuixTheme.textStyles.headline2.fontSize,
+            fontWeight = FontWeight.SemiBold,
+            color = colorScheme.onSurface,
+        )
+        // 电量优先用本次蓝牙回传值，没有时退回服务端记录值。
+        val shownBattery = state.battery ?: state.lock?.lockElectricity
+        if (shownBattery != null) {
+            Text(
+                text = stringResource(R.string.unlock_battery) + "：$shownBattery%",
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = colorScheme.onSurfaceVariantSummary,
+            )
         }
     }
 }
@@ -248,49 +261,43 @@ private fun SignAskDialog(
 }
 
 @Composable
-private fun CodeCard(
+private fun CodeSection(
     state: HomeUiState,
     actions: HomeActions,
 ) {
     val enabled = state.defaultLock != null
-    // 禁用态与开锁卡同一处理：整卡降透明度，图标额外置灰，三张卡的「不可用」观感一致。
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else DISABLED_CARD_ALPHA)
-    ) {
-        BasicComponent(
-            title = stringResource(R.string.unlock_get_code),
-            summary = state.code ?: state.codeError
-            ?: stringResource(R.string.unlock_code_hint),
-            summaryColor = if (state.codeError != null) {
-                top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor(color = Color.Red)
-            } else {
-                top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor()
-            },
-            startAction = {
-                Icon(
-                    Icons.Rounded.Key,
-                    tint = if (enabled) {
-                        colorScheme.onSurface
-                    } else {
-                        colorScheme.onSurface.copy(alpha = 0.38f)
-                    },
-                    contentDescription = null,
-                )
-            },
-            enabled = enabled,
-            onClick = if (enabled) actions.onGetCode else null,
-        )
-    }
+    // 禁用态由外层卡组整体降透明度，图标额外置灰，三段的「不可用」观感一致。
+    BasicComponent(
+        title = stringResource(R.string.unlock_get_code),
+        summary = state.code ?: state.codeError
+        ?: stringResource(R.string.unlock_code_hint),
+        summaryColor = if (state.codeError != null) {
+            top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor(color = Color.Red)
+        } else {
+            top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor()
+        },
+        startAction = {
+            Icon(
+                Icons.Rounded.Key,
+                tint = if (enabled) {
+                    colorScheme.onSurface
+                } else {
+                    colorScheme.onSurface.copy(alpha = 0.38f)
+                },
+                contentDescription = null,
+            )
+        },
+        enabled = enabled,
+        onClick = if (enabled) actions.onGetCode else null,
+    )
 }
 
 @Composable
-private fun SignCard(
+private fun SignSection(
     state: HomeUiState,
     actions: HomeActions,
 ) {
-    // 仅在存在默认门锁时可用；未就绪时整卡降透明度且不挂点击，原因由顶部 Banner 说明。
+    // 仅在存在默认门锁时可用；未就绪时由外层卡组整体降透明度且不挂点击，原因由顶部 Banner 说明。
     val enabled = state.defaultLock != null
     val status = state.signStatus
     // 第一行副文本：已打卡给具体时间，否则给时段；都没有（学校未配置时段）时省略该行。
@@ -304,56 +311,48 @@ private fun SignCard(
         )
         else -> null
     }
-    Card(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else DISABLED_CARD_ALPHA),
-        insideMargin = PaddingValues(0.dp),
-        pressFeedbackType = PressFeedbackType.Sink,
-        onClick = if (enabled) actions.onSign else null,
+            .clickable(enabled = enabled, onClick = actions.onSign)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Rounded.WhereToVote,
-                tint = if (enabled) {
-                    colorScheme.onSurface
-                } else {
-                    colorScheme.onSurface.copy(alpha = 0.38f)
-                },
-                contentDescription = null,
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.unlock_sign),
-                        style = MiuixTheme.textStyles.body1,
-                        color = if (enabled) colorScheme.onSurface else colorScheme.onSurface.copy(alpha = 0.38f),
-                    )
-                    if (status != null) {
-                        Spacer(Modifier.width(8.dp))
-                        SignStatusBadge(signed = status.signed, enabled = enabled)
-                    }
+        Icon(
+            Icons.Rounded.WhereToVote,
+            tint = if (enabled) {
+                colorScheme.onSurface
+            } else {
+                colorScheme.onSurface.copy(alpha = 0.38f)
+            },
+            contentDescription = null,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.unlock_sign),
+                    style = MiuixTheme.textStyles.body1,
+                    color = if (enabled) colorScheme.onSurface else colorScheme.onSurface.copy(alpha = 0.38f),
+                )
+                if (status != null) {
+                    Spacer(Modifier.width(8.dp))
+                    SignStatusBadge(signed = status.signed, enabled = enabled)
                 }
-                Spacer(Modifier.height(2.dp))
-                // 元数据行：时段与定位并排，定位文案可能很长（错误提示），用 weight + 省略号兜底。
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    windowText?.let {
-                        SignMetaGroup(icon = Icons.Rounded.Schedule, text = it, enabled = enabled)
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    SignMetaGroup(
-                        icon = Icons.Rounded.LocationOn,
-                        text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
+            }
+            Spacer(Modifier.height(2.dp))
+            // 元数据行：时段与定位并排，定位文案可能很长（错误提示），用 weight + 省略号兜底。
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                windowText?.let {
+                    SignMetaGroup(icon = Icons.Rounded.Schedule, text = it, enabled = enabled)
+                    Spacer(Modifier.width(10.dp))
                 }
+                SignMetaGroup(
+                    icon = Icons.Rounded.LocationOn,
+                    text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
             }
         }
     }

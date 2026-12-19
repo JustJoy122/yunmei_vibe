@@ -10,10 +10,11 @@
 | UI | Jetpack Compose (BOM) | 2026.08.00 |
 | UI | Material 3 | 1.5.0-alpha26 |
 | UI | Miuix（`top.yukonga.miuix.kmp`） | 0.9.4 |
-| UI | COUI（`io.github.suqi8.coui.kmp`；模块 `coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference`；实验性、可选） | 2.1.0 |
+| UI | COUI（`io.github.suqi8.coui.kmp`；模块 `coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference`；实验性、可选） | 2.3.0 |
 | 取色 | materialKolor（Monet 动态取色） | 5.0.1 |
 | 导航 | miuix-nav（`top.yukonga.miuix.kmp:miuix-nav-android`） / NavigationEvent | 0.9.4 / 1.2.0 |
-| 架构组件 | AndroidX Lifecycle / Activity Compose / Core KTX | 2.10.0 / 1.13.0 / 1.19.1 |
+| 架构组件 | AndroidX Lifecycle / Activity Compose / Core KTX | 2.11.1 / 1.13.1 / 1.20.0 |
+| 测试 | androidx.test `ext:junit` / `runner` | 1.3.0 / 1.7.0 |
 
 ### 数据与网络
 
@@ -34,6 +35,12 @@
 | Gradle | 9.9.3 |
 | Android Gradle Plugin (AGP) | 9.5.0 |
 | JDK | 21（构建要求） |
+
+### 其它依赖版本
+
+- `androidx.concurrent:concurrent-futures` 1.3.0：在 `app/build.gradle.kts` 主依赖中显式声明，确保主运行时与 androidTest 变体解析到同一版本（`uiautomator` 2.4.1 传递引入的 `androidx.test:core` 1.7.0 对它有版本约束）。
+- `focus-api` 1.4：Maven Central 已提供该版本；`settings.gradle.kts` 保留 JitPack 仓库配置（以防 FastBle 未来迁回 JitPack）。
+- `navigation3`：版本目录条目与依赖引用均已删除，导航层只使用 `miuix-nav` 与 `androidx.navigationevent`。
 
 ## 软件运行要求
 
@@ -98,7 +105,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 > lint 基线条目数：`app/lint-baseline.xml` 当前共 **29 条** `<issue>`（2026-12-19 按该文件计数）；最近 lint 报告以构建产物 `app/build/reports/lint-results-debug.*` 为准，本文档不声明构建结果。
 
 UI 依赖组合（compose-bom 2026.08.00 → Compose 1.12.0 稳定版、material3 1.5.0-alpha26、
-miuix 0.9.4 正式版、COUI 2.1.0（实验性、可选）、materialKolor 5.0.1、NavigationEvent 1.2.0）以 `gradle/libs.versions.toml` 为准；
+miuix 0.9.4 正式版、COUI 2.3.0（实验性、可选）、materialKolor 5.0.1、NavigationEvent 1.2.0）以 `gradle/libs.versions.toml` 为准；
 构建与真机表现以实际运行结果为准。
 
 > [!WARNING]
@@ -189,7 +196,7 @@ git push origin v0.4.3    # 只推单个 tag → 触发 Release 工作流
 | `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动 | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：配置 `SCREENSHOTS_PAT` 时直接推 `main`，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到 `main`；产物包含 Miuix / Material 两列截图；构建包含 COUI 时同时校验并提交 8 张 COUI 浅色 / 深色截图 |
 | `dependabot-automerge.yml` | `pull_request`（Dependabot PR） | 按白名单规则自动 `gh pr merge --auto --squash`：白名单依赖的 minor / patch 更新，以及任何 patch 更新 |
 
-> `.github/dependabot.yml` 是依赖升级配置文件（不是工作流）：每周检查 Gradle 依赖；其中 Miuix、Compose BOM / material3、Kotlin、AGP 等被列为**人工升级**，其余依赖照常由 Dependabot 跟进。
+> `.github/dependabot.yml` 是依赖升级配置文件（不是工作流）：每周检查 Gradle 依赖；其中 Miuix、COUI、materialKolor、Compose BOM / material3、Kotlin、AGP 被列为**人工升级**，其余依赖照常由 Dependabot 跟进；FastBle 是本地 AAR，不在 Dependabot 检查范围，同样由人升级。构建工具链的传递依赖（buildscript / 插件 classpath，不入包）被 ignore 以减少版本更新 PR 噪音；ignore 只影响版本更新 PR，不消除安全告警本身。
 
 ## 项目结构
 
@@ -235,7 +242,7 @@ app/src/main/java/com/yunmei/vibe/
 ## 架构
 
 - **导航**：使用 `miuix-nav`（`top.yukonga.miuix.kmp:miuix-nav-android`）提供返回栈与预测性返回过渡；路由是 `@Serializable` 的类型安全定义（`ui/navigation/Routes.kt`）。Activity 重建后由 `PendingRouteHolder` 恢复所在页面。
-- **主题**：`UiMode`（Miuix / Material / COUI 实验性、可选，默认 Miuix）经 `LocalUiMode` 与 `TemplateTheme` 分派；Miuix 与 COUI 共用同一个「莫奈取色」开关（`miuix_monet`）。切换主题会重建 `content` 子树，因此导航器由 `MainActivity` 持有，位于主题之外。
+- **主题**：`UiMode`（Miuix / Material / COUI 实验性、可选，默认 Miuix）经 `LocalUiMode` 与 `TemplateTheme` 分派；Miuix 与 COUI 共用同一个「莫奈取色」开关（`miuix_monet`）。切换主题会重建 `content` 子树，因此导航器由 `MainActivity` 持有，位于主题之外。COUI 的深色模式档位由设置项控制（自动 / 增强 / 适中 / 柔和，见「COUI 深色三档」），仅深色模式下生效，选择持久化保存。
 - **弹窗**：弹层与选项行按主题分派；`ui/component/common/` 提供跨主题的统一弹层 / 列表外壳，`ui/component/coui/` 集中 COUI 的弹层中间件（`CouiDialog` / `CouiActionSheet` 等，部分弹层常驻挂载并显式传入显示状态）。旧式选项行 `NavigationItemWidget`（`ui/component/setting/NavigationItemWidget.kt`）仍用于 `AboutMaterial` 与打卡定位弹窗等；打卡定位弹窗是 Compose 原生 `Dialog`（无默认宽度约束）+ 全屏 Box 底部对齐 + 顶部视觉把手。COUI 主题下该弹窗沿用 Material/else 皮肤，未接入 COUI 官方底部弹层。
 - **通知**：开门与打卡各持固定通知 ID（1001 / 1002）与独立渠道；进行中、失败与结束状态统一使用实况渠道；实况短文本用 `setShortCriticalText`，小米超级岛用 `MiIslandNotification.extras(...)` 的短文本槽位。
 - **快捷方式与跳板**：动态快捷方式（开门 / 打卡）与通知动作都经带令牌校验的透明跳板 Activity 启动前台服务，跳板在前台调用 `startForegroundService`。
@@ -272,6 +279,13 @@ app/src/main/java/com/yunmei/vibe/
 - 跳板列表：`ui/sign/SignTrampolineActivity`、`ui/unlock/UnlockTrampolineActivity`；后者与快捷方式跳板一样做令牌校验（`UnlockShortcut.EXTRA_TOKEN`）。
 - 需要运行时权限的动作（如打卡的定位权限、开门的蓝牙权限）在**跳板里**申请：用 `shouldShowRequestPermissionRationale` 区分"可再次请求"与"已被永久拒绝"，后者引导到应用详情设置页；被拒则发失败通知，不启动服务。
 
+### COUI 深色三档
+
+- 入口：设置 → 外观与主题 → 深色模式档位（COUI 主题页）。
+- 选项：自动（跟随系统，默认，`darkStyle = null`）/ 增强（`Enhanced`，纯黑底）/ 适中（`Medium`，L*8）/ 柔和（`Gentle`，L*20）。
+- 仅深色模式生效；浅色模式不受档位影响。选择持久化保存，重进应用后保持；非法值回退自动。
+- AMOLED 开关保持现状、独立于深色档位，不与三档联动；两者叠加的语义待真机确认。
+
 ### 打卡定位弹窗的取舍
 
 - 当前实现：`ui/sign/SignLocationActivity` 的 `SignLocationDialog` = Compose 原生 `Dialog`（`usePlatformDefaultWidth = false`）+ 全屏 `Box` 底部对齐 + 顶部 32dp×4dp 视觉把手；选项行使用移植自 InstallerX 的 `NavigationItemWidget`。内部内容只有 Miuix 与 Material/else 两路，COUI 主题当前沿用 Material 皮肤，未接入 COUI 官方底部弹层。
@@ -279,6 +293,21 @@ app/src/main/java/com/yunmei/vibe/
 - 因此该弹窗**没有下滑关闭手势**，只支持点击外部或返回键关闭（`onDismissRequest`）。
 
 ## 待办与技术债
+
+### 人工升级清单
+
+以下依赖与 Compose / Kotlin / compileSdk 编译链强绑定或不在 Maven 仓库，统一由人工一次性同步 `gradle/libs.versions.toml`（或本地 AAR）并跑完整构建 + 真机验证，`.github/dependabot.yml` 不对其自动提 PR：
+
+| 依赖 | 当前版本 | 人工升级原因 / 约束 |
+| --- | --- | --- |
+| Miuix（`top.yukonga.miuix.kmp:*`） | 0.9.4 | 与 Compose BOM / material3、Kotlin、AGP 强绑定；patch 也可能改 API |
+| COUI（`io.github.suqi8.coui.kmp:*`） | 2.3.0 | 与 Compose / Kotlin 编译链强绑定；视觉校准需真机回归 |
+| materialKolor（`com.materialkolor:*`） | 5.0.1 | 6.1.0 引入模块拆分 / SPEC_2025，暂缓升级；需人工同步并完整构建验证 |
+| Compose BOM（`androidx.compose:compose-bom`） | 2026.08.00 | 需先升 compileSdk 37.1 并迁移 Material3 废弃 API（见「技术债」），暂不自动追随 |
+| Material 3（`androidx.compose.material3:*`） | 1.5.0-alpha26 | 与 Compose BOM、Compose 编译器绑定，随 BOM 人工评估 |
+| Kotlin（`org.jetbrains.kotlin:*`） | 2.4.10 | 与 Compose 编译器插件（同版本）及 AGP 强绑定 |
+| AGP（`com.android.tools.build:gradle`） | 9.5.0 | 与 Gradle、Kotlin、compileSdk 强绑定 |
+| FastBle（FastBleLib 本地 AAR） | 2.3.4 | 本地 AAR 不在 Maven 仓库、Dependabot 不跟踪；仅 `data/ble/UnlockManager.kt` 使用，2.4.0 评估见「技术债」 |
 
 ### 未在真机验证
 
@@ -297,6 +326,20 @@ app/src/main/java/com/yunmei/vibe/
   5. 设置页底部留白，以及列表不因弹层开关而下沉；
   6. 首页 Banner：当前为 Miuix 样式、16dp 边距；配色设计仍待定。
   按仓库 `AGENTS.md` 约定，UI 改动需浅色、深色各验证一次；待有真机后补齐。
+- **COUI 2.3.0 视觉与交互回归（已升级到 2.3.0，待真机）**：2.3.0 的字体、深色三档与面板模糊等行为需逐项确认；下列各项浅色、深色各验证一次（深色项在「增强 / 适中 / 柔和」三档下各看一次）：
+
+| 页面 | 操作 | 预期现象 |
+| --- | --- | --- |
+| 首页、设置、关于页 | 浏览标题、正文、列表行与数字 | 文本按 COUI 文本样式使用系统可变字体，字重与 ColorOS 一致，无截断或基线错位；系统主题字体生效 |
+| 设置 → 外观与主题 → 深色模式档位 | 深色下依次切换自动 / 增强 / 适中 / 柔和，再切回浅色重复切换 | 深色下背景、卡片、分割线随档位变化（增强纯黑底、适中 L*8、柔和 L*20）；自动在 ColorOS 上跟随系统三档设置，其他系统按增强；重进应用后保持选择；浅色模式下切换档位不改变任何表现 |
+| 设置 → 外观与主题（深色） | 分别开关 AMOLED、切换深色三档 | AMOLED 开关保持现状，不随三档联动或改写档位；两者叠加时页底是否应为纯黑待真机确认后拍板 |
+| 首页、设置、门锁列表等页面的浮动底栏、顶栏按钮、搜索栏 | 滚动列表，查看阴影与材质光效 | 阴影与 caustic 光未被父级 clip 裁切，不遮挡重要内容；浮动底栏、工具栏、顶栏按钮与搜索栏四周留出空间 |
+| 任意 COUI 页面底部浮动导航栏 | 查看与系统手势导航条的间距 | 距系统导航条 8dp，外层 Scaffold 没有重复加底部 inset 造成双重留白 |
+| 门锁列表、设置等横向滚动行 / 纵向列表 | 滚动到边界，观察相邻元素 | 溢出内容最多可见到容器外 30dp，不出现边缘露出或覆盖相邻元素 |
+| AppDropdown 及库自带下拉、弹窗 | 打开下拉菜单与库自带的列表 / 输入 / 确认弹窗 | 经 MaterialBlurProvider 桥接后获得玻璃模糊，不自采样、不双重模糊；项目自有的 CouiAlertDialog / CouiInputDialog / CouiListDialog / CouiActionSheet / CouiOverlayLoadingDialog 保持原有中间件材质 |
+| 首页、门锁页的扫码 / 更多菜单等 overlayContent 浮层 | 打开这些浮层 | 位于自身 backdrop 录制内容内的模糊消费者被跳过，不出现采样到自身的叠影或异常模糊 |
+| 底部有浮动工具栏的 COUI 页面 | 触发 Snackbar | 停在 bottom-docked floating toolbar 上方，不与其重叠、不被裁切 |
+| MainActivity 及各页（Android 17 / ColorOS 17） | 触发预测性返回手势（含子级 drag 手势） | 返回进度动画连续、可恢复；子级拖拽优先于 back swipe 仲裁 |
 
 ### 已知问题
 
@@ -317,7 +360,11 @@ app/src/main/java/com/yunmei/vibe/
 - **占位通知**：`ui/sign/SignService` 与 `ui/unlock/UnlockService` 共用 `ui/util/ForegroundNotification.kt` 的 `ForegroundPlaceholder.startThenRemove(...)`（占位通知 → startForeground → 移除前台通知；`stopSelf` 仍在调用方，时序不变）。
 - **备份格式版本**：备份与还原在三主题设置页均经 `BackupRestoreEntry()` 提供入口；`BackupEnvelope.CURRENT_SCHEMA_VERSION` 为 2。旧版（schemaVersion 1）备份仍可读取，缺失字段按默认值补齐；当前仅拒绝 `schemaVersion` 高于当前版本的备份文件，**尚无版本迁移逻辑，迁移策略待定**。
 - **孤儿偏好键**：旧版本写入的 `record_object` 键可能仍残留在 DataStore 中（代码已无引用），无害但未清理。
-- **Compose BOM 升级待办（已评估，暂不升级）**：当前 `gradle/libs.versions.toml` 的 `composeBom = "2026.08.00"`；升级到 `2026.11.01+` 的前置条件有两条——①`app/build.gradle.kts` 的 `compileSdk` 需从 37（`compileSdkMinor = 0`）升到 37.1，否则 `:app:checkDebugAarMetadata` 会因 compose 1.13.0 系列（`foundation` / `animation` / `foundation-layout` / `ui` / `ui-tooling*(-data)` 六个库）报 `requires ... compile against version 37.1 or later` 而失败；②Material3 从 `1.5.0-alpha26` 升到 `1.5.0` 后 `DropdownMenuItem` 的 `selected` / `shapes` 参数移入新组件 `SelectableDropdownMenuItem`，需改 `ui/component/material/SegmentedList.kt`（import + 调用处，共 2 行）；同时会出现一批 `TextField` / `Slider` 的废弃 API 警告（`VisualTransformation`、`BasicTextField(value=…)`、`Slider(value=…)`），分布在 `SegmentedList.kt`、`ui/component/miuix/EditText.kt`、`ui/screen/login/{LoginMaterial,LoginMiuix}.kt`、`ui/screen/resetpassword/{ResetPasswordMaterial,ResetPasswordMiuix}.kt`、`ui/screen/subsettings/VisualAndThemeMaterial.kt` 等 8 个文件，可另行迁移。
+- **Compose BOM 升级待办（已评估，暂不升级）**：当前 `gradle/libs.versions.toml` 的 `composeBom = "2026.08.00"`；`2026.11.01+`（含 `2026.12.00`）暂缓升级，升级到 `2026.11.01+` 的前置条件有两条——①`app/build.gradle.kts` 的 `compileSdk` 需从 37（`compileSdkMinor = 0`）升到 37.1，否则 `:app:checkDebugAarMetadata` 会因 compose 1.13.0 系列（`foundation` / `animation` / `foundation-layout` / `ui` / `ui-tooling*(-data)` 六个库）报 `requires ... compile against version 37.1 or later` 而失败；②Material3 从 `1.5.0-alpha26` 升到 `1.5.0` 后 `DropdownMenuItem` 的 `selected` / `shapes` 参数移入新组件 `SelectableDropdownMenuItem`，需改 `ui/component/material/SegmentedList.kt`（import + 调用处，共 2 行）；同时会出现一批 `TextField` / `Slider` 的废弃 API 警告（`VisualTransformation`、`BasicTextField(value=…)`、`Slider(value=…)`），分布在 `SegmentedList.kt`、`ui/component/miuix/EditText.kt`、`ui/screen/login/{LoginMaterial,LoginMiuix}.kt`、`ui/screen/resetpassword/{ResetPasswordMaterial,ResetPasswordMiuix}.kt`、`ui/screen/subsettings/VisualAndThemeMaterial.kt` 等 8 个文件，可另行迁移。
+- **依赖升级评估与暂缓（当前结论）**：
+  - **FastBle 2.4.0（评估项，当前不升级）**：2.4.0 仅发布于 JitPack，项目自 2021 年后无更新；当前只有 `data/ble/UnlockManager.kt` 使用 FastBle（2.3.4，本地 AAR）。2.4.0 与 2.3.4 的差异及 CVE 情况待评估，评估完成前不升级。
+  - **可评估但不执行的 patch 升级**：Kotlin 2.4.21、AGP 9.5.3、Gradle 9.9.4 均为 patch 版本，需人工同步并完整构建 + 真机验证；本期不执行。
+  - **暂缓不动**：Miuix 0.9.5-rc06（rc 预发布）、Compose BOM 2026.12.00、material3 1.5.0、Kotlin 2.5.0、materialKolor 6.1.0（模块拆分 / SPEC_2025）、FastBle 2.4.0。
 
 ## 说明
 

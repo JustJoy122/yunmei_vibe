@@ -89,7 +89,7 @@ fun HomePagerMaterial(
             SegmentedColumn(
                 content = buildList {
                     add { UnlockActionSection(state, actions) }
-                    // 打卡放在「开门」按钮与「获取密码」之间（原顺序为 获取密码 → 打卡）。
+                    // 保持原有顺序：开门 → 打卡 → 获取密码；只把可见项放进分段组。
                     if (state.showSignButton) {
                         add { SignActionItem(state, actions) }
                     }

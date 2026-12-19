@@ -57,6 +57,10 @@ private val HeroHeight = 240.dp
 private val HeroCornerRadius = 24.dp
 private val HeroLogoTop = 66.dp
 private val HeroButtonGap = 32.dp
+// 官方 52sp 字标沿用默认 bodyXL 行高（1.158 × 1.1719 em）＝约 70.56sp。
+// 应用名改用 displayM（36sp）后原生行高只有 50.24sp，会让后面的版本号与按钮整体上移 20.3dp；
+// 这里固定为官方字标的行盒高度，版本号与按钮仍落在官方位置，36sp 字形在行盒内居中。
+private val HeroWordmarkLineHeight = 70.56.sp
 
 // 官方 AboutHero 的文字坐在固定渐变底图上，用固定白色而非主题色。
 private val HeroTextColor = Color.White
@@ -168,7 +172,8 @@ private fun AboutHero(
                 ),
         )
         Column(
-            // 字标的行盒在字形上方多出约 20dp，减掉后字形落在官方 logo 的位置（官方注释）。
+            // 保持官方字标的行盒（HeroWordmarkLineHeight）：行盒在字形上方多出约 20dp，
+            // 减掉后字形落在官方 logo 的位置（官方注释）；行盒高度不变，版本号与按钮位置也不变。
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = HeroLogoTop - 20.dp),
@@ -176,10 +181,12 @@ private fun AboutHero(
         ) {
             // 官方 52sp 英文字标对中文改走 COUI 字阶 displayM（36sp SemiBold）：
             // 52sp 的中文字形过重且行盒过高，改用主题字阶后字号/行高随 COUITheme 统一。
+            // lineHeight 显式对齐官方 52sp 字标的行盒高度，避免下游元素随字阶缩小而上移。
             CouiText(
                 text = appName,
                 color = HeroTextColor,
                 style = COUITheme.textStyles.displayM,
+                lineHeight = HeroWordmarkLineHeight,
                 textAlign = TextAlign.Center,
             )
             CouiText(

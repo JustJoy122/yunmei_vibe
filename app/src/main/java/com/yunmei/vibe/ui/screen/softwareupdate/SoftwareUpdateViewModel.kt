@@ -13,8 +13,10 @@ import com.yunmei.vibe.ui.util.checkNewVersion
 import com.yunmei.vibe.ui.util.UpdateChannel
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,7 +108,14 @@ class SoftwareUpdateViewModel : ViewModel() {
             _uiState.update { it.copy(isChecking = true, message = null) }
             val channel = _uiState.value.channel
             val info = withContext(Dispatchers.IO) {
-                runCatching { checkNewVersion(channel) }.getOrNull()
+                try {
+                    checkNewVersion(channel)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "检查更新异常", e)
+                    null
+                }
             }
             _uiState.update {
                 it.copy(
@@ -129,9 +138,18 @@ class SoftwareUpdateViewModel : ViewModel() {
         probeJob?.cancel()
         probeJob = viewModelScope.launch {
             _uiState.update { it.copy(isProbing = true) }
-            val result = runCatching { GithubMirror.probeMirrors(url) }
-                .onFailure { Log.e(TAG, "测速异常", it) }
-                .getOrDefault(emptyList())
+            val result = try {
+                GithubMirror.probeMirrors(url)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "测速异常", e)
+                emptyList()
+            }
+            // 被取消的旧测速可能阻塞到很晚才返回：只允许当前 job 写回，
+            // 否则旧结果会把新测速的 isProbing / mirrorList 覆盖掉。
+            ensureActive()
+            if (probeJob !== coroutineContext[Job]) return@launch
             Log.e("UpdateProbe", "测速结果：$result")
             _uiState.update { state ->
                 state.copy(
@@ -163,6 +181,8 @@ class SoftwareUpdateViewModel : ViewModel() {
         val channel = UpdateChannel.KEYS.getOrElse(index) { UpdateChannel.STABLE }
         prefs.edit { putString(SettingsPrefs.UPDATE_CHANNEL, channel) }
         readyFile = null
+        // 旧通道的检查可能还在路上，先取消，避免它的结果回写到新通道。
+        checkJob?.cancel()
         _uiState.update {
             it.copy(
                 channel = channel,

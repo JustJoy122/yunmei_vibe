@@ -6,7 +6,8 @@
  *
  * 首页的 COUI 实现：结构对齐 Material 版（状态 Banner → 开门 → 打卡 → 取码），
  * 但容器、进度环与文字全部换成 COUI 的组件与配色。
- * 卡片间距不再由页面手写，全部交给 `AppCard`（左右 16、下 16）。
+ * 开门/打卡/取码合并进同一个 `AppCard` 卡片组，卡片间距与行间分隔线
+ * 分别交给 `AppCard`（左右 16、下 16）与 COUI 的 `CardListGroup`。
  */
 
 package com.yunmei.vibe.ui.screen.home
@@ -138,22 +139,27 @@ fun HomePagerCoui(
             ) {
                 LockStatusCardMiuix(state = state, actions = actions, dynamicColor = true)
             }
-            CouiUnlockCard(state = state, actions = actions)
-            if (state.showSignButton) {
-                CouiSignCard(state = state, actions = actions)
-            }
-            if (state.showCodeButton) {
-                CouiCodeCard(state = state, actions = actions)
+            // 开门/打卡/取码共用一个 AppCard 卡片组。key 保持稳定：
+            // unlock 恒有，sign/code 只在对应按钮出现时加入，条件行增减不会错位，
+            // 其它行的交互状态与动画子树也不会被重建。分隔线由 CardListGroup 负责。
+            AppCard {
+                item(key = "unlock") { CouiUnlockCard(state = state, actions = actions) }
+                if (state.showSignButton) {
+                    item(key = "sign") { CouiSignCard(state = state, actions = actions) }
+                }
+                if (state.showCodeButton) {
+                    item(key = "code") { CouiCodeCard(state = state, actions = actions) }
+                }
             }
         }
     }
 }
 
 /**
- * 开门卡：未设置默认门锁时整卡禁用。
+ * 开门行：未设置默认门锁时整行禁用，外层卡片由 [AppCard] 统一提供。
  *
  * 进行中显示进度环；拿到终态后切到 COUI [CompleteState] 播一次成功/失败动画。
- * 整卡可点，点击即重试 —— 重试时 ViewModel 把 `lastResult` 清回 None，于是又回到进度环。
+ * 整行可点，点击即重试 —— 重试时 ViewModel 把 `lastResult` 清回 None，于是又回到进度环。
  */
 @Composable
 private fun CouiUnlockCard(
@@ -163,43 +169,39 @@ private fun CouiUnlockCard(
     val enabled = state.defaultLock != null
     val context = LocalContext.current
 
-    AppCard {
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = enabled) {
-                        AppHaptics.perform(context, HapticType.TAP)
-                        actions.onOpenDoor()
-                    }
-                    .padding(vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AnimatedContent(
-                    targetState = state.lastResult,
-                    transitionSpec = {
-                        fadeIn(animationSpec = tween(220)) togetherWith
-                            fadeOut(animationSpec = tween(140))
-                    },
-                    label = "unlock-result",
-                ) { result ->
-                    when (result) {
-                        UnlockResult.Success -> CompleteState(
-                            title = stringResource(R.string.unlock_success),
-                            subtitle = state.defaultLock
-                                ?.let { it.label.ifBlank { it.mac } },
-                            type = CompleteStateType.Success,
-                        )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) {
+                AppHaptics.perform(context, HapticType.TAP)
+                actions.onOpenDoor()
+            }
+            .padding(vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AnimatedContent(
+            targetState = state.lastResult,
+            transitionSpec = {
+                fadeIn(animationSpec = tween(220)) togetherWith
+                    fadeOut(animationSpec = tween(140))
+            },
+            label = "unlock-result",
+        ) { result ->
+            when (result) {
+                UnlockResult.Success -> CompleteState(
+                    title = stringResource(R.string.unlock_success),
+                    subtitle = state.defaultLock
+                        ?.let { it.label.ifBlank { it.mac } },
+                    type = CompleteStateType.Success,
+                )
 
-                        UnlockResult.Failed -> CompleteState(
-                            title = stringResource(R.string.unlock_failed),
-                            subtitle = state.statusText.ifBlank { null },
-                            type = CompleteStateType.Failed,
-                        )
+                UnlockResult.Failed -> CompleteState(
+                    title = stringResource(R.string.unlock_failed),
+                    subtitle = state.statusText.ifBlank { null },
+                    type = CompleteStateType.Failed,
+                )
 
-                        UnlockResult.None -> CouiUnlockIdle(state = state, enabled = enabled)
-                    }
-                }
+                UnlockResult.None -> CouiUnlockIdle(state = state, enabled = enabled)
             }
         }
     }
@@ -279,7 +281,7 @@ private fun CouiProgressRing(progress: Float) {
     }
 }
 
-/** 打卡卡：标题 + 状态徽章，副标题给时段/已打时间与定位方式。 */
+/** 打卡行：标题 + 状态徽章，副标题给时段/已打时间与定位方式；外层卡片由 [AppCard] 统一提供。 */
 @Composable
 private fun CouiSignCard(
     state: HomeUiState,
@@ -301,46 +303,42 @@ private fun CouiSignCard(
         else -> null
     }
 
-    AppCard {
-        item {
-            CouiRow(
-                enabled = enabled,
-                onClick = {
-                    AppHaptics.perform(context, HapticType.TAP)
-                    actions.onSign()
-                },
-                icon = COUIIcons.Location,
-                titleContent = {
-                    CouiText(
-                        text = stringResource(R.string.unlock_sign),
-                        style = COUITheme.textStyles.bodyL,
-                        color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
-                    )
-                    if (status != null) {
-                        Spacer(Modifier.width(8.dp))
-                        CouiBadge(signed = status.signed, enabled = enabled)
-                    }
-                },
-                supporting = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        windowText?.let {
-                            CouiMeta(icon = COUIIcons.Timer, text = it, enabled = enabled)
-                            Spacer(Modifier.width(10.dp))
-                        }
-                        CouiMeta(
-                            icon = COUIIcons.Location,
-                            text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
-                            enabled = enabled,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                },
+    CouiRow(
+        enabled = enabled,
+        onClick = {
+            AppHaptics.perform(context, HapticType.TAP)
+            actions.onSign()
+        },
+        icon = COUIIcons.Location,
+        titleContent = {
+            CouiText(
+                text = stringResource(R.string.unlock_sign),
+                style = COUITheme.textStyles.bodyL,
+                color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
             )
-        }
-    }
+            if (status != null) {
+                Spacer(Modifier.width(8.dp))
+                CouiBadge(signed = status.signed, enabled = enabled)
+            }
+        },
+        supporting = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                windowText?.let {
+                    CouiMeta(icon = COUIIcons.Timer, text = it, enabled = enabled)
+                    Spacer(Modifier.width(10.dp))
+                }
+                CouiMeta(
+                    icon = COUIIcons.Location,
+                    text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+        },
+    )
 }
 
-/** 取码卡：点一下向服务端要一个当前可用的开门密码。 */
+/** 取码行：点一下向服务端要一个当前可用的开门密码；外层卡片由 [AppCard] 统一提供。 */
 @Composable
 private fun CouiCodeCard(
     state: HomeUiState,
@@ -350,38 +348,34 @@ private fun CouiCodeCard(
     val scheme = COUITheme.colorScheme
     val context = LocalContext.current
 
-    AppCard {
-        item {
-            CouiRow(
-                enabled = enabled,
-                onClick = {
-                    AppHaptics.perform(context, HapticType.TAP)
-                    actions.onGetCode()
-                },
-                icon = COUIIcons.Lock,
-                titleContent = {
-                    CouiText(
-                        text = stringResource(R.string.unlock_get_code),
-                        style = COUITheme.textStyles.bodyL,
-                        color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
-                    )
-                },
-                supporting = {
-                    CouiText(
-                        text = state.code ?: state.codeError ?: stringResource(R.string.unlock_code_hint),
-                        style = COUITheme.textStyles.bodyS,
-                        color = when {
-                            state.codeError != null -> scheme.error
-                            state.code != null -> scheme.primary
-                            else -> scheme.labelSecondary
-                        },
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+    CouiRow(
+        enabled = enabled,
+        onClick = {
+            AppHaptics.perform(context, HapticType.TAP)
+            actions.onGetCode()
+        },
+        icon = COUIIcons.Lock,
+        titleContent = {
+            CouiText(
+                text = stringResource(R.string.unlock_get_code),
+                style = COUITheme.textStyles.bodyL,
+                color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
             )
-        }
-    }
+        },
+        supporting = {
+            CouiText(
+                text = state.code ?: state.codeError ?: stringResource(R.string.unlock_code_hint),
+                style = COUITheme.textStyles.bodyS,
+                color = when {
+                    state.codeError != null -> scheme.error
+                    state.code != null -> scheme.primary
+                    else -> scheme.labelSecondary
+                },
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
 }
 
 /** COUI 的行：图标 + 标题 + 副标题，整行可点。 */

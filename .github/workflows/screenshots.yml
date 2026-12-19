@@ -161,8 +161,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect
           script: |
-            # 本次构建的代码是否含 COUI（上一步按 UiMode.kt 判定）；含则必须拿到 8 张 COUI 截图
-            HAS_COUI="${{ steps.target.outputs.has_coui }}"
+            # 注意：android-emulator-runner 会把 script 的每一行单独交给 sh -c 执行，
+            # 所以不能在这里写跨行的 for/if，也不能依赖上一行设置的 shell 变量。
+            # 多行逻辑放到 .github/scripts/verify-screenshots.sh，并显式传入 has_coui。
             chmod +x gradlew
             ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo 2>&1 | tee gradle-screenshots.log
             adb install -r -t app/build/outputs/apk/debug/app-debug.apk
@@ -178,34 +179,7 @@ jobs:
             adb shell ls -l "$REMOTE_SHOT_DIR" 2>&1 || true
             mkdir -p build/screenshots
             adb pull "$REMOTE_SHOT_DIR/." build/screenshots/ || echo "私有目录 pull 失败"
-            mkdir -p docs/screenshots
-            # 失败取证图（fail_*.png）只进 artifact，不进 docs/screenshots
-            for png in build/screenshots/*.png; do
-              [ -e "$png" ] || continue
-              case "$(basename "$png")" in
-                fail_*) echo "跳过失败取证图: $(basename "$png")" ;;
-                *) cp "$png" docs/screenshots/ ;;
-              esac
-            done
-            ls -l build/screenshots || true
-            test -n "$(find build/screenshots -name '*.png' -type f -print -quit)" || { echo "::error::没有拿到任何截图，对照上面的 ls 与 logcat 判断是没跑起来还是没落盘"; exit 1; }
-            echo "本轮拉到 $(find build/screenshots -name '*.png' -type f | wc -l) 张"
-            # 校验以本轮 build/screenshots 为准（不是 docs/ 里可能已有的旧图）：含 COUI 的 ref
-            # 必须真实产出全部 8 张，缺一张就失败，避免提交残缺/陈旧的 COUI 截图。
-            if [ "${HAS_COUI}" = "true" ]; then
-              MISSING=""
-              for name in coui_light_home coui_light_locks coui_light_settings coui_light_about \
-                          coui_dark_home coui_dark_locks coui_dark_settings coui_dark_about; do
-                [ -f "build/screenshots/${name}.png" ] || MISSING="${MISSING} ${name}.png"
-              done
-              if [ -n "${MISSING}" ]; then
-                echo "::error::该 ref 已包含 COUI，但本轮缺少 COUI 截图:${MISSING}（见 instrumentation.log 与 artifact）"
-                exit 1
-              fi
-              echo "COUI 截图齐全：8 张"
-            else
-              echo "该 ref 不含 COUI（UiMode.kt 没有 Coui(\"coui\")），跳过 COUI 截图校验"
-            fi
+            bash .github/scripts/verify-screenshots.sh "${{ steps.target.outputs.has_coui }}"
 
       - name: 保留截图与构建日志
         if: always()

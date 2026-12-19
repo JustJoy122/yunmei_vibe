@@ -12,7 +12,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.component.dialog.rememberConfirmDialog
 import com.yunmei.vibe.ui.navigation.Navigator
 import com.yunmei.vibe.ui.navigation.Route
 import com.yunmei.vibe.ui.viewmodel.SettingsViewModel
@@ -25,7 +24,6 @@ fun SettingPager(
     val viewModel = viewModel<SettingsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val functionalState by viewModel.functionalState.collectAsStateWithLifecycle()
-    val confirmDialog = rememberConfirmDialog()
     val scope = rememberCoroutineScope()
 
     LifecycleResumeEffect(Unit) {
@@ -36,12 +34,10 @@ fun SettingPager(
     val state = SettingsScreenState(
         secureStoreAvailable = uiState.secureStoreAvailable,
         uiMode = uiState.uiMode,
-        checkUpdate = uiState.checkUpdate,
 
         settings = functionalState.settings,
         enableHaptics = uiState.enableHaptics,
         hapticIntensity = uiState.hapticIntensity,
-        githubMirror = uiState.githubMirror,
     )
 
     val removeAccountTitle = stringResource(R.string.settings_remove_account)

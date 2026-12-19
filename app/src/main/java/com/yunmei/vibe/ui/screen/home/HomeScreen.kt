@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -29,7 +28,6 @@ import com.yunmei.vibe.ui.LocalSelectMainPage
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.component.dialog.rememberConfirmDialog
 import com.yunmei.vibe.ui.navigation.Navigator
 import com.yunmei.vibe.ui.navigation.Route
 import com.yunmei.vibe.ui.util.BLE_PERMISSIONS
@@ -38,7 +36,6 @@ import com.yunmei.vibe.ui.util.PermissionNotice
 import com.yunmei.vibe.ui.util.rememberPermissionRequester
 import com.yunmei.vibe.ui.viewmodel.MainPagerConfig
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 
 @Composable
 fun HomePager(
@@ -52,8 +49,6 @@ fun HomePager(
     val context = LocalContext.current
     val autoExitMessage = stringResource(R.string.unlock_auto_exit)
     val bluetoothDisabledMessage = stringResource(R.string.unlock_bluetooth_disabled)
-    val confirmDialog = rememberConfirmDialog()
-    val scope = rememberCoroutineScope()
     // CompositionLocal 只能在 Composable 上下文读取：这里先取值，再交给下面的 lambda 使用。
     // 切页只走这一条链路（ViewModel 状态 → MainScreen 的 LaunchedEffect），
     // 不再额外调 MainPagerState：两处同时驱动会重复动画，也让「点一次跳两下」难以排查。
@@ -128,9 +123,6 @@ fun HomePager(
             }
         }
     }
-
-    // 「自动开门」+「开门后自动退出」同时开启：三重危险确认（原项目行为，随开关迁至首页）。
-
 
     val actions = remember(viewModel, uiState, navigator, selectMainPage, bleRequester, locationRequester) {
         HomeActions(

@@ -117,9 +117,6 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
-/** 二维码展开/折叠动画时长（200–300ms 区间，与 InstallerX Revived 的手风琴写法一致）。 */
-private const val QR_ANIM_DURATION_MS = 250
-
 @Composable
 fun LockDetailScreen(label: String) {
     val navigator = LocalNavigator.current

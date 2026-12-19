@@ -1,7 +1,6 @@
 package com.yunmei.vibe.data.repository
 import android.os.Build
 import com.yunmei.vibe.data.preferences.SettingsPrefs
-import com.yunmei.vibe.ui.util.GithubMirror
 import com.yunmei.vibe.ui.util.UpdateChannel
 
 import androidx.core.content.edit
@@ -21,10 +20,6 @@ class SettingsRepositoryImpl : SettingsRepository {
     override var uiMode: String
         get() = prefs.getString(SettingsPrefs.UI_MODE, UiMode.DEFAULT_VALUE) ?: UiMode.DEFAULT_VALUE
         set(value) = prefs.edit { putString(SettingsPrefs.UI_MODE, value) }
-
-    override var checkUpdate: Boolean
-        get() = prefs.getBoolean(SettingsPrefs.CHECK_UPDATE, true)
-        set(value) = prefs.edit { putBoolean(SettingsPrefs.CHECK_UPDATE, value) }
 
     override var themeMode: Int
         get() = prefs.getInt(SettingsPrefs.COLOR_MODE, 0)
@@ -131,15 +126,6 @@ class SettingsRepositoryImpl : SettingsRepository {
     override var autoClearOnSuccess: Boolean
         get() = prefs.getBoolean(SettingsPrefs.AUTO_CLEAR_ON_SUCCESS, true)
         set(value) = prefs.edit { putBoolean(SettingsPrefs.AUTO_CLEAR_ON_SUCCESS, value) }
-
-    /** 更新包下载镜像；未知值一律回退「自动」。 */
-    override var githubMirror: String
-        get() = prefs.getString(SettingsPrefs.GITHUB_MIRROR, GithubMirror.PREF_AUTO)
-            ?.takeIf { it in GithubMirror.PREF_KEYS }
-            ?: GithubMirror.PREF_AUTO
-        set(value) = prefs.edit {
-            putString(SettingsPrefs.GITHUB_MIRROR, value.takeIf { it in GithubMirror.PREF_KEYS } ?: GithubMirror.PREF_AUTO)
-        }
 
     /** 更新通道；未知值一律回退正式版。 */
     override var updateChannel: String

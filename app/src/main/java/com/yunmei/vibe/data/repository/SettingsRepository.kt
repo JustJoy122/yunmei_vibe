@@ -2,7 +2,6 @@ package com.yunmei.vibe.data.repository
 
 interface SettingsRepository {
     var uiMode: String
-    var checkUpdate: Boolean
     var themeMode: Int
     var miuixMonet: Boolean
     var amoled: Boolean
@@ -35,9 +34,6 @@ interface SettingsRepository {
 
     /** 成功结束后是否自动清除通知（默认 true）；失败结果永远保留。 */
     var autoClearOnSuccess: Boolean
-
-    /** 更新包下载镜像偏好，见 GithubMirror.PREF_*。 */
-    var githubMirror: String
 
     /** 更新通道：`UpdateChannel.STABLE` 或 `UpdateChannel.BETA`。 */
     var updateChannel: String

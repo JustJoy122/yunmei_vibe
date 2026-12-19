@@ -764,11 +764,7 @@ private fun RemoveAccountDialog(
     val isCoui = LocalUiMode.current == UiMode.Coui
     // Miuix / Material 保持原来的「account 为空不组合」语义；COUI 常驻组合、由 show 驱动退场。
     if (account == null && !isCoui) return
-    // 确认文案是固定资源（不引用具体账号）；仍保留最近一次非空 account 作为退场期间的视觉数据快照。
-    val lastAccount = remember { mutableStateOf(account) }
-    if (account != null) lastAccount.value = account
-    @Suppress("UNUSED_VARIABLE")
-    val displayAccount = account ?: lastAccount.value
+    // 确认文案是固定资源（不引用具体账号），弹窗内容不依赖 account 快照。
     val title = stringResource(R.string.profile_remove_account_confirm_title)
     val content = stringResource(R.string.profile_remove_account_confirm_content)
     val confirmText = stringResource(R.string.profile_remove_account_confirm)

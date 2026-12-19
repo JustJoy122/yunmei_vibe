@@ -68,7 +68,6 @@ import com.yunmei.vibe.ui.component.coui.CouiScreenTemplate
 import com.yunmei.vibe.ui.component.coui.LocalCouiPageContentPadding
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import io.github.suqi8.coui.kmp.basic.BasicComponent
-import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CompleteState
 import io.github.suqi8.coui.kmp.basic.CompleteStateType
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
@@ -79,9 +78,9 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 /**
  * 首页的 COUI 渲染。
  *
- * 与 Material 版保持同一信息结构（状态 Banner → 开门 → 打卡 → 取码），
- * 差异只在容器与配色：普通卡片走 [AppCard]，状态 Banner 是彩色底所以仍用
- * COUI [Card] 自定 `colors`；进度环用 Canvas 自绘，颜色取强调色。
+ * 与 Material 版保持同一信息结构（状态 Banner → 开门 → 打卡 → 取码）。
+ * 普通卡片走 [AppCard]；状态 Banner 复用 Miuix 的 LockStatusCardMiuix（与 Miuix 版同一套样式），
+ * 进度环用 Canvas 自绘，颜色取强调色。
  */
 @Composable
 fun HomePagerCoui(

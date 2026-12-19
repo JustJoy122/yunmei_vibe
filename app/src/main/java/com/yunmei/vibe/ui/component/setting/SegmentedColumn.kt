@@ -114,48 +114,6 @@ class SegmentedColumnScope {
         items.add(SegmentedItemData(key ?: items.size, animatedVisibility, topPadding, forceFlatTop, forceFlatBottom, content))
     }
 
-    /**
-     * Registers an expandable item pairing a header with conditionally visible body content.
-     *
-     * This method orchestrates the dynamic corner radius flattening between the header and the body
-     * at the engine level. When expanded, the seam between the two components seamlessly loses its
-     * internal rounded corners to appear as a single unified container.
-     *
-     * @param animatedVisibility Whether the entire expandable structural unit should be rendered.
-     * Use this parameter only if you need the entire structural unit to animate in/out.
-     * If the unit is permanently hidden, wrap the [expandableItem] call in a Kotlin `if` statement.
-     * @param expanded Whether the body content is currently expanded (visible) or collapsed.
-     * @param topPadding Optional explicit top padding applied to the header item.
-     * @param bottomPadding Spacing applied above the body content, effectively acting as bottom padding for the expanded visual block.
-     * @param topContent The composable representing the persistently visible header.
-     * @param bottomContent The composable representing the expansible body content.
-     */
-    fun expandableItem(
-        animatedVisibility: Boolean = true,
-        expanded: Boolean,
-        topPadding: Dp? = null,
-        bottomPadding: Dp = 1.dp,
-        topContent: @Composable (Shape) -> Unit,
-        bottomContent: @Composable (Shape) -> Unit,
-    ) {
-        // Header component: When expanded, forcefully flatten the bottom corner
-        // to establish a seamless connection with the expanding body below.
-        item(
-            animatedVisibility = animatedVisibility,
-            topPadding = topPadding,
-            forceFlatBottom = expanded,
-            content = topContent,
-        )
-
-        // Body component: Regardless of its visibility trigger, forcefully flatten
-        // the top corner to sit flush against the header component above.
-        item(
-            animatedVisibility = animatedVisibility && expanded,
-            topPadding = bottomPadding,
-            forceFlatTop = true,
-            content = bottomContent,
-        )
-    }
 }
 
 /**

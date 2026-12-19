@@ -69,8 +69,5 @@ internal fun DangerConfirmDialog(
 /** 第一级（标准警告）。 */
 internal const val DANGER_LEVEL_FIRST = 1
 
-/** 第二级（再次提醒）。 */
-internal const val DANGER_LEVEL_SECOND = 2
-
 /** 第三级（最后提醒）：确认即执行。 */
 internal const val DANGER_LEVEL_FINAL = 3

@@ -41,7 +41,8 @@ object ThemeColors {
         }
         cacheAccent?.let { cached -> if (cacheSignature == signature) return cached }
 
-        val amoled = settings.amoled && dark
+        // 与 MaterialTemplateTheme 的判定一致：独立 amoled 开关与历史 DARK_AMOLED 模式等价。
+        val amoled = dark && (settings.amoled || settings.colorMode.isAmoled)
         val style = settings.paletteStyle
         val specVersion = settings.colorSpec.effectiveFor(style)
         val scheme = if (settings.keyColor == 0) {

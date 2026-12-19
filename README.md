@@ -27,11 +27,12 @@
 
 ## 软件截图
 
-左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 展示的截图目前只有这两列（共 12 张）；**COUI 截图待补，截图工作流尚未覆盖 COUI**。
+左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 展示的截图目前只有这两列（共 12 张）；COUI 浅色 / 深色的首页、门锁、设置、关于共 8 张已纳入截图工作流（手动触发时 `ref` 填 `feat/coui-suqi8`，截图会提交回该分支），首次成功运行后会出现在 `docs/screenshots/coui_{light,dark}_{home,locks,settings,about}.png`，届时再补进下表。
 
 <p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->0.5.1-dev (e1f09ab)<!--/VER--></b></i></p>
 <!-- 上面这一行的版本号由 .github/workflows/screenshots.yml 自动替换：
      打 tag 触发时为 tag 名，手动触发时为「versionName-dev (短 commit)」。
+     手动触发时在 Actions 页面选择要运行的工作流分支（如 feat/coui-suqi8）并填 ref（默认 main，只接受远程分支名）；截图会回写到 ref 对应的分支。
      手改 README 时请保留该行里的 VER 起止标记（形如 HTML 注释），否则自动替换会失效。 -->
 
 <div align="center">

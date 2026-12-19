@@ -1,12 +1,24 @@
 name: 自动截图
 
 # 用于生成 README 里的界面截图：在模拟器里跑 -Pdemo（假数据 + Mock 网络），
-# 把 4 种主题状态 × 3 个页面的截图拿回来并提交到 docs/screenshots/。
+# 把主题状态 × 页面的截图拿回来并提交到 docs/screenshots/。
 # 触发方式：
-#   - 打 tag（v*）时自动跑：截图上标注的就是这个正式版本号；
-#   - 也可以手动点按跑：截图上标注「versionName-dev (短 commit)」，便于确认图是哪次构建出的。
+#   - 打 tag（v*）时自动跑：截图内容取 main 最新代码，标注的版本号就是 tag 名；
+#   - 手动 workflow_dispatch：可指定要构建的分支 ref（默认 main）。
+#       * ref=main：与旧流程一致，构建 main 最新代码；
+#       * ref=feat/coui-suqi8 等远程分支：构建该分支，截图提交回该分支，不会推到 main；
+#       * 被构建的代码若已包含 COUI（UiMode.Coui），测试额外产出
+#         coui_{light,dark}_{home,locks,settings,about}.png 共 8 张，缺任何一张即判失败。
+#    注意：GitHub 只执行「所选 ref」上的工作流文件。COUI 合入 main 之前，要手动在
+#    Actions 页面把 "Use workflow from" 选成 feat/coui-suqi8，ref 再填 feat/coui-suqi8。
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "要构建并截图的分支名（main / feat/coui-suqi8 等）；截图回写到该分支"
+        required: false
+        default: main
+        type: string
   push:
     tags:
       - "v*"
@@ -18,7 +30,8 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: screenshots-${{ github.ref }}
+  # 手动触发时把 ref 输入也纳入分组：同一入口并发跑不同分支时不会互相取消
+  group: screenshots-${{ github.ref }}-${{ inputs.ref || 'tag' }}
   cancel-in-progress: true
 
 env:
@@ -36,18 +49,52 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      # 始终检出 main：tag 触发时 checkout 会落在 detached HEAD，
-      # 后面 git-auto-commit 就没法在分支上提交。tag 名只用于「标注版本号」，
-      # 截图内容取自 main 的最新代码（本项目的 release tag 都打在 main 上）。
+      # tag 触发 / 手动不填 ref：固定检出 main（release tag 都打在 main 上，tag 名只用于
+      # 「标注版本号」）；手动填了 ref：检出该分支。后面用 git push HEAD:<分支> 提交，
+      # 不依赖当前是否 detached HEAD。
       - name: 拉取代码
         uses: actions/checkout@v6
         with:
-          ref: main
+          ref: ${{ inputs.ref || 'main' }}
           fetch-depth: 0
           fetch-tags: true
           # main 上挂着「必需状态检查」规则：GITHUB_TOKEN 推送会被 GH013 拒掉，
           # 只有管理员身份（PAT）能绕过。没配 PAT 时退回 GITHUB_TOKEN，走分支兜底。
           token: ${{ secrets.SCREENSHOTS_PAT || secrets.GITHUB_TOKEN }}
+
+      # 解析这次实际构建的分支 / commit / 是否含 COUI；版本号、COUI 校验、提交回写都以它为准。
+      #   - tag 触发：固定构建 main、回写 main（截图内容取 main 最新代码，与旧行为一致）；
+      #   - 手动触发：ref 只接受远程分支名，检查通过后回写同一分支；
+      #     其它分支（如 feat/coui-suqi8）的代码与截图不会被推到 main。
+      - name: 解析构建与回写目标
+        id: target
+        env:
+          REQUESTED_REF: ${{ inputs.ref || 'main' }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            SOURCE_REF=main
+          else
+            SOURCE_REF="${REQUESTED_REF}"
+            if ! git show-ref --verify --quiet "refs/remotes/origin/${SOURCE_REF}" \
+               && ! git ls-remote --exit-code --heads origin "${SOURCE_REF}" >/dev/null 2>&1; then
+              echo "::error::ref「${SOURCE_REF}」不是远程分支名；为保证金截图与代码一致，只接受分支名（不要传 tag 或 commit SHA）"
+              exit 1
+            fi
+          fi
+          SOURCE_SHA=$(git rev-parse HEAD)
+          if grep -q 'Coui("coui")' app/src/main/java/com/yunmei/vibe/ui/UiMode.kt 2>/dev/null; then
+            HAS_COUI=true
+          else
+            HAS_COUI=false
+          fi
+          echo "构建 ${SOURCE_REF} @ ${SOURCE_SHA}（COUI=${HAS_COUI}），截图将回写分支 ${SOURCE_REF}"
+          {
+            echo "source_ref=${SOURCE_REF}"
+            echo "source_sha=${SOURCE_SHA}"
+            echo "write_branch=${SOURCE_REF}"
+            echo "has_coui=${HAS_COUI}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: 设置 JDK 21
         uses: actions/setup-java@v6
@@ -60,16 +107,19 @@ jobs:
 
       # 版本号要写进 README 的截图说明里，所以放在构建之前算好并落盘：
       #   - tag 触发：用 tag 名（v0.4.9）
-      #   - 手动/branch 触发：versionName + 短 commit（0.4.9-dev (abc1234)）
+      #   - 手动触发：versionName + 实际被检出 commit 的短 SHA（0.5.1-dev (abc1234)），
+      #     不能用 GITHUB_SHA——它指向的是触发工作流的那条 ref，不一定是本次 checkout 的 ref
       - name: 计算版本号并写入 README
         id: version
+        env:
+          SOURCE_SHA: ${{ steps.target.outputs.source_sha }}
         run: |
           set -euo pipefail
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             VERSION_LABEL="${GITHUB_REF_NAME}"
           else
             VERSION_NAME=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
-            VERSION_LABEL="${VERSION_NAME}-dev (${GITHUB_SHA:0:7})"
+            VERSION_LABEL="${VERSION_NAME}-dev (${SOURCE_SHA:0:7})"
           fi
           echo "版本号: ${VERSION_LABEL}"
           printf '%s\n' "${VERSION_LABEL}" > version.txt
@@ -111,6 +161,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect
           script: |
+            # 本次构建的代码是否含 COUI（上一步按 UiMode.kt 判定）；含则必须拿到 8 张 COUI 截图
+            HAS_COUI="${{ steps.target.outputs.has_coui }}"
             chmod +x gradlew
             ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo 2>&1 | tee gradle-screenshots.log
             adb install -r -t app/build/outputs/apk/debug/app-debug.apk
@@ -127,10 +179,33 @@ jobs:
             mkdir -p build/screenshots
             adb pull "$REMOTE_SHOT_DIR/." build/screenshots/ || echo "私有目录 pull 失败"
             mkdir -p docs/screenshots
-            cp build/screenshots/*.png docs/screenshots/ 2>/dev/null || true
+            # 失败取证图（fail_*.png）只进 artifact，不进 docs/screenshots
+            for png in build/screenshots/*.png; do
+              [ -e "$png" ] || continue
+              case "$(basename "$png")" in
+                fail_*) echo "跳过失败取证图: $(basename "$png")" ;;
+                *) cp "$png" docs/screenshots/ ;;
+              esac
+            done
             ls -l build/screenshots || true
             test -n "$(find build/screenshots -name '*.png' -type f -print -quit)" || { echo "::error::没有拿到任何截图，对照上面的 ls 与 logcat 判断是没跑起来还是没落盘"; exit 1; }
             echo "本轮拉到 $(find build/screenshots -name '*.png' -type f | wc -l) 张"
+            # 校验以本轮 build/screenshots 为准（不是 docs/ 里可能已有的旧图）：含 COUI 的 ref
+            # 必须真实产出全部 8 张，缺一张就失败，避免提交残缺/陈旧的 COUI 截图。
+            if [ "${HAS_COUI}" = "true" ]; then
+              MISSING=""
+              for name in coui_light_home coui_light_locks coui_light_settings coui_light_about \
+                          coui_dark_home coui_dark_locks coui_dark_settings coui_dark_about; do
+                [ -f "build/screenshots/${name}.png" ] || MISSING="${MISSING} ${name}.png"
+              done
+              if [ -n "${MISSING}" ]; then
+                echo "::error::该 ref 已包含 COUI，但本轮缺少 COUI 截图:${MISSING}（见 instrumentation.log 与 artifact）"
+                exit 1
+              fi
+              echo "COUI 截图齐全：8 张"
+            else
+              echo "该 ref 不含 COUI（UiMode.kt 没有 Coui(\"coui\")），跳过 COUI 截图校验"
+            fi
 
       - name: 保留截图与构建日志
         if: always()
@@ -150,6 +225,8 @@ jobs:
         env:
           SCREENSHOTS_PAT: ${{ secrets.SCREENSHOTS_PAT }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WRITE_BRANCH: ${{ steps.target.outputs.write_branch }}
+          SOURCE_REF: ${{ steps.target.outputs.source_ref }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -161,15 +238,20 @@ jobs:
           fi
           git commit -m "chore: 更新自动截图 [skip ci]"
           if [ -n "${SCREENSHOTS_PAT:-}" ]; then
-            git push origin HEAD:main
+            # 只推到本次实际构建的分支：main → main；feat/coui-suqi8 → feat/coui-suqi8。
+            # 不加 --force：构建期间分支若被别人推进，push 会被拒绝，不会覆盖其提交。
+            git push origin "HEAD:${WRITE_BRANCH}"
+            echo "截图已提交并推送到 ${WRITE_BRANCH}"
           else
             # 走 PR 时不能带 [skip ci]：否则该提交上所有工作流都会被跳过，
             # 必需状态检查永远不出现，PR 反而合不进去。
             git commit --amend -m "chore: 更新自动截图"
             BRANCH="chore/screenshots-${GITHUB_RUN_NUMBER}"
             git push origin "HEAD:${BRANCH}"
-            echo "::warning::未配置 SCREENSHOTS_PAT，截图已推到分支 ${BRANCH}"
-            gh pr create --base main --head "${BRANCH}" \
-              --title "chore: 更新自动截图" \
-              --body "由 .github/workflows/screenshots.yml 生成。合并后 README 会使用这批图。" || true
+            echo "::warning::未配置 SCREENSHOTS_PAT，截图已推到分支 ${BRANCH}（PR 目标 ${WRITE_BRANCH}）"
+            # PR 的 base 与截图来源分支一致：截图从哪个分支的代码拍的就回哪个分支，
+            # 不把 feature 分支的截图直接提到 main。
+            gh pr create --base "${WRITE_BRANCH}" --head "${BRANCH}" \
+              --title "chore: 更新自动截图（${WRITE_BRANCH}）" \
+              --body "由 .github/workflows/screenshots.yml 生成。源码 ref：\`${SOURCE_REF}\`；目标分支：\`${WRITE_BRANCH}\`。合并后该分支的 docs/screenshots 会使用这批图。" || true
           fi

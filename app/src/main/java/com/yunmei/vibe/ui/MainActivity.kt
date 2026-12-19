@@ -754,13 +754,22 @@ fun MainScreen(
                 // 同时把底栏可见性下发给页面，面板打开时底栏让位，避免面板被底栏压住。
                 UiMode.Coui -> CouiBackdropHost { couiBackdrop ->
                     val couiBottomBarState = remember { CouiBottomBarState() }
+                    // 弹层打开时底栏让位，Scaffold 的 innerPadding.bottom 会从底栏高度塌成系统栏 inset。
+                    // 这里只把底部 inset 往大里记（底栏可见时是底栏高度，隐藏时是系统栏 inset），
+                    // 页面始终用这个缓存值，底部留白不随弹层开关变化；
+                    // 否则列表底部 padding 突然变小，滚动位置会被 anchor 调整而跳动。
+                    val pageBottomPadding = remember { mutableStateOf(0.dp) }
                     CompositionLocalProvider(LocalCouiBottomBarState provides couiBottomBarState) {
                         CouiScaffold(
                             snackbarHost = { GlobalMessageHost() },
                             bottomBar = { if (!couiBottomBarState.hidden) bottomBar(couiBackdrop) },
                             containerColor = COUITheme.colorScheme.background,
                         ) { innerPadding ->
-                            pagerContent(innerPadding.calculateBottomPadding(), couiBackdrop)
+                            val innerBottomPadding = innerPadding.calculateBottomPadding()
+                            if (innerBottomPadding > pageBottomPadding.value) {
+                                pageBottomPadding.value = innerBottomPadding
+                            }
+                            pagerContent(pageBottomPadding.value, couiBackdrop)
                         }
                     }
                 }

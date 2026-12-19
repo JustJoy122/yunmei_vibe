@@ -10,7 +10,6 @@ package com.yunmei.vibe.ui.component.common
 
 import androidx.compose.foundation.layout.BoxScope
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
-import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow as CouiTopAppBarGlow
 import com.yunmei.vibe.ui.component.coui.LocalCouiBackdrop
 import io.github.suqi8.coui.kmp.basic.TopAppBar as CouiTopAppBar
@@ -145,7 +144,13 @@ fun AppTopBar(
                 {
                     CouiTopAppBarGlow(
                         backdrop = backdrop,
-                        scrollOffsetPx = state.scrollBehavior.glowScrollOffsetPx(),
+                        // COUI 2.3.0 的 TopAppBarGlow 新增了 `scrollOffsetPx: () -> Float` 重载
+                        // （TopAppBarGlow.kt:76-87）：在绘制阶段读取偏移，滚动时不再逐帧重组。
+                        // 旧写法在组合期求值 `ScrollBehavior.glowScrollOffsetPx()`（@Composable，
+                        // TopAppBar.kt:623-624），会落到 Float 重载并导致每帧重组顶栏。
+                        // 这里直接读非 @Composable 的 `state.glowScrollOffsetPx` 属性（官方示例
+                        // AppPage.kt:336 同样写法）。
+                        scrollOffsetPx = { state.scrollBehavior.state.glowScrollOffsetPx },
                         isDark = COUITheme.colorScheme.isDark,
                         baseColor = COUITheme.colorScheme.backgroundWithCard,
                         enabled = true,
@@ -225,7 +230,8 @@ fun Modifier.appTopBarNestedScroll(state: AppTopBarState): Modifier {
         is AppTopBarState.Material -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
         is AppTopBarState.Miuix -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
 
-        // COUI 使用不折叠的 SmallTopAppBar，内容不需要接嵌套滚动。
+        // COUI 顶栏是随内容滚动折叠的大标题顶栏（TopAppBar + COUIScrollBehavior），
+        // 必须把内容的嵌套滚动接到 ScrollBehavior.nestedScrollConnection 上驱动折叠与凝光。
         is AppTopBarState.Coui -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
     }
 }

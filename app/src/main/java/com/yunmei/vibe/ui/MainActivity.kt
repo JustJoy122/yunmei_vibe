@@ -76,7 +76,10 @@ import com.yunmei.vibe.ui.component.coui.CouiBackdropHost
 import com.yunmei.vibe.ui.component.coui.CouiBottomBarState
 import com.yunmei.vibe.ui.component.coui.LocalCouiBottomBarState
 import com.yunmei.vibe.ui.component.coui.couiRecordBackdrop
+import com.yunmei.vibe.ui.component.coui.rememberCouiMaterialBlurProvider
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop as CouiLayerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import com.yunmei.vibe.ui.component.bottombar.MainPagerState
 import com.yunmei.vibe.ui.component.bottombar.SideRail
 import com.yunmei.vibe.ui.component.bottombar.rememberMainPagerState
@@ -485,6 +488,7 @@ class MainActivity : ComponentActivity() {
                         // 录制的范围是 navDisplay 的全部内容（整页，不含弹层自身），由外层
                         // CouiBackdropHost 的 LayerBackdrop 承载。
                         UiMode.Coui -> CouiBackdropHost { backdrop ->
+                            val materialBlurProvider = rememberCouiMaterialBlurProvider(backdrop)
                             CouiScaffold(
                                 modifier = Modifier.fillMaxSize(),
                                 containerColor = COUITheme.colorScheme.background,
@@ -495,8 +499,20 @@ class MainActivity : ComponentActivity() {
                                         .fillMaxSize()
                                         .couiRecordBackdrop(backdrop),
                                 ) {
-                                    navDisplay()
-                                    updateDialog()
+                                    // COUI 2.3.0 材质模糊 provider：必须放在根 Scaffold 的 content 内，
+                                    // 不能包住 CouiScaffold 调用——官方 Scaffold 以调用处能否读到
+                                    // LocalPopupMaterialBlur 判断弹层宿主是否落在页面录制层内
+                                    // （Scaffold.kt:120），包在外面会让所有列表弹窗退化成不透明。
+                                    // 弹层宿主（popup host）在根 Scaffold 内部、录制 Box 之外，
+                                    // 采样的是这里的 backdrop（navDisplay 的整页内容，不含弹层自身）。
+                                    // 页面内的弹窗调用点也会被页面模板自己的 provider 覆盖。
+                                    CompositionLocalProvider(
+                                        LocalPopupMaterialBlur provides materialBlurProvider,
+                                        LocalPanelMaterialBlur provides materialBlurProvider,
+                                    ) {
+                                        navDisplay()
+                                        updateDialog()
+                                    }
                                 }
                             }
                         }
@@ -576,7 +592,6 @@ fun MainScreen(
             mainPagerState.animateToPage(target)
         }
     }
-    var userScrollEnabled by remember { mutableStateOf(true) }
     // 页面切换手势：跨轴拦截（CrossAxisInterceptor）档需要按 miuix 官方示例配套调整 pager
     // （见 ui-reference/miuix-0.9.4/example/shared/src/commonMain/kotlin/AppContent.kt:758-768）
     val interceptPagerGestures = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) {
@@ -585,7 +600,8 @@ fun MainScreen(
     // 原生连接：非跨轴档时交回 Compose 默认实现
     val nativePagerConnection = PagerDefaults.pageNestedScrollConnection(mainPagerState.pagerState, Orientation.Horizontal)
     // 跨轴拦截档由 PagerGestureNestedScrollConnection 接管，故关闭 pager 自身的滚动
-    val pagerScrollEnabled = userScrollEnabled && !interceptPagerGestures
+    // userScrollEnabled 原本恒为 true（没有任何地方把它置 false），这里直接内联成常量语义。
+    val pagerScrollEnabled = !interceptPagerGestures
     // TapToHalt（iOS 风格）分支要求 flingTracker != null，否则该档等价于不做任何处理：
     // 这里显式 remember 并传入，避免落到“未传 tracker 的重载”而静默失效。
     val pagerFlingTracker = remember { PagerFlingTrackerConnection() }
@@ -649,7 +665,7 @@ fun MainScreen(
                             pagerState = mainPagerState.pagerState,
                             mode = pagerInterceptionMode,
                             flingTracker = pagerFlingTracker,
-                            enabled = userScrollEnabled,
+                            enabled = true,
                         )
                         .couiRecordBackdrop(couiBackdrop)
                         .then(if (enableFloatingBottomBar && enableFloatingBottomBarBlur) Modifier.layerBackdrop(backdrop) else Modifier),

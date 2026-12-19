@@ -72,6 +72,9 @@ import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.component.miuix.ScaleDialog
 import com.yunmei.vibe.ui.theme.LocalEnableBlur
 import com.yunmei.vibe.ui.theme.keyColorOptions
+import com.yunmei.vibe.ui.theme.miuixCouiColorSpecs
+import com.yunmei.vibe.ui.theme.miuixCouiPaletteStyles
+import com.yunmei.vibe.ui.theme.toMiuixCouiSupportedOrDefault
 import com.yunmei.vibe.ui.util.BlurredBar
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppTopBar
@@ -264,7 +267,7 @@ fun VisualAndThemeMiuix(
                                 visible = uiState.keyColor != 0
                             ) {
                                 Column {
-                                    val styles = PaletteStyle.KnownStyles
+                                    val styles = miuixCouiPaletteStyles
                                     AppDropdown(
                                         icon = Icons.Rounded.Style,
                                         title = stringResource(R.string.settings_color_style),
@@ -273,7 +276,7 @@ fun VisualAndThemeMiuix(
                                         onItemSelected = { index -> actions.onSetColorStyle(styles[index].toString()) },
                                     )
 
-                                    val specs = ColorSpec.SpecVersion.entries
+                                    val specs = miuixCouiColorSpecs
                                     AppDropdown(
                                         icon = Icons.Rounded.DesignServices,
                                         title = stringResource(R.string.settings_color_spec),
@@ -426,6 +429,8 @@ private fun ThemePreviewCardMiuix(
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2021,
 ) {
+    val effectivePaletteStyle = paletteStyle.toMiuixCouiSupportedOrDefault()
+    val effectiveColorSpec = colorSpec.toMiuixCouiSupportedOrDefault()
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.toFloat()
     val screenHeight = configuration.screenHeightDp.toFloat()
@@ -444,14 +449,14 @@ private fun ThemePreviewCardMiuix(
             seedColor = seed,
             isDark = isDark,
             isAmoled = false,
-            style = paletteStyle,
-            specVersion = colorSpec.effectiveFor(paletteStyle),
+            style = effectivePaletteStyle,
+            specVersion = effectiveColorSpec.effectiveFor(effectivePaletteStyle),
         )
     }
     val customColors = customScheme?.let { scheme ->
         if (isDark) darkColorScheme().mappedFrom(scheme) else lightColorScheme().mappedFrom(scheme)
     }
-    val previewController = remember(keyColor, isDark, miuixMonet, paletteStyle, colorSpec, customColors) {
+    val previewController = remember(keyColor, isDark, miuixMonet, effectivePaletteStyle, effectiveColorSpec, customColors) {
         ThemeController(
             when {
                 customColors != null -> if (isDark) ColorSchemeMode.Dark else ColorSchemeMode.Light
@@ -462,8 +467,8 @@ private fun ThemePreviewCardMiuix(
             darkColors = customColors ?: darkColorScheme(),
             keyColor = null,
             isDark = isDark,
-            paletteStyle = ThemePaletteStyle.valueOf(paletteStyle.toString()),
-            colorSpec = if (colorSpec.effectiveFor(paletteStyle) == ColorSpec.SpecVersion.SPEC_2025) {
+            paletteStyle = ThemePaletteStyle.valueOf(effectivePaletteStyle.toString()),
+            colorSpec = if (effectiveColorSpec.effectiveFor(effectivePaletteStyle) == ColorSpec.SpecVersion.SPEC_2025) {
                 ThemeColorSpec.Spec2025
             } else {
                 ThemeColorSpec.Spec2021

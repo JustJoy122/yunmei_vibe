@@ -48,8 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.materialkolor.PaletteStyle
-import com.materialkolor.dynamiccolor.ColorSpec
 import io.github.suqi8.coui.kmp.icon.extended.Background
 import io.github.suqi8.coui.kmp.icon.extended.GridView
 import io.github.suqi8.coui.kmp.icon.extended.HorizontalSplit
@@ -74,6 +72,9 @@ import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.coui.CouiLazyScreenTemplate
 import com.yunmei.vibe.ui.theme.ColorMode
 import com.yunmei.vibe.ui.theme.keyColorOptions
+import com.yunmei.vibe.ui.theme.miuixCouiColorSpecs
+import com.yunmei.vibe.ui.theme.miuixCouiPaletteStyles
+import com.yunmei.vibe.ui.theme.toMiuixCouiSupportedOrDefault
 import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
 import io.github.suqi8.coui.kmp.basic.Button as CouiButton
@@ -92,8 +93,8 @@ internal fun VisualAndThemeCoui(
     val uiState = state.uiState
     val currentColorMode = state.currentColorMode
     val currentKeyColor = uiState.keyColor
-    val colorStyle = state.currentPaletteStyle
-    val colorSpec = state.currentColorSpec
+    val colorStyle = state.currentPaletteStyle.toMiuixCouiSupportedOrDefault()
+    val colorSpec = state.currentColorSpec.toMiuixCouiSupportedOrDefault()
     val context = LocalContext.current
 
     val isDark = currentColorMode.isDark ||
@@ -248,7 +249,7 @@ internal fun VisualAndThemeCoui(
                     )
                 }
                 item {
-                    val styles = PaletteStyle.KnownStyles
+                    val styles = miuixCouiPaletteStyles
                     AppDropdown(
                         icon = COUIIcons.Theme,
                         title = stringResource(R.string.settings_color_style),
@@ -260,7 +261,7 @@ internal fun VisualAndThemeCoui(
                     )
                 }
                 item {
-                    val specs = ColorSpec.SpecVersion.entries
+                    val specs = miuixCouiColorSpecs
                     AppDropdown(
                         icon = COUIIcons.Tune,
                         title = stringResource(R.string.settings_color_spec),

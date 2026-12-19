@@ -34,8 +34,11 @@ fun MiuixTemplateTheme(
     val darkTheme = appSettings.colorMode.isDark || (appSettings.colorMode.isSystem && systemDarkTheme)
     // AMOLED：独立的 amoled 开关与历史遗留的 DARK_AMOLED 模式等价；Miuix 侧只压黑中性面族（参考 InstallerX）。
     val amoledMode = darkTheme && (appSettings.amoled || appSettings.colorMode.isAmoled)
-    val colorStyle = appSettings.paletteStyle
-    val colorSpec = appSettings.colorSpec
+    // Miuix exposes fewer palette styles/specs than materialKolor 6.1.0; keep the preview,
+    // custom colors and controller on the same supported subset when the shared preference
+    // was written by the Material theme.
+    val colorStyle = appSettings.paletteStyle.toMiuixCouiSupportedOrDefault()
+    val colorSpec = appSettings.colorSpec.toMiuixCouiSupportedOrDefault()
 
     val miuixPaletteStyle = try {
         ThemePaletteStyle.valueOf(colorStyle.toString())

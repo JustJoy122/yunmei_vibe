@@ -11,6 +11,8 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import io.github.suqi8.coui.kmp.theme.ThemePaletteStyle as CouiPaletteStyle
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle as MiuixPaletteStyle
 
 enum class ColorMode(val value: Int) {
     SYSTEM(0),
@@ -70,6 +72,27 @@ fun ColorSpec.SpecVersion.effectiveFor(style: PaletteStyle): ColorSpec.SpecVersi
     } else {
         this
     }
+
+// materialKolor 6.1.0 added palette styles and color specs that Miuix 0.9.4 and COUI 2.3.0
+// do not expose yet (for example Cmf and SPEC_2026). The same preference is shared across
+// themes, so only offer the common subset in their settings pages and normalize values that
+// were saved by the Material theme before handing them to Miuix/COUI.
+internal val miuixCouiPaletteStyles: List<PaletteStyle> =
+    PaletteStyle.KnownStyles.filter { style ->
+        runCatching { MiuixPaletteStyle.valueOf(style.toString()) }.isSuccess &&
+            runCatching { CouiPaletteStyle.valueOf(style.toString()) }.isSuccess
+    }
+
+internal fun PaletteStyle.toMiuixCouiSupportedOrDefault(): PaletteStyle =
+    takeIf { it in miuixCouiPaletteStyles } ?: PaletteStyle.TonalSpot
+
+internal val miuixCouiColorSpecs: List<ColorSpec.SpecVersion> =
+    ColorSpec.SpecVersion.entries.filter {
+        it == ColorSpec.SpecVersion.SPEC_2021 || it == ColorSpec.SpecVersion.SPEC_2025
+    }
+
+internal fun ColorSpec.SpecVersion.toMiuixCouiSupportedOrDefault(): ColorSpec.SpecVersion =
+    takeIf { it in miuixCouiColorSpecs } ?: ColorSpec.SpecVersion.SPEC_2021
 
 object ThemeController {
     fun getAppSettings(context: Context): AppSettings {

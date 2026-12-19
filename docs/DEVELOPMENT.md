@@ -302,7 +302,7 @@ app/src/main/java/com/yunmei/vibe/
 | --- | --- | --- |
 | Miuix（`top.yukonga.miuix.kmp:*`） | 0.9.4 | 与 Compose BOM / material3、Kotlin、AGP 强绑定；patch 也可能改 API |
 | COUI（`io.github.suqi8.coui.kmp:*`） | 2.3.0 | 与 Compose / Kotlin 编译链强绑定；视觉校准需真机回归 |
-| materialKolor（`com.materialkolor:material-kolor-material3`） | 6.1.0 | 与 COUI 传递依赖的 `material-color-utilities` 6.1.0 对齐；使用 `material3` 坐标、`PaletteStyle` 非枚举 API 与默认 SPEC_2025 口径，人工升级需完整构建与真机回归 |
+| materialKolor（`com.materialkolor:material-kolor-material3`） | 6.1.0 | 与 COUI 传递依赖的 `material-color-utilities` 6.1.0 对齐；使用 `material3` 坐标、`PaletteStyle` 非枚举 API 与默认 SPEC_2025 口径；Material 主题使用 6.1.0 全部风格与标准，Miuix/COUI 仅暴露双方支持的共同子集并自动归一化共享偏好，人工升级需完整构建与真机回归 |
 | Compose BOM（`androidx.compose:compose-bom`） | 2026.08.00 | 需先升 compileSdk 37.1 并迁移 Material3 废弃 API（见「技术债」），暂不自动追随 |
 | Material 3（`androidx.compose.material3:*`） | 1.5.0-alpha26 | 与 Compose BOM、Compose 编译器绑定，随 BOM 人工评估 |
 | Kotlin（`org.jetbrains.kotlin:*`） | 2.4.10 | 与 Compose 编译器插件（同版本）及 AGP 强绑定 |
@@ -356,7 +356,7 @@ app/src/main/java/com/yunmei/vibe/
 
 ### 技术债
 
-- **Miuix 0.9.4 与 material-color-utilities 6.1.0 的兼容层**：COUI 2.3.0 传递依赖 `material-color-utilities:6.1.0`，而 Miuix 0.9.4 的 `ThemeController.colorsFromSeed` 仍引用旧的 `com.materialkolor.scheme.DynamicScheme`，在 Monet 分支（含 `platformDynamicColors` 的系统调色板与低版本回退）会触发 `NoClassDefFoundError`。`ui/theme/MiuixTheme.kt` 与 `ui/screen/subsettings/VisualAndThemeMiuix.kt` 的预览已绕开 `ThemeController` 的 Monet 分支：手选强调色或开启莫奈时由 `material-kolor-material3` 生成明暗两套 MD3 配色并映射覆盖，ThemeController 只走 System / Light / Dark 静态分支。升级 Miuix 到已迁移 materialKolor 6 的版本后可重新评估移除该兼容层。
+- **Miuix 0.9.4 与 material-color-utilities 6.1.0 的兼容层**：COUI 2.3.0 传递依赖 `material-color-utilities:6.1.0`，而 Miuix 0.9.4 的 `ThemeController.colorsFromSeed` 仍引用旧的 `com.materialkolor.scheme.DynamicScheme`，在 Monet 分支（含 `platformDynamicColors` 的系统调色板与低版本回退）会触发 `NoClassDefFoundError`。`ui/theme/MiuixTheme.kt` 与 `ui/screen/subsettings/VisualAndThemeMiuix.kt` 的预览已绕开 `ThemeController` 的 Monet 分支：手选强调色或开启莫奈时由 `material-kolor-material3` 生成明暗两套 MD3 配色并映射覆盖，ThemeController 只走 System / Light / Dark 静态分支。另外，materialKolor 6.1.0 新增的 `PaletteStyle.Cmf` 与 `SpecVersion.SPEC_2026` 在 Miuix/COUI 中没有对应枚举：`ui/theme/Theme.kt` 的 `miuixCouiPaletteStyles` / `miuixCouiColorSpecs` 只保留共同子集，Miuix/COUI 的下拉只展示该子集，主题渲染、预览与色块对已保存的非支持值统一回退（色彩风格→TonalSpot，色彩标准→SPEC_2021）；Material 页保留 6.1.0 全部选项。升级 Miuix/COUI 后核对列举并更新这两个子集，若它们已支持 6.1.0 新值可再评估移出白名单。
 - **跳板 Activity**：5 个跳板（`ui/sign/SignShortcutActivity`、`ui/sign/SignTrampolineActivity`、`ui/sign/SignSettingsTrampolineActivity`、`ui/unlock/UnlockShortcutActivity`、`ui/unlock/UnlockTrampolineActivity`）统一继承公共基类 `ui/util/TrampolineActivity.kt`（令牌校验、通知权限判定、蓝牙权限判定、前台启动服务 + finish、启动系统页 + finish）；剩余差异仅各跳板自己的 action 常量与权限补齐流程。
 - **占位通知**：`ui/sign/SignService` 与 `ui/unlock/UnlockService` 共用 `ui/util/ForegroundNotification.kt` 的 `ForegroundPlaceholder.startThenRemove(...)`（占位通知 → startForeground → 移除前台通知；`stopSelf` 仍在调用方，时序不变）。
 - **备份格式版本**：备份与还原在三主题设置页均经 `BackupRestoreEntry()` 提供入口；`BackupEnvelope.CURRENT_SCHEMA_VERSION` 为 2。旧版（schemaVersion 1）备份仍可读取，缺失字段按默认值补齐；当前仅拒绝 `schemaVersion` 高于当前版本的备份文件，**尚无版本迁移逻辑，迁移策略待定**。

@@ -95,7 +95,7 @@ internal fun AppSettings.toCouiThemeColor(): COUIThemeColor? =
  * 用名字映射即可；未知名字回落到 TonalSpot。
  */
 internal fun AppSettings.toCouiPaletteStyle(): CouiPaletteStyle =
-    runCatching { CouiPaletteStyle.valueOf(paletteStyle.toString()) }
+    runCatching { CouiPaletteStyle.valueOf(paletteStyle.toMiuixCouiSupportedOrDefault().toString()) }
         .getOrDefault(CouiPaletteStyle.TonalSpot)
 
 /**
@@ -114,7 +114,8 @@ internal fun String?.toCouiDarkStyle(): CouiDarkStyle? = when (this) {
  * 色彩标准：沿用云莓既有规则——Spec2025 只对部分色板成立，其余降级 Spec2021。
  */
 internal fun AppSettings.toCouiColorSpec(): CouiColorSpec {
-    val effective = colorSpec.effectiveFor(paletteStyle)
+    val effective = colorSpec.toMiuixCouiSupportedOrDefault()
+        .effectiveFor(paletteStyle.toMiuixCouiSupportedOrDefault())
     return if (effective == ColorSpec.SpecVersion.SPEC_2025) {
         CouiColorSpec.Spec2025
     } else {

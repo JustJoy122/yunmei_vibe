@@ -21,7 +21,7 @@
 - 首页操作卡片：三个主题下各自合并成组——Miuix 与 COUI 合并为单张卡组，Material 合并为单列分段组；开门、打卡、取码之间使用统一分隔线，锁状态卡仍独立于卡组之外。
 - 操作提示：开门与蓝牙相关提示、备份与还原结果、保存日志、门锁列表消息改为应用内提示条，成功与失败各有配色。
 - COUI 主题升级至 2.3.0，并新增深色模式档位设置（自动 / 增强 / 适中 / 柔和，仅深色生效，默认跟随系统）。
-- 依赖更新：materialKolor 6.1.0（改用 `material-kolor-material3`）、core-ktx 1.20.0、lifecycle 2.11.1、activity-compose 1.13.1、concurrent-futures 1.3.0、androidx.test ext:junit 1.3.0 / runner 1.7.0。
+- 依赖更新：materialKolor 6.1.0（改用 `material-kolor-material3`）、core-ktx 1.20.0、lifecycle 2.11.1、activity-compose 1.13.1、concurrent-futures 1.3.0、androidx.test ext:junit 1.3.0 / runner 1.7.0；Material 主题新增 6.1.0 支持的色彩风格与色彩标准（如 Cmf、SPEC_2026），Miuix 与 COUI 只展示它们实际支持的共同选项，分享的偏好值会自动回退。
 
 ### 修复
 

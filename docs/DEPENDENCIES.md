@@ -8,9 +8,7 @@
 | --- | --- | --- |
 | [Android Gradle Plugin](https://developer.android.com/build) | 9.5.0 | `compileSdk` / `targetSdk` 37 |
 | [Kotlin Gradle Plugin](https://github.com/JetBrains/kotlin) | 2.4.10 | Compose Compiler、Serialization、Parcelize 插件同版本 |
-| Gradle | 9.9.3 | JDK 21（文档与 CI 约定；本机差异见下） |
-
-> JDK 口径：仓库文档与 CI 约定 JDK 21，`app/build.gradle.kts` 的 `compileOptions` / `jvmTarget` 为 Java 21；但本地实测 Android Studio 自带 JBR 为 OpenJDK 25.0.4，且 `gradle/gradle-daemon-jvm.properties` 声明 `toolchainVersion=25`，两者尚未统一，详见 [开发文档](DEVELOPMENT.md#构建说明)。
+| Gradle | 9.9.3 | 构建要求 JDK 21，详见 [开发文档](DEVELOPMENT.md#构建说明) |
 
 ## UI 与主题
 
@@ -19,7 +17,7 @@
 | [Jetpack Compose BOM](https://developer.android.com/develop/ui/compose/bom) | 2026.08.00 | `ui` / `ui-graphics` / `material-icons-extended` 由 BOM 统一 |
 | [Material 3](https://developer.android.com/develop/ui/compose/designsystems/material3) | 1.5.0-alpha26 | Material 3 Expressive 界面 |
 | [Miuix](https://github.com/compose-miuix-ui/miuix) | 0.9.4 | `miuix-ui` / `miuix-icons` / `miuix-blur` / `miuix-preference` / `miuix-nav`（GitHub Packages） |
-| COUI（`io.github.suqi8.coui.kmp`） | 2.1.0 | 实验分支引入、可选；`coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference` |
+| COUI（`io.github.suqi8.coui.kmp`） | 2.1.0 | 实验性、可选；`coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference` |
 | [materialKolor](https://github.com/jordond/materialkolor) | 5.0.1 | Monet 动态取色与配色方案生成 |
 
 ## 导航与架构组件

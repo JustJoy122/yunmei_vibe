@@ -170,11 +170,6 @@ dependencies {
     // 手势返回（navigationevent）：miuix-nav 的预测性返回与 entry 包装依赖它。
     implementation(libs.androidx.navigationevent.compose)
 
-    // 导航层已整体切到 miuix-nav，androidx navigation3 的 runtime / ui 不再被任何代码引用；
-    // 与上游 InstallerX Revived 的 build 文件保持同形态：保留版本目录条目，仅注释掉引用。
-    // implementation(libs.androidx.navigation3.runtime)
-    // implementation(libs.androidx.navigation3.ui)
-
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
 
@@ -212,10 +207,10 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 
-    // androidx.concurrent:concurrent-futures 统一到 1.2.0：
-    // uiautomator 2.4.1 传递引入 androidx.test:core:1.7.0，后者要求 concurrent-futures 1.2.0；
-    // 而主运行时类路径解析出的是 1.1.0，AGP 会把它作为严格约束注入 androidTest 变体，
-    // 于是 :app:debugAndroidTestRuntimeClasspath 报「Conflicting requirements: 1.1.0 vs 1.2.0」。
-    // 在主依赖里显式声明 1.2.0，两边的约束才会一致。
+    // androidx.concurrent:concurrent-futures 统一到 1.3.0（版本见版本目录的 concurrentFutures）：
+    // uiautomator 2.4.1 传递引入 androidx.test:core:1.7.0，后者对 concurrent-futures 有版本约束；
+    // 若主运行时类路径解析出的版本与之不一致，AGP 会把它作为严格约束注入 androidTest 变体，
+    // :app:debugAndroidTestRuntimeClasspath 会报「Conflicting requirements」。
+    // 在主依赖里显式声明，确保两边解析到同一版本。
     implementation(libs.androidx.concurrent.futures)
 }

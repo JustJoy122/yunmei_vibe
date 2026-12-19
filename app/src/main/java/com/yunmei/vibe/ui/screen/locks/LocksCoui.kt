@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
 import io.github.suqi8.coui.kmp.icon.extended.Contacts
+import io.github.suqi8.coui.kmp.icon.extended.ContactsCircle
 import io.github.suqi8.coui.kmp.icon.extended.Delete
 import io.github.suqi8.coui.kmp.icon.extended.Info
 import io.github.suqi8.coui.kmp.icon.extended.Notes
@@ -265,7 +266,7 @@ private fun CouiAccountCard(state: LocksUiState, actions: LocksActions) {
             ) {
                 if (state.accounts.isEmpty()) {
                     CouiIcon(
-                        imageVector = COUIIcons.Contacts,
+                        imageVector = COUIIcons.ContactsCircle,
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
                     )

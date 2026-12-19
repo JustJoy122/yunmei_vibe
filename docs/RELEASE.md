@@ -89,7 +89,7 @@ GitHub Actions 侧需要 4 个 secret，见第 7.2 节；本地开发不需要�
 
 ## 4. 构建命令
 
-环境要求见 `README.md`（JDK 21、Android SDK 37）。
+构建需要 **JDK 21** 与 **Android SDK 37**（平台包 `platforms;android-37.0`）；环境与硬件要求见 [README.md](../README.md#环境与硬件要求)。仓库文档与 CI 约定 JDK 21，但本地实测 Android Studio 自带 JBR 为 OpenJDK 25.0.4，且 `gradle/gradle-daemon-jvm.properties` 声明 `toolchainVersion=25`，口径尚未统一，详见 [开发文档](DEVELOPMENT.md#构建说明)。
 
 ```bash
 # Debug 变体
@@ -141,16 +141,24 @@ YunmeiVibe-v{versionName}-{variant}.apk
 
 ## 7. GitHub Actions 自动化
 
-本项目有两个工作流，职责严格分离：
+本项目共有 5 个工作流，职责严格分离：
 
 | 工作流 | 触发 | 用途 |
 | --- | --- | --- |
-| `.github/workflows/release.yml` | 推送 `v*` **Tag**、手动 | 正式发布（Debug + Release APK + `SHA256SUMS.txt`） |
-| `.github/workflows/build-debug.yml` | push `main`（忽略 `**.md`、`docs/**`）、手动 | 日常 Debug 构建 + `ci-YYYYMMDD-<run_number>` Pre-release（Debug 更新渠道，历史全部保留） |
+| `.github/workflows/release.yml` | 推送 `v*` **Tag**、手动（`workflow_dispatch`） | 正式发布（Debug + Release APK + `SHA256SUMS.txt`）；不运行 lint |
+| `.github/workflows/build-debug.yml` | push `main`（忽略 `**.md`、`docs/**`）、PR 到 `main`、手动（`workflow_dispatch`） | 日常 Debug 构建 + `lintDebug`；仅 `push main` 成功后发布 `ci-YYYYMMDD-<run_number>` Pre-release（Debug 更新渠道，历史全部保留），PR 只校验不发布 |
+| `.github/workflows/codeql.yml` | push / PR 到 `main`、每周定时（cron） | CodeQL 代码扫描（`java-kotlin`，手动构建模式） |
+| `.github/workflows/screenshots.yml` | Tag `v*`、手动（`workflow_dispatch`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：配置 `SCREENSHOTS_PAT` 时直接推 `main`，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到 `main`；当前只覆盖 Miuix / Material 两列，尚未覆盖 COUI |
+| `.github/workflows/dependabot-automerge.yml` | `pull_request`（Dependabot PR） | 按白名单规则自动 `gh pr merge --auto --squash`：白名单依赖的 minor / patch 更新，以及任何 patch 更新 |
+
+> `.github/dependabot.yml` 是依赖升级配置文件（不是工作流）：每周检查 Gradle 依赖；其中 Miuix、Compose BOM / material3、Kotlin、AGP 等列为**人工升级**，其余依赖照常由 Dependabot 跟进。
 
 > [!IMPORTANT] 硬性约束
 > `release.yml` **只允许监听 Tag，绝不监听分支**，保证日常 push 永远不会产出正式 Release。
 > 日常开发流程、失败日志提取方式与禁止事项见 [开发相关](DEVELOPMENT.md) 的「Git 与 CI 工作流」。
+
+> [!NOTE]
+> **代理协作约束（`AGENTS.md`）**：代理只做本地 commit，严禁 `git push`、打 Tag、分支合并。本文中的推 Tag、手动触发 Release、上传 Release 等均为**维护者人工发布步骤**，代理不执行。
 
 ### 7.1 触发方式（release.yml）
 

@@ -19,13 +19,15 @@
 - [DeepSeek API](https://platform.deepseek.com) 为燃料
 - [Deepseek 网页端](https://chat.deepseek.com/) 任产品经理
 - [DeepSeek Harness](https://www.deepseek.com/harness/) 掌勺
-- [Miuix](https://github.com/compose-miuix-ui/miuix) / [Material 3 Expressive](https://developer.android.com/develop/ui/compose/designsystems/material3) 双 UI 风格摆盘
+- [Miuix](https://github.com/compose-miuix-ui/miuix) / [Material 3 Expressive](https://developer.android.com/develop/ui/compose/designsystems/material3) / COUI（实验性、可选）三主题摆盘
 
 的云莓智能第三方 Android 客户端。当前版本的 UI、架构与 BLE 通信协议均已完全重写，不再依赖任何早期实现。
 
+> 当前 `feat/coui-suqi8` 分支已接入实验性 COUI 主题，作为可选第三主题；发布状态以版本 / 上游为准。
+
 ## 软件截图
 
-左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。
+左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 展示的截图目前只有这两列（共 12 张）；**COUI 截图待补，截图工作流尚未覆盖 COUI**。
 
 <p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->0.5.1-dev (e1f09ab)<!--/VER--></b></i></p>
 <!-- 上面这一行的版本号由 .github/workflows/screenshots.yml 自动替换：
@@ -109,7 +111,7 @@
 - [x] **开门记录**：独立页面按账户拉取学校服务记录，内置「上传本软件记录」开关。
 - [x] **群组成员**：独立页面展示同宿舍成员的头像、身份、宿舍、学院 / 班级与有效期，点击姓名可拨号或存入通讯录。
 - [x] **账号管理**：登录、保存账号、切换账号。
-- [x] **双 UI 风格与主题**：Material 3 Expressive / Miuix 实时切换；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
+- [x] **三主题与外观**：Material 3 Expressive / Miuix / COUI（实验性、可选）切换；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
 - [x] **兼容旧客户端**：分享二维码 / 链接双向解析。
 
 ## 开始使用
@@ -119,6 +121,8 @@
 - **蓝牙 (BLE)**：**必需**。开门功能依赖低功耗蓝牙与门锁通信，请确保手机支持 BLE 并在使用时保持开启。
 - **定位服务**：**必需**。用于蓝牙扫描（Android 11 及以下）以及定位打卡功能。
 - **相机**：*可选*。用于扫描分享二维码添加门锁。
+
+> **源码构建（开发）前置**：JDK 21 与 Android SDK 37（平台包 `platforms;android-37.0`）；详见[开发文档的构建说明](docs/DEVELOPMENT.md#构建说明)。
 
 ### 网络与访问要求
 - **云莓服务访问**：App 需连接至云莓智能服务端（`yunmeitech.com`）及您所在学校的服务器以完成登录、取码和打卡，请保持网络畅通。

@@ -10,6 +10,35 @@
 
 ---
 
+## [Unreleased]
+
+### 添加
+
+- 实验性 COUI 主题（可选第三主题）：引入 `io.github.suqi8.coui.kmp` 的 `coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference` 2.1.0，开放主题切换入口并接入官方 ThemeController 重构主题层；首页、门锁与门锁详情、群组成员、登录、开门记录、个人资料、关于、软件更新、外观与主题、交互与手势、开锁、取码与打卡、开源许可等页面陆续接入 COUI。
+- COUI 组件与中间件：接入 COUI 原生 Preference 行与材质模糊基建，新增 COUI 全局消息宿主与开源许可页；顶栏、下拉、滑块、对话框、底部面板、弹窗的材质与按钮条统一到 COUI 中间件，弹层改用 COUI Overlay 实现。
+- 首页操作卡片：三主题分别合并操作卡片（COUI / Miuix 单卡组、Material 单列分段组），并补齐、统一卡片组分隔线。
+- 关于页：按官方 Demo 重排 Hero 的层次、字号与间距，重构布局与 Logo 展示，统一底栏图标风格，并合并「查看源代码」入口。
+
+### 更改
+
+- COUI 主题细节：统一页面实心图标为线条风格，门锁成员入口改用 `Contacts` 图标，无账号入口改用 `ContactsCircle` 图标；首页开门卡片接入 `CompleteState` 结果动画；首页状态卡改用语义色与官方标签。
+- 首页状态 Banner：回退复用 Miuix 样式，并补齐与 `AppCard` 一致的左右 16dp 边距（配色设计仍待定）。
+- 设置与关于页：对齐设置页备份行并透传弹层显示状态；稳定等分页底部留白，避免弹层开关导致列表下沉；恢复关于页 Hero 字标行盒高度。
+- 合并 `main`：清理过期 lint 基线（`app/lint-baseline.xml` 当前 29 条），`concurrent-futures` 1.2.0 移入版本目录，5 处 `SharedPreferences` / `Bitmap` 调用改用 core-ktx 扩展，删除未使用的 `ok` 字符串、合并 `mipmap-anydpi-v26` 资源，并修正文档排版破折号。
+
+### 修复
+
+- COUI 弹层常驻挂载：首页、开源许可、群组成员、设置、软件更新来源选择、备份还原、AES 输入、删锁确认等弹层改为常驻挂载并显式传入显示状态；更新弹窗缓存信息与下载状态快照，退场不再被截断；AES 密钥弹窗每次重新打开重置为当前密钥。
+- COUI 弹层退场顺序与交互门控：删锁、备份覆盖确认、注销与危险开关等步进操作等退场完成后再执行，退场期间保留末级文案并禁止重复触发；BottomSheet、统一弹窗、步进 / 更新 / 二维码弹窗、备份菜单与开源许可详情（含许可证链接）在退场期间锁定交互；统一弹窗确认结果每个周期只接受首个。
+- COUI 主题与视觉修复：修复莫奈取色开关失效、电话点击无响应、下拉选中态异常；修复顶栏模糊自采样、卡片描边与阴影、底栏凝光、弹层层级与遮挡、底栏选中样式，并清理残留的 Material / Miuix 组件与图标。
+- COUI 其他修复：修复弹窗材质与图文槽位、更新页宽度与卡片分割线；群组成员加载指示改用 COUI `CircularProgressIndicator`；备份口令弹窗与状态徽标补充 COUI 分支。
+- 换绑页与主题判定：补齐换绑页的主题分派并对齐主题判定；清理 `AppSwitch`、`SegmentedColumn` 等旧主题遗留死代码，并精简设置仓库、设置 ViewModel 与更新检查器中的无用代码。
+
+### 文档
+
+- 记录 COUI 实验分支的完整重构总结；落盘仓库级 `AGENTS.md` 协作规则与文档地图。
+- 修复 README 展示硬伤，补齐 `docs/UPDATE_PROTOCOL.md` 与 Issue 模板；自动截图工作流继续更新截图与 README 截图版本标记。
+
 ## [0.5.1] - 2026-12-07
 
 **Full changelog**: [v0.5.0...v0.5.1](https://github.com/JustJoy122/yunmei_vibe/compare/v0.5.0...v0.5.1)
@@ -690,7 +719,7 @@
 版本对比链接定义（Keep a Changelog 惯例）。
 注意：标签需与标题中的 [x.y.z] 完全一致，Markdown 渲染时版本号才可点击。
 -->
-[Unreleased]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.5.1...HEAD
 [0.5.1]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.5.0...v0.5.1
 
 [0.5.0]: https://github.com/JustJoy122/yunmei_vibe/compare/v0.4.9...v0.5.0

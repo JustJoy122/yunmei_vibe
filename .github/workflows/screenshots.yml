@@ -4,20 +4,20 @@ name: 自动截图
 # 把主题状态 × 页面的截图拿回来并提交到 docs/screenshots/。
 # 触发方式：
 #   - 打 tag（v*）时自动跑：截图内容取 main 最新代码，标注的版本号就是 tag 名；
-#   - 手动 workflow_dispatch：可指定要构建的分支 ref（默认 main）。
-#       * ref=main：与旧流程一致，构建 main 最新代码；
+#   - 手动 workflow_dispatch：必须显式填写要构建并回写的远程分支 ref（没有默认值）。
+#       * "Use workflow from" 只决定执行哪条分支上的工作流文件，不会替你填写 ref；
+#         请把 "Use workflow from" 和 ref 选成同一个分支，例如 feat/coui-suqi8；
+#       * gh CLI：gh workflow run screenshots.yml --ref <branch> -f ref=<branch>；
 #       * ref=feat/coui-suqi8 等远程分支：构建该分支，截图提交回该分支，不会推到 main；
 #       * 被构建的代码若已包含 COUI（UiMode.Coui），测试额外产出
 #         coui_{light,dark}_{home,locks,settings,about}.png 共 8 张，缺任何一张即判失败。
-#    注意：GitHub 只执行「所选 ref」上的工作流文件。COUI 合入 main 之前，要手动在
-#    Actions 页面把 "Use workflow from" 选成 feat/coui-suqi8，ref 再填 feat/coui-suqi8。
+#    注意：GitHub 只执行「Use workflow from」所选分支上的工作流文件；不会使用 inputs.ref 所在分支的工作流定义。
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "要构建并截图的分支名（main / feat/coui-suqi8 等）；截图回写到该分支"
-        required: false
-        default: main
+        description: "必填：要构建并截图回写的远程分支名（如 feat/coui-suqi8）；同时把 Use workflow from 选为该分支"
+        required: true
         type: string
   push:
     tags:
@@ -49,8 +49,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      # tag 触发 / 手动不填 ref：固定检出 main（release tag 都打在 main 上，tag 名只用于
-      # 「标注版本号」）；手动填了 ref：检出该分支。后面用 git push HEAD:<分支> 提交，
+      # tag 触发：固定检出 main（release tag 都打在 main 上，tag 名只用于「标注版本号」）；
+      # 手动触发：必须显式填写 ref（没有默认值），检出并回写该分支。后面用 git push HEAD:<分支> 提交，
       # 不依赖当前是否 detached HEAD。
       - name: 拉取代码
         uses: actions/checkout@v6
@@ -64,18 +64,22 @@ jobs:
 
       # 解析这次实际构建的分支 / commit / 是否含 COUI；版本号、COUI 校验、提交回写都以它为准。
       #   - tag 触发：固定构建 main、回写 main（截图内容取 main 最新代码，与旧行为一致）；
-      #   - 手动触发：ref 只接受远程分支名，检查通过后回写同一分支；
+      #   - 手动触发：ref 必须显式填写且只接受远程分支名，检查通过后回写同一分支；
       #     其它分支（如 feat/coui-suqi8）的代码与截图不会被推到 main。
       - name: 解析构建与回写目标
         id: target
         env:
-          REQUESTED_REF: ${{ inputs.ref || 'main' }}
+          REQUESTED_REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
           if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
             SOURCE_REF=main
           else
             SOURCE_REF="${REQUESTED_REF}"
+            if [ -z "$(printf '%s' "${SOURCE_REF}" | tr -d '[:space:]')" ]; then
+              echo "::error::workflow_dispatch 必须显式填写 ref（远程分支名）；不再默认回退到 main"
+              exit 1
+            fi
             if ! git show-ref --verify --quiet "refs/remotes/origin/${SOURCE_REF}" \
                && ! git ls-remote --exit-code --heads origin "${SOURCE_REF}" >/dev/null 2>&1; then
               echo "::error::ref「${SOURCE_REF}」不是远程分支名；为保证金截图与代码一致，只接受分支名（不要传 tag 或 commit SHA）"

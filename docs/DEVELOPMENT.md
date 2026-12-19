@@ -193,8 +193,10 @@ git push origin v0.4.3    # 只推单个 tag → 触发 Release 工作流
 | `build-debug.yml` | push `main`（忽略 `**.md`、`docs/**`）、PR 到 `main`、`workflow_dispatch` 手动 | `assembleDebug` + `lintDebug`；main push 成功发布 Pre-release `ci-YYYYMMDD-<run_number>`，PR 只校验不发布 |
 | `release.yml` | Tag `v*`、`workflow_dispatch` 手动 | Debug / Release APK + `SHA256SUMS.txt` → 正式 Release；不运行 lint |
 | `codeql.yml` | push / PR 到 `main`、每周定时（cron） | CodeQL 代码扫描（java-kotlin，手动构建模式） |
-| `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动 | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：配置 `SCREENSHOTS_PAT` 时直接推 `main`，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到 `main`；产物包含 Miuix / Material 两列截图；构建包含 COUI 时同时校验并提交 8 张 COUI 浅色 / 深色截图 |
+| `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动（必须填写远程分支 `ref`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：`ref` 决定检出源码与截图回写目标（Tag 触发固定 `main`）；配置 `SCREENSHOTS_PAT` 时直接推回该分支，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到该分支；产物包含 Miuix / Material 截图；构建包含 COUI 时同时校验并提交 8 张 COUI 浅色 / 深色截图 |
 | `dependabot-automerge.yml` | `pull_request`（Dependabot PR） | 按白名单规则自动 `gh pr merge --auto --squash`：白名单依赖的 minor / patch 更新，以及任何 patch 更新 |
+
+> 手动触发自动截图（`workflow_dispatch`）必须显式填写 `ref`，没有默认值；`ref` 同时决定检出的源码和截图回写目标。GitHub 的 “Use workflow from” 只决定执行哪条分支上的工作流文件，不会填写 `ref`：请两边选同一分支，或用 `gh workflow run screenshots.yml --ref <branch> -f ref=<branch>`。只有 `v*` Tag 触发才会自动固定为 `main`。
 
 > `.github/dependabot.yml` 是依赖升级配置文件（不是工作流）：每周检查 Gradle 依赖；其中 Miuix、COUI、materialKolor、Compose BOM / material3、Kotlin、AGP 被列为**人工升级**，其余依赖照常由 Dependabot 跟进；FastBle 是本地 AAR，不在 Dependabot 检查范围，同样由人升级。构建工具链的传递依赖（buildscript / 插件 classpath，不入包）被 ignore 以减少版本更新 PR 噪音；ignore 只影响版本更新 PR，不消除安全告警本身。
 

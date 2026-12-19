@@ -81,101 +81,98 @@ fun SettingPagerMaterial(
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_personal),
-                items = listOf(
-                    {
-                        SegmentedListItem(
-                            onClick = actions.onOpenVisualAndTheme,
-                            headlineContent = { Text(stringResource(id = R.string.settings_open_visual_theme)) },
-                            supportingContent = { Text(stringResource(id = R.string.settings_open_visual_theme_summary)) },
-                            leadingContent = {
-                                Icon(
-                                    Icons.TwoTone.Palette,
-                                    stringResource(id = R.string.settings_open_visual_theme)
-                                )
-                            },
-                            trailingContent = {
-                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
-                            }
-                        )
-                    },
-                    {
-                        SegmentedListItem(
-                            onClick = actions.onOpenInteractionAndGestures,
-                            headlineContent = { Text(stringResource(id = R.string.settings_open_interaction_gestures)) },
-                            supportingContent = { Text(stringResource(id = R.string.settings_open_interaction_gestures_summary)) },
-                            leadingContent = {
-                                Icon(
-                                    Icons.TwoTone.Gesture,
-                                    stringResource(id = R.string.settings_open_interaction_gestures)
-                                )
-                            },
-                            trailingContent = {
-                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
-                            }
-                        )
-                    },
-                )
-            )
+            ) {
+                item {
+                    SegmentedListItem(
+                        onClick = actions.onOpenVisualAndTheme,
+                        headlineContent = { Text(stringResource(id = R.string.settings_open_visual_theme)) },
+                        supportingContent = { Text(stringResource(id = R.string.settings_open_visual_theme_summary)) },
+                        leadingContent = {
+                            Icon(
+                                Icons.TwoTone.Palette,
+                                stringResource(id = R.string.settings_open_visual_theme)
+                            )
+                        },
+                        trailingContent = {
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                        }
+                    )
+                }
+                item {
+                    SegmentedListItem(
+                        onClick = actions.onOpenInteractionAndGestures,
+                        headlineContent = { Text(stringResource(id = R.string.settings_open_interaction_gestures)) },
+                        supportingContent = { Text(stringResource(id = R.string.settings_open_interaction_gestures_summary)) },
+                        leadingContent = {
+                            Icon(
+                                Icons.TwoTone.Gesture,
+                                stringResource(id = R.string.settings_open_interaction_gestures)
+                            )
+                        },
+                        trailingContent = {
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                        }
+                    )
+                }
+            }
 
             // 开锁（二级页入口）
             // 门锁行为（开锁 / 取码与打卡 两个二级页入口，合并为一张卡片）
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_lock_behavior),
-                items = listOf(
-                    {
-                        SegmentedListItem(
-                            onClick = actions.onOpenUnlockSettings,
-                            headlineContent = { Text(stringResource(R.string.settings_group_unlock)) },
-                            leadingContent = { Icon(Icons.TwoTone.LockOpen, stringResource(R.string.settings_group_unlock)) },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }
-                        )
-                    },
-                    {
-                        SegmentedListItem(
-                            onClick = actions.onOpenCodeAndSignSettings,
-                            headlineContent = { Text(stringResource(R.string.settings_group_code_sign)) },
-                            leadingContent = { Icon(Icons.TwoTone.Key, stringResource(R.string.settings_group_code_sign)) },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }
-                        )
-                    },
-                )
-            )
+            ) {
+                item {
+                    SegmentedListItem(
+                        onClick = actions.onOpenUnlockSettings,
+                        headlineContent = { Text(stringResource(R.string.settings_group_unlock)) },
+                        leadingContent = { Icon(Icons.TwoTone.LockOpen, stringResource(R.string.settings_group_unlock)) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }
+                    )
+                }
+                item {
+                    SegmentedListItem(
+                        onClick = actions.onOpenCodeAndSignSettings,
+                        headlineContent = { Text(stringResource(R.string.settings_group_code_sign)) },
+                        leadingContent = { Icon(Icons.TwoTone.Key, stringResource(R.string.settings_group_code_sign)) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }
+                    )
+                }
+            }
 
 
             // 通用（软件更新 / 关于）
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_general),
-                items = listOf(
-                    {
-                        SegmentedListItem(
-                            onClick = actions.onOpenSoftwareUpdate,
-                            headlineContent = { Text(stringResource(id = R.string.settings_software_update)) },
-                            leadingContent = {
-                                Icon(
-                                    Icons.TwoTone.Update,
-                                    stringResource(id = R.string.settings_software_update)
-                                )
-                            },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-                        )
-                    },
-                    {
-                        SegmentedListItem(
-                            onClick = actions.onOpenAbout,
-                            headlineContent = { Text(stringResource(id = R.string.settings_about)) },
-                            leadingContent = {
-                                Icon(
-                                    Icons.TwoTone.Info,
-                                    stringResource(id = R.string.settings_about)
-                                )
-                            },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-                        )
-                    }
-                )
-            )
+            ) {
+                item {
+                    SegmentedListItem(
+                        onClick = actions.onOpenSoftwareUpdate,
+                        headlineContent = { Text(stringResource(id = R.string.settings_software_update)) },
+                        leadingContent = {
+                            Icon(
+                                Icons.TwoTone.Update,
+                                stringResource(id = R.string.settings_software_update)
+                            )
+                        },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                    )
+                }
+                item {
+                    SegmentedListItem(
+                        onClick = actions.onOpenAbout,
+                        headlineContent = { Text(stringResource(id = R.string.settings_about)) },
+                        leadingContent = {
+                            Icon(
+                                Icons.TwoTone.Info,
+                                stringResource(id = R.string.settings_about)
+                            )
+                        },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                    )
+                }
+            }
 
 
             // 其他
@@ -184,25 +181,24 @@ fun SettingPagerMaterial(
             AppCard(
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 title = stringResource(R.string.settings_group_other),
-                items = listOf(
-                    {
-                        SegmentedListItem(
-                            onClick = { showBottomSheet = true },
-                            headlineContent = { Text(stringResource(id = R.string.send_log)) },
-                            leadingContent = {
-                                Icon(
-                                    Icons.TwoTone.BugReport,
-                                    stringResource(id = R.string.send_log)
-                                )
-                            },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-                        )
-                    },
-                    {
-                        BackupRestoreEntry()
-                    }
-                )
-            )
+            ) {
+                item {
+                    SegmentedListItem(
+                        onClick = { showBottomSheet = true },
+                        headlineContent = { Text(stringResource(id = R.string.send_log)) },
+                        leadingContent = {
+                            Icon(
+                                Icons.TwoTone.BugReport,
+                                stringResource(id = R.string.send_log)
+                            )
+                        },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                    )
+                }
+                item {
+                    BackupRestoreEntry()
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
 
             if (showBottomSheet) {

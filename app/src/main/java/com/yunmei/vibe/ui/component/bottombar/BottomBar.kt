@@ -15,6 +15,8 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.component.coui.CouiBottomBar
+import com.yunmei.vibe.ui.component.coui.CouiSideRail
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -97,10 +99,14 @@ fun BottomBar(
     blurBackdrop: LayerBackdrop?,
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
+    couiBackdrop: io.github.suqi8.coui.kmp.blur.LayerBackdrop? = null,
 ) {
     when (LocalUiMode.current) {
         UiMode.Miuix -> BottomBarMiuix(blurBackdrop, backdrop, modifier)
         UiMode.Material -> BottomBarMaterial()
+
+        // COUI 用自己的浮动导航栏（FloatingNavigationBar），背景层也是 COUI 自己录的那份。
+        UiMode.Coui -> CouiBottomBar(modifier, couiBackdrop)
     }
 }
 
@@ -112,5 +118,8 @@ fun SideRail(
     when (LocalUiMode.current) {
         UiMode.Miuix -> NavigationRailMiuix(blurBackdrop, modifier)
         UiMode.Material -> NavigationRailMaterial(modifier)
+
+        // COUI 用自己的侧边导航栏（NavigationRail），不再借用 Miuix 的实现。
+        UiMode.Coui -> CouiSideRail(modifier)
     }
 }

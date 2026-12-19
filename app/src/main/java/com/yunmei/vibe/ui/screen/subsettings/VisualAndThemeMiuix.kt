@@ -1,5 +1,6 @@
 package com.yunmei.vibe.ui.screen.subsettings
 
+import com.yunmei.vibe.ui.UiMode
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.animation.animateContentSize
 import android.annotation.SuppressLint
@@ -172,13 +173,17 @@ fun VisualAndThemeMiuix(
                     AppCard(
                         modifier = Modifier.animateContentSize(),
                         title = stringResource(R.string.settings_visual_theme_color),
-                        items = listOf(
-                            {
+                    ) {
+                        item {
                             AppDropdown(
                                 icon = Icons.Rounded.DisplaySettings,
                                 title = stringResource(R.string.settings_ui_mode),
-                                items = listOf("Miuix", "Material"),
-                                selectedIndex = if (uiState.uiMode == "material") 1 else 0,
+                                items = listOf("Miuix", "Material", "COUI"),
+                                selectedIndex = when (uiState.uiMode) {
+                                    "material" -> 1
+                                    UiMode.Coui.value -> 2
+                                    else -> 0
+                                },
                                 onItemSelected = actions.onSetUiModeIndex,
                             )
 
@@ -274,9 +279,8 @@ fun VisualAndThemeMiuix(
                                     )
                                 }
                             }
-                            },
-                        ),
-                    )
+                        }
+                    }
 
                     // 按模板逻辑：仅在当前主题下可用的选项才显示。
                     // 模糊/悬浮底栏/液态玻璃为 Miuix 主题独占（Material 版不显示）；
@@ -285,8 +289,8 @@ fun VisualAndThemeMiuix(
                     AppCard(
                         modifier = Modifier.animateContentSize(),
                         title = stringResource(R.string.settings_visual_theme_material),
-                        items = listOf(
-                            {
+                    ) {
+                        item {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 SwitchPreference(
                                     title = stringResource(id = R.string.settings_enable_blur),
@@ -361,16 +365,15 @@ fun VisualAndThemeMiuix(
                                     }
                                 )
                             }
-                            },
-                        ),
-                    )
+                        }
+                    }
 
                     // 返回动画选项（顺序必须与枚举 entries 一致，避免 selectedIndex 错位）
                     AppCard(
                         modifier = Modifier.animateContentSize(),
                         title = "",
-                        items = listOf(
-                            {
+                    ) {
+                        item {
                             AppSlider(
                                 icon = Icons.Rounded.AspectRatio,
                                 title = stringResource(id = R.string.settings_page_scale),
@@ -391,9 +394,8 @@ fun VisualAndThemeMiuix(
                                     actions.onSetPageScale(it)
                                 }
                             )
-                            },
-                        ),
-                    )
+                        }
+                    }
 
                     // 云莓功能开关（从主设置页迁入）。
                     Spacer(

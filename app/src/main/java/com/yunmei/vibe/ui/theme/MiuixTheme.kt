@@ -159,7 +159,7 @@ fun MiuixTemplateTheme(
  * 只覆盖与品牌色相关的角色，其余（禁用态、滑杆、窗口遮罩等）沿用默认色板的取值，
  * 避免低版本覆盖了强调色却在禁用态/对比度上出现新的问题。
  */
-private fun Colors.mappedFrom(colorScheme: ColorScheme): Colors = copy(
+internal fun Colors.mappedFrom(colorScheme: ColorScheme): Colors = copy(
     primary = colorScheme.primary,
     onPrimary = colorScheme.onPrimary,
     primaryVariant = colorScheme.primaryContainer,

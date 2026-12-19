@@ -8,11 +8,14 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.yunmei.vibe.data.preferences.SettingsPrefs
 import com.yunmei.vibe.ui.MainActivity
+import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.theme.ColorMode
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -26,8 +29,17 @@ import java.io.FileOutputStream
  * `InputManager.getInstance()`——这方法已被移除，直接抛 `NoSuchMethodException`。
  * 所以这里只用 UiAutomator 点按 + `UiDevice.takeScreenshot`，不碰 Espresso。
  *
- * 流程：写偏好 → 冷启 `MainActivity` → 依次点底栏三页 → 每页截一张（裁掉状态栏），
- * 产物落在 `getExternalFilesDir(null)/screenshots/`，由 CI 用 `adb pull` 直接取走。
+ * 流程：写偏好 → 冷启 `MainActivity` → 依次点底栏三页 → 每页截一张（裁掉状态栏）；
+ * COUI 的浅色 / 深色两态再多进「关于」页截一张。产物落在
+ * `getExternalFilesDir(null)/screenshots/`，由 CI 用 `adb pull` 直接取走。
+ *
+ * 覆盖的状态（即产物文件名前缀）：
+ * - `miuix_light` / `miuix_dark`：Miuix（color_mode 1 / 2，关莫奈）；
+ * - `material_light` / `material_dark`：Material 3 Expressive（color_mode 4 / 5，开莫奈）；
+ * - `coui_light` / `coui_dark`：COUI（ui_mode=coui，color_mode 1 / 2，关莫奈），
+ *   每态额外产出 `*_about.png`。
+ *
+ * 前四态 × {home,locks,settings} 的文件名与旧流程逐字一致，不破坏 README 现有引用。
  *
  * **为什么不导出到 `/sdcard/Download/`**：CI 不走 UTP（`connectedDebugAndroidTest` 跑完会卸载
  * APK，连带删掉 `/sdcard/Android/data/<pkg>/`），而是自己 `adb install` + `am instrument`，
@@ -65,11 +77,21 @@ class ScreenshotTest {
     fun captureAllStates() {
         wakeAndUnlock()
 
+        // 状态值都来自真实的设置读取路径，不另造开关：
+        // - miuix / material 四态沿用原值，文件名不变；
+        // - COUI 深浅只由 color_mode 决定（ui_mode = "coui"）：
+        //     color_mode = 1 (LIGHT) → CouiTheme.kt 的 toCouiColorSchemeMode() = Light
+        //     color_mode = 2 (DARK)  → Dark
+        //   applyPrefs 会把 miuix_monet 置 false，ThemeController.getAppSettings() 不会把
+        //   1/2 归一化成莫奈档；Theme.kt 的 TemplateTheme when(uiMode) 再分派到 CouiTemplateTheme。
+        // - COUI 两态在 home/locks/settings 之外多拍一张 about（从设置页「关于」入口进入）。
         val states = listOf(
-            ShotState("miuix_light", uiMode = "miuix", colorMode = 1),
-            ShotState("material_light", uiMode = "material", colorMode = 4),
-            ShotState("miuix_dark", uiMode = "miuix", colorMode = 2),
-            ShotState("material_dark", uiMode = "material", colorMode = 5),
+            ShotState("miuix_light", uiMode = UiMode.Miuix.value, colorMode = ColorMode.LIGHT.value),
+            ShotState("material_light", uiMode = UiMode.Material.value, colorMode = ColorMode.MONET_LIGHT.value),
+            ShotState("miuix_dark", uiMode = UiMode.Miuix.value, colorMode = ColorMode.DARK.value),
+            ShotState("material_dark", uiMode = UiMode.Material.value, colorMode = ColorMode.MONET_DARK.value),
+            ShotState("coui_light", uiMode = UiMode.Coui.value, colorMode = ColorMode.LIGHT.value, captureAbout = true),
+            ShotState("coui_dark", uiMode = UiMode.Coui.value, colorMode = ColorMode.DARK.value, captureAbout = true),
         )
 
         states.forEach { state ->
@@ -91,6 +113,10 @@ class ScreenshotTest {
                 capture(state, PAGE_LOCKS)
                 clickBottomTab(tag = TAG_SETTINGS, label = TAB_SETTINGS)
                 capture(state, PAGE_SETTINGS)
+                if (state.captureAbout) {
+                    openAboutFromSettings()
+                    capture(state, PAGE_ABOUT)
+                }
             }
         }
 
@@ -157,6 +183,52 @@ class ScreenshotTest {
     private fun waitForAvatar() {
         device.wait(Until.hasObject(By.desc(AVATAR_LOADED)), AVATAR_TIMEOUT_MS)
         Thread.sleep(SETTLE_MS)
+    }
+
+    /**
+     * 从设置页进入「关于」并确认已经切到关于页。
+     *
+     * 入口行三种主题都用 `R.string.settings_about`（「关于」）作标题；小屏 / 大字体下
+     * 它可能在首屏之外，先让可滚动容器往下滚一次再找。点击后用关于页独有的应用名
+     * （`R.string.app_name` = 云莓氛围，只在关于页 Hero 渲染）确认切换成功，
+     * 避免把设置页当成关于页拍下来。
+     */
+    private fun openAboutFromSettings() {
+        var entry = findAboutEntry()
+        if (entry == null) {
+            val scrollable = device.findObject(By.scrollable(true))
+            if (scrollable != null) {
+                runCatching { scrollable.scroll(Direction.DOWN, 0.8f) }
+            } else {
+                device.swipe(
+                    device.displayWidth / 2,
+                    (device.displayHeight * 0.72).toInt(),
+                    device.displayWidth / 2,
+                    (device.displayHeight * 0.32).toInt(),
+                    20,
+                )
+            }
+            device.waitForIdle()
+            Thread.sleep(SETTLE_MS / 2)
+            entry = findAboutEntry()
+        }
+        if (entry == null) {
+            dumpFailureArtifacts("about_entry")
+            error("设置页找不到「$ABOUT_ENTRY_LABEL」入口")
+        }
+        Log.i(TAG, "点击设置项「$ABOUT_ENTRY_LABEL」: bounds=${entry.visibleBounds}")
+        entry.click()
+        device.waitForIdle()
+        if (!device.wait(Until.hasObject(By.text(APP_NAME)), TAB_TIMEOUT_MS)) {
+            dumpFailureArtifacts("about_page")
+            error("点击「$ABOUT_ENTRY_LABEL」后没有进入关于页（等不到「$APP_NAME」）")
+        }
+        Thread.sleep(SETTLE_MS)
+    }
+
+    private fun findAboutEntry(): UiObject2? {
+        if (!device.wait(Until.hasObject(By.text(ABOUT_ENTRY_LABEL)), TAB_TIMEOUT_MS)) return null
+        return device.findObjects(By.text(ABOUT_ENTRY_LABEL)).maxByOrNull { it.visibleBounds.top }
     }
 
     private fun applyPrefs(uiMode: String, colorMode: Int) {
@@ -270,12 +342,21 @@ class ScreenshotTest {
         val prefix: String,
         val uiMode: String,
         val colorMode: Int,
+        /** 是否在设置页之后多进「关于」页拍一张（COUI 两态）。 */
+        val captureAbout: Boolean = false,
     )
 
     private companion object {
         const val PAGE_HOME = "home"
         const val PAGE_LOCKS = "locks"
         const val PAGE_SETTINGS = "settings"
+        const val PAGE_ABOUT = "about"
+
+        /** 设置页里「关于」入口的标题（`R.string.settings_about`）。 */
+        const val ABOUT_ENTRY_LABEL = "关于"
+
+        /** 关于页 Hero 上的应用名（`R.string.app_name`），用来确认页面切换成功。 */
+        const val APP_NAME = "云莓氛围"
 
         const val TAB_LOCKS = "门锁"
         const val TAB_SETTINGS = "设置"

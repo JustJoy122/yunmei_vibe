@@ -27,9 +27,11 @@ import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Album
+import io.github.suqi8.coui.kmp.icon.extended.Photos
 import com.yunmei.vibe.ui.component.ActionMenuItem
-import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
-import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
+import com.yunmei.vibe.ui.component.common.AppActionSheet
 import com.yunmei.vibe.ui.util.decodeQrFromUri
 import com.yunmei.vibe.ui.util.rememberPermissionRequester
 import kotlinx.coroutines.Dispatchers
@@ -120,18 +122,26 @@ fun ScanAddLockMenu(
 
     // 图标按主题分派（与项目其他双主题组件同一做法）：
     // Material 走 InstallerX 的 AppIcons 体系（TwoTone），Miuix 保持原有的 Rounded 图标。
-    val useTwoToneIcons = LocalUiMode.current == UiMode.Material
+    val uiMode = LocalUiMode.current
 
     val items = listOf(
         ActionMenuItem(
-            if (useTwoToneIcons) Icons.TwoTone.PhotoCamera else Icons.Rounded.PhotoCamera,
+            when (uiMode) {
+                    UiMode.Material -> Icons.TwoTone.PhotoCamera
+                    UiMode.Miuix -> Icons.Rounded.PhotoCamera
+                    UiMode.Coui -> COUIIcons.Photos
+                },
             cameraLabel,
         ) {
             onDismissRequest()
             requestCameraPermission()
         },
         ActionMenuItem(
-            if (useTwoToneIcons) Icons.TwoTone.PhotoLibrary else Icons.Rounded.PhotoLibrary,
+            when (uiMode) {
+                    UiMode.Material -> Icons.TwoTone.PhotoLibrary
+                    UiMode.Miuix -> Icons.Rounded.PhotoLibrary
+                    UiMode.Coui -> COUIIcons.Album
+                },
             galleryLabel,
         ) {
             onDismissRequest()
@@ -142,21 +152,12 @@ fun ScanAddLockMenu(
 
     )
 
-    when (LocalUiMode.current) {
-        UiMode.Miuix -> ActionMenuDialog(
-            show = show,
-            title = title,
-            items = items,
-            onDismissRequest = onDismissRequest,
-        )
-
-        UiMode.Material -> if (show) {
-            ActionMenuBottomSheet(
-                items = items,
-                onDismiss = onDismissRequest,
-            )
-        }
-    }
+    AppActionSheet(
+        show = show,
+        title = title,
+        items = items,
+        onDismissRequest = onDismissRequest,
+    )
 }
 
 /** 在应用私有缓存目录创建拍照临时文件，并返回 FileProvider 的 content:// Uri。 */

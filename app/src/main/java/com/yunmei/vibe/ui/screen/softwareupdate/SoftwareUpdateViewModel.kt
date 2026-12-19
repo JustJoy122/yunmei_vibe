@@ -223,6 +223,4 @@ class SoftwareUpdateViewModel : ViewModel() {
             _uiState.update { it.copy(message = context.getString(R.string.software_update_install_blocked)) }
         }
     }
-
-    fun clearMessage() = _uiState.update { it.copy(message = null) }
 }

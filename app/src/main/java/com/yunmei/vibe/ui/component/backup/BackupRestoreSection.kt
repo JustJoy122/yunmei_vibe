@@ -1,8 +1,10 @@
 package com.yunmei.vibe.ui.component.backup
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Download
+import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Save as SaveRounded
 import androidx.compose.material.icons.twotone.History
@@ -33,17 +38,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.UiMessage
+import com.yunmei.vibe.ui.component.UiMessageBus
+import com.yunmei.vibe.ui.component.UiMessageTone
 import com.yunmei.vibe.data.backup.BackupManager
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.WarningLevel
+import com.yunmei.vibe.ui.component.common.AppActionSheet
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
+import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
-import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
-import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextField
@@ -51,6 +59,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
+import com.yunmei.vibe.ui.component.coui.CouiInputDialog
 
 /** 备份/还原的两个动作。 */
 private enum class BackupAction { BACKUP, RESTORE }
@@ -65,9 +74,12 @@ private enum class BackupAction { BACKUP, RESTORE }
 @Composable
 fun BackupSecureStoreWarning(show: Boolean) {
     if (!show) return
+    // COUI：外层 SettingsCoui 已给 16dp 水平内边距，这里只留上下 8dp，避免双层缩进；
+    // Miuix / Material 的宿主没有这层水平内边距，保留原来的 20dp，不改动它们的版式。
+    val horizontalPadding = if (LocalUiMode.current == UiMode.Coui) 0.dp else 20.dp
     val modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 20.dp, vertical = 8.dp)
+        .padding(horizontal = horizontalPadding, vertical = 8.dp)
     AppWarningCard(
         message = stringResource(R.string.secure_store_unavailable),
         modifier = modifier,
@@ -79,6 +91,7 @@ fun BackupSecureStoreWarning(show: Boolean) {
  * 口令输入弹窗（双主题）：
  *  - Miuix：项目自有的 `OverlayDialog` + `TextField` + 两个 `TextButton`，
  *    与 `ui/component/miuix/ScaleDialog.kt`（同样是"输入框 + 取消/确定"）保持同一套观感；
+ *  - COUI：官方 `OverlayInputDialog`（COUI 17 输入弹窗，带密码可见性切换与推荐按钮）；
  *  - Material：`AlertDialog` + `OutlinedTextField`（项目内没有 Material 版的输入弹窗组件，
  *    见汇报中的核实结论）。
  */
@@ -89,11 +102,39 @@ private fun PasswordDialog(
     onPasswordChange: (String) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    /** 仅 COUI 分支使用：常驻挂载时由它驱动显隐与退场动画。 */
+    show: Boolean = true,
+    /** 仅 COUI：OverlayInputDialog 退场动画结束回调。 */
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     val title = stringResource(
         if (isBackup) R.string.backup_password_title else R.string.restore_password_title
     )
     val hint = stringResource(R.string.backup_password_hint)
+    if (LocalUiMode.current == UiMode.Coui) {
+        CouiInputDialog(
+            show = show,
+            value = password,
+            onValueChange = onPasswordChange,
+            title = title,
+            label = hint,
+            showPasswordToggle = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            negative = CouiDialogButtonBarAction(
+                text = stringResource(android.R.string.cancel),
+                onClick = onDismiss,
+            ),
+            positive = CouiDialogButtonBarAction(
+                text = stringResource(android.R.string.ok),
+                enabled = password.isNotBlank(),
+                recommended = true,
+                onClick = onConfirm,
+            ),
+            onDismissRequest = onDismiss,
+            onDismissFinished = onDismissFinished,
+        )
+        return
+    }
     if (LocalUiMode.current == UiMode.Miuix) {
         OverlayDialog(
             show = true,
@@ -150,7 +191,12 @@ private fun PasswordDialog(
 
 /** 覆盖确认弹窗（双主题，与相邻弹窗同一套组件）。 */
 @Composable
-private fun OverwriteConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun OverwriteConfirmDialog(
+    show: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
+) {
     val title = stringResource(R.string.restore_confirm_title)
     val message = stringResource(R.string.restore_confirm_message)
     val ok = stringResource(android.R.string.ok)
@@ -163,12 +209,14 @@ private fun OverwriteConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit)
             dismiss = cancel,
         )
     }
-    val showDialog = remember { mutableStateOf(true) }
+    // 显隐由外层 askOverwrite 驱动：COUI 常驻组合时确认 / 取消后 show=false 但节点仍在，退场可播。
+    val showDialog = remember(show) { mutableStateOf(show) }
     AppConfirmDialog(
         visuals = visuals,
         confirm = onConfirm,
         dismiss = onDismiss,
         showDialog = showDialog,
+        onDismissFinished = onDismissFinished,
     )
 }
 
@@ -191,6 +239,8 @@ fun BackupRestoreEntry() {
     var askOverwrite by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
+    // COUI：口令确认「去覆盖」后等口令弹窗退场完成再弹覆盖确认；取消/返回不置位。
+    var pendingAfterPasswordExit by remember { mutableStateOf(false) }
 
     // 备份：选保存位置（SAF CreateDocument，文件名 yunmei-backup-YYYYMMDD.bak）
     val createLauncher = rememberLauncherForActivityResult(
@@ -225,6 +275,14 @@ fun BackupRestoreEntry() {
             },
             onClick = { showChooser = true },
         )
+    } else if (uiMode == UiMode.Coui) {
+        // COUI 走统一的「可点击设置行」中间件 AppSettingRow（内部是官方 ArrowPreference +
+        // 24dp 的 COUI 图标），与其他设置页入口同一套尺寸；分割线由 CardListGroup 负责。
+        AppSettingRow(
+            icon = COUIIcons.UploadCloud,
+            title = stringResource(R.string.backup_restore_title),
+            onClick = { showChooser = true },
+        )
     } else {
         SegmentedListItem(
             onClick = { showChooser = true },
@@ -236,69 +294,99 @@ fun BackupRestoreEntry() {
 
     // 1. 选择动作：与「扫码添加门锁」弹窗复用同一套容器与图标分派方式
     //    （Material = ActionMenuBottomSheet，Miuix = ActionMenuDialog；图标 TwoTone / Rounded）。
-    if (showChooser) {
-        val useTwoToneIcons = uiMode == UiMode.Material
-        val items = listOf(
-            ActionMenuItem(
-                if (useTwoToneIcons) Icons.TwoTone.Save else Icons.Rounded.SaveRounded,
-                stringResource(R.string.backup_action),
-            ) {
+    //    COUI 需要常驻组合、只切 show 才能播退场动画，因此不再用 if(showChooser) 条件挂载。
+    val iconBackup = when (uiMode) {
+        UiMode.Material -> Icons.TwoTone.Save
+        UiMode.Miuix -> Icons.Rounded.SaveRounded
+        UiMode.Coui -> COUIIcons.UploadCloud
+    }
+    val iconRestore = when (uiMode) {
+        UiMode.Material -> Icons.TwoTone.History
+        UiMode.Miuix -> Icons.Rounded.History
+        UiMode.Coui -> COUIIcons.Download
+    }
+    val items = listOf(
+        ActionMenuItem(
+            iconBackup,
+            stringResource(R.string.backup_action),
+        ) {
+            // 退场动画期间面板若仍收到点击，已置 false 的 showChooser 会拦住重复拉起 SAF。
+            if (showChooser) {
                 showChooser = false
                 password = ""
                 pendingAction = BackupAction.BACKUP
                 createLauncher.launch(BackupManager.fileName())
-            },
-            ActionMenuItem(
-                if (useTwoToneIcons) Icons.TwoTone.History else Icons.Rounded.History,
-                stringResource(R.string.restore_action),
-            ) {
+            }
+        },
+        ActionMenuItem(
+            iconRestore,
+            stringResource(R.string.restore_action),
+        ) {
+            if (showChooser) {
                 showChooser = false
                 password = ""
                 openLauncher.launch(arrayOf("*/*"))
-            },
-        )
-        when (uiMode) {
-            UiMode.Miuix -> ActionMenuDialog(
-                show = true,
-                title = stringResource(R.string.backup_restore_title),
-                summary = stringResource(R.string.backup_restore_hint),
-                items = items,
-                onDismissRequest = { showChooser = false },
-            )
+            }
+        },
+    )
+    AppActionSheet(
+        show = showChooser,
+        title = stringResource(R.string.backup_restore_title),
+        summary = stringResource(R.string.backup_restore_hint),
+        items = items,
+        onDismissRequest = { showChooser = false },
+    )
 
-            UiMode.Material -> ActionMenuBottomSheet(
-                items = items,
-                onDismiss = { showChooser = false },
-            )
-        }
-    }
-
-    // 2. 口令输入（按主题分派）
-    if (askPassword) {
+    // 2. 口令输入（按主题分派）：COUI 常驻组合、只切 show；其它主题保持条件挂载。
+    if (askPassword || uiMode == UiMode.Coui) {
         PasswordDialog(
             isBackup = pendingAction == BackupAction.BACKUP,
             password = password,
             onPasswordChange = { password = it },
+            show = askPassword,
             onConfirm = {
                 askPassword = false
-                if (pendingAction == BackupAction.RESTORE) {
-                    askOverwrite = true
+                val isRestore = pendingAction == BackupAction.RESTORE
+                if (uiMode == UiMode.Coui && isRestore) {
+                    // COUI：先收起口令弹窗，等退场完成（onDismissFinished）再弹覆盖确认；
+                    // 退场期间 pendingUri / password 保持不动，避免内容闪变。
+                    pendingAfterPasswordExit = true
                 } else {
-                    runBackup(context, scope, pendingUri, password) { pendingUri = null }
+                    pendingAfterPasswordExit = false
+                    if (isRestore) {
+                        askOverwrite = true
+                    } else {
+                        runBackup(context, scope, pendingUri, password) { pendingUri = null }
+                    }
                 }
             },
-            onDismiss = { askPassword = false; pendingUri = null },
+            onDismiss = {
+                // 取消 / 点遮罩 / 返回：丢弃待执行意图，退场完成后绝不弹出覆盖确认。
+                pendingAfterPasswordExit = false
+                askPassword = false
+                pendingUri = null
+            },
+            onDismissFinished = {
+                if (pendingAfterPasswordExit) {
+                    pendingAfterPasswordExit = false
+                    askOverwrite = true
+                }
+            },
         )
     }
 
-    // 3. 覆盖确认（按主题分派）
-    if (askOverwrite) {
+    // 3. 覆盖确认（按主题分派）：COUI 常驻组合、由 askOverwrite 驱动 show。
+    if (askOverwrite || uiMode == UiMode.Coui) {
         OverwriteConfirmDialog(
+            show = askOverwrite,
             onConfirm = {
                 askOverwrite = false
                 runRestore(context, scope, pendingUri, password) { pendingUri = null }
             },
-            onDismiss = { askOverwrite = false; pendingUri = null },
+            onDismiss = {
+                askOverwrite = false
+                pendingUri = null
+            },
         )
     }
 }
@@ -319,14 +407,11 @@ private fun runBackup(
             BackupManager.export(context, password.toCharArray(), out).getOrThrow()
         }
         done()
-        Toast.makeText(
-            context,
-            result.fold(
-                onSuccess = { context.getString(R.string.backup_success) },
-                onFailure = { context.getString(R.string.backup_failed, it.message ?: "") },
-            ),
-            Toast.LENGTH_LONG,
-        ).show()
+        val (text, tone) = result.fold(
+            onSuccess = { context.getString(R.string.backup_success) to UiMessageTone.Success },
+            onFailure = { context.getString(R.string.backup_failed, it.message ?: "") to UiMessageTone.Error },
+        )
+        UiMessageBus.send(UiMessage(text = text, tone = tone))
     }
 }
 
@@ -349,13 +434,10 @@ private fun runRestore(
             }
         }
         done()
-        Toast.makeText(
-            context,
-            result.fold(
-                onSuccess = { context.getString(R.string.restore_success) },
-                onFailure = { context.getString(R.string.restore_failed, it.message ?: "") },
-            ),
-            Toast.LENGTH_LONG,
-        ).show()
+        val (text, tone) = result.fold(
+            onSuccess = { context.getString(R.string.restore_success) to UiMessageTone.Success },
+            onFailure = { context.getString(R.string.restore_failed, it.message ?: "") to UiMessageTone.Error },
+        )
+        UiMessageBus.send(UiMessage(text = text, tone = tone))
     }
 }

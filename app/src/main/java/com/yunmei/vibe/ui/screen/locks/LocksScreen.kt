@@ -16,10 +16,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import android.widget.Toast
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.component.UiMessage
+import com.yunmei.vibe.ui.component.UiMessageBus
 import com.yunmei.vibe.ui.component.dialog.ConfirmResult
 import com.yunmei.vibe.ui.component.dialog.rememberConfirmDialog
 import com.yunmei.vibe.ui.navigation.Navigator
@@ -55,12 +56,13 @@ fun LocksPager(
         onPauseOrDispose { }
     }
 
-    // Miuix 侧没有 Snackbar 组件，用 Toast 展示操作结果（Material 侧由模板 SnackBarHost 消费并清空）。
+    // Material 侧由页面内 SnackBarHost 消费并清空；Miuix / COUI 侧交给全局提示宿主
+    // （UiMessageBus → GlobalMessageHost），与其它页面的提示同一条通道。
     val uiMode = LocalUiMode.current
     LaunchedEffect(uiState.message, uiMode) {
         val message = uiState.message ?: return@LaunchedEffect
-        if (uiMode == UiMode.Miuix) {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        if (uiMode != UiMode.Material) {
+            UiMessageBus.send(UiMessage(text = message))
             viewModel.onMessageShown()
         }
     }
@@ -148,7 +150,21 @@ fun LocksPager(
             bottomInnerPadding = bottomInnerPadding,
         )
 
-        UiMode.Material -> LocksPagerMaterial(
+        UiMode.Coui -> LocksPagerCoui(
+            state = uiState,
+            actions = actions,
+            bottomInnerPadding = bottomInnerPadding,
+            overlayContent = {
+                ScanAddLockMenu(
+                    show = showScanMenu,
+                    onDismissRequest = { showScanMenu = false },
+                    onDecoded = { raw -> viewModel.importFrom(raw) },
+                    onError = { message -> viewModel.showMessage(message) },
+                )
+            },
+        )
+
+        else -> LocksPagerMaterial(
             state = uiState,
             actions = actions,
             bottomInnerPadding = bottomInnerPadding,
@@ -157,10 +173,13 @@ fun LocksPager(
 
     // 扫码添加门锁：复用「设置 → 发送日志」同款弹窗菜单组件；
     // 相机/相册取图后解码二维码，交给 importFrom 解析；随后由确认框等待用户决定是否写库。
-    ScanAddLockMenu(
-        show = showScanMenu,
-        onDismissRequest = { showScanMenu = false },
-        onDecoded = { raw -> viewModel.importFrom(raw) },
-        onError = { message -> viewModel.showMessage(message) },
-    )
+    // COUI 分支的扫码菜单由页面模板的 overlay 槽承载（OverlayBottomSheet 需要 Scaffold 宿主）。
+    if (LocalUiMode.current != UiMode.Coui) {
+        ScanAddLockMenu(
+            show = showScanMenu,
+            onDismissRequest = { showScanMenu = false },
+            onDecoded = { raw -> viewModel.importFrom(raw) },
+            onError = { message -> viewModel.showMessage(message) },
+        )
+    }
 }

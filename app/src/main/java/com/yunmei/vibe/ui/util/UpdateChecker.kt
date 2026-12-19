@@ -13,10 +13,6 @@ import java.util.concurrent.TimeUnit
 private const val LATEST_RELEASE_API =
     "https://api.github.com/repos/JustJoy122/yunmei_vibe/releases/latest"
 
-/** GitHub Releases 列表接口（Debug / CI 渠道，按 run_number 判新）。 */
-private const val RELEASES_API =
-    "https://api.github.com/repos/JustJoy122/yunmei_vibe/releases?per_page=100"
-
 /** 测试渠道列表：取最近 30 个已发布版本，足以覆盖近期的预发布与 CI 构建。 */
 private const val BETA_RELEASES_API =
     "https://api.github.com/repos/JustJoy122/yunmei_vibe/releases?per_page=30"
@@ -58,9 +54,8 @@ private val updateHttpClient: OkHttpClient by lazy {
 /**
  * 检查是否存在更新的构建版本。
  *
- * - **Release 构建**：走 [checkReleaseChannel]（GitHub Releases latest），只认正式 release APK；
- * - **Debug 构建**：走 [checkDebugChannel]，比较远端 `ci-*` 标签的 run_number 与本地
- *   `BuildConfig.BUILD_STAMP`（CI 通过 `-PbuildStamp` 注入），远端更大才提示更新。
+ * - `channel == UpdateChannel.BETA`：走 [checkBetaChannel]（Releases 列表中的 pre-release，含 `ci-*`）；
+ * - 其它（正式渠道）：走 [checkReleaseChannel]（GitHub Releases latest），只认正式 release APK。
  */
 fun checkNewVersion(channel: String = UpdateChannel.STABLE): LatestVersionInfo =
     if (channel == UpdateChannel.BETA) checkBetaChannel() else checkReleaseChannel()
@@ -268,62 +263,6 @@ private fun findAnyApk(release: JSONObject): JSONObject? {
         if (asset.optString("name").endsWith(".apk", ignoreCase = true)) return asset
     }
     return null
-}
-
-/**
- * Debug / CI 渠道：请求 Releases 列表，取 run_number 最大的 `ci-*` Pre-release，
- * 与本地的 `BuildConfig.BUILD_STAMP` 比较，远端 run_number 更大才提示更新。
- */
-private fun checkDebugChannel(): LatestVersionInfo {
-    val empty = LatestVersionInfo()
-    val localStamp = BuildConfig.BUILD_STAMP.toIntOrNull() ?: 0
-
-    return runCatching {
-        updateHttpClient.newCall(Request.Builder().url(RELEASES_API).build())
-            .execute()
-            .use { response ->
-                if (!response.isSuccessful) return@use empty
-                val body = response.body.string()
-                if (body.isBlank()) return@use empty
-
-                val releases = JSONArray(body)
-                var bestRun = localStamp
-                var best = empty
-
-                for (i in 0 until releases.length()) {
-                    val release = releases.optJSONObject(i) ?: continue
-                    val tag = release.optString("tag_name")
-                    if (!tag.startsWith(CI_TAG_PREFIX)) continue
-
-                    val runNumber = CI_TAG_REGEX.find(tag)
-                        ?.groupValues
-                        ?.getOrNull(1)
-                        ?.toIntOrNull()
-                        ?: continue
-                    if (runNumber <= bestRun) continue
-
-                    val asset = findChannelApk(release, keyword = "debug") ?: continue
-                    val versionName = APK_VERSION_REGEX
-                        .find(asset.optString("name"))
-                        ?.groupValues
-                        ?.getOrNull(1)
-                        .orEmpty()
-
-                    bestRun = runNumber
-                    best = LatestVersionInfo(
-                        versionName = if (versionName.isBlank()) {
-                            "CI #$runNumber"
-                        } else {
-                            "$versionName (CI #$runNumber)"
-                        },
-                        downloadUrl = asset.optString("browser_download_url"),
-                        changelog = release.optString("body"),
-                        size = asset.optLong("size", 0L),
-                    )
-                }
-                best
-            }
-    }.getOrDefault(empty)
 }
 
 /** 在 release 的资产中查找包含指定关键字的 APK（CI 渠道产物名含 `debug`）。 */

@@ -43,6 +43,7 @@ fun ChangePhoneScreen(onChanged: () -> Unit) {
 
     when (LocalUiMode.current) {
         UiMode.Material -> ChangePhoneMaterial(state, actions)
-        UiMode.Miuix -> ChangePhoneMiuix(state, actions)
+        UiMode.Coui -> ChangePhoneCoui(state, actions)
+        else -> ChangePhoneMiuix(state, actions)
     }
 }

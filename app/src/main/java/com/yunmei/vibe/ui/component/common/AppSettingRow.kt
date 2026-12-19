@@ -1,0 +1,93 @@
+/*
+ * 云莓氛围 (YunmeiVibe)
+ * Copyright (C) 2026 JustJoy
+ *
+ * 「可点击的跳转行」统一中间件。
+ *
+ * 与 [AppSettingItem] 的分工：那个管「带开关的行」，这个管「点了要跳走的行」。
+ * 三种模式各用各的原生实现：
+ * - Material：`SegmentedListItem`（分段卡片行 + 右侧箭头由本层统一给）；
+ * - COUI：`ArrowPreference`（原生 preference 行，自带箭头、按下态与触感）；
+ * - Miuix：`ArrowPreference`（preference 行，自带右箭头）。
+ */
+
+package com.yunmei.vibe.ui.component.common
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.yunmei.vibe.ui.LocalUiMode
+import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.component.material.SegmentedListItem
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
+import io.github.suqi8.coui.kmp.preference.ArrowPreference as CouiArrowPreference
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+
+/**
+ * 可点击的设置行：图标 + 标题 + 说明 + 右箭头。
+ *
+ * 触感：三种原生组件都自带点击反馈，因此本层不播任何 AppHaptics。
+ */
+@Composable
+fun AppSettingRow(
+    modifier: Modifier = Modifier,
+    title: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+    summary: String? = null,
+    enabled: Boolean = true,
+) {
+    when (LocalUiMode.current) {
+        UiMode.Material -> SegmentedListItem(
+            onClick = onClick,
+            headlineContent = { Text(text = title) },
+            supportingContent = summary?.let { { Text(text = it) } },
+            leadingContent = icon?.let { { Icon(imageVector = it, contentDescription = title) } },
+            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+        )
+
+        UiMode.Coui -> CouiArrowPreference(
+            title = title,
+            modifier = modifier,
+            summary = summary,
+            startAction = icon?.let {
+                {
+                    CouiIcon(
+                        imageVector = it,
+                        contentDescription = title,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            },
+            enabled = enabled,
+            onClick = onClick,
+        )
+
+        else -> ArrowPreference(
+            title = title,
+            modifier = modifier,
+            summary = summary,
+            startAction = icon?.let {
+                {
+                    MiuixIcon(
+                        imageVector = it,
+                        contentDescription = title,
+                        modifier = Modifier.padding(end = 6.dp),
+                        tint = colorScheme.onBackground,
+                    )
+                }
+            },
+            enabled = enabled,
+            onClick = onClick,
+        )
+    }
+}

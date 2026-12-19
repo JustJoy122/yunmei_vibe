@@ -1,6 +1,7 @@
 package com.yunmei.vibe.data.backup
 
 import android.content.Context
+import androidx.core.content.edit
 import com.yunmei.vibe.YunMeiApp
 import com.yunmei.vibe.data.preferences.SettingsPrefs
 import kotlinx.coroutines.Dispatchers
@@ -165,12 +166,12 @@ object BackupManager {
             container.lockStore.replaceAll(envelope.locks.locks, envelope.locks.default)
         }
         if (envelope.settings.prefs.isNotEmpty()) {
-            val editor = SettingsPrefs.of(context).edit()
-            for ((key, value) in envelope.settings.prefs) {
-                if (key in EXCLUDED_PREF_KEYS) continue
-                editor.putString(key, value)
+            SettingsPrefs.of(context).edit {
+                for ((key, value) in envelope.settings.prefs) {
+                    if (key in EXCLUDED_PREF_KEYS) continue
+                    putString(key, value)
+                }
             }
-            editor.apply()
         }
         container.appPreferences.restoreFrom(envelope.settings.dataStore)
     }

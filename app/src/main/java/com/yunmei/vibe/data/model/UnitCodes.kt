@@ -6,8 +6,7 @@ package com.yunmei.vibe.data.model
  * 改动前请先读这段约定（来源于官方 App 与既有推断）：
  * - **以编号为主键**做正向映射：后端给出的任意编号（001-024）都必须能唯一解析出单位名称；
  * - 同一单位可能占用多个编号（例如 006/022 同为「浙江工商大学」，016/024 同为「福州工商学院」），
- *   这些条目必须**各自保留**；不要用「名称 → 编号」的 Map 做去重，否则会丢映射；
- * - 反向查找（名称 → 编号）允许多个结果，统一返回 `List`，调用方不要只取第一个。
+ *   这些条目必须**各自保留**；不要按名称去重，否则会丢映射。
  *
  * 「单位」包含高校、医院、公司等，不能统一表述为「学校」。
  */
@@ -41,11 +40,6 @@ object UnitCodes {
         "024" to "福州工商学院",
     )
 
-    /** 单位名称 → 编号列表（多值：同一单位对应多个编号时全部返回，不丢任何一条）。 */
-    val CODES_BY_NAME: Map<String, List<String>> = BY_CODE.entries
-        .groupBy({ it.value }, { it.key })
-        .mapValues { (_, codes) -> codes.sorted() }
-
     /** 仅返回单位名称："001" → "中国计量大学"、"1" → "中国计量大学"；无法识别时返回 null。 */
     fun name(schoolNo: String): String? {
         val index = schoolNo.toIntOrNull() ?: return null
@@ -57,7 +51,4 @@ object UnitCodes {
         val name = name(schoolNo)
         return if (name == null) schoolNo else "$schoolNo $name"
     }
-
-    /** 名称 → 编号列表（可能多个，如「浙江工商大学」→ [006, 022]）；无法识别时返回空列表。 */
-    fun codesOf(name: String): List<String> = CODES_BY_NAME[name].orEmpty()
 }

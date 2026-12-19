@@ -29,6 +29,8 @@ import androidx.compose.material.icons.twotone.TaskAlt
 import androidx.compose.material.icons.twotone.Warning
 import androidx.compose.material.icons.twotone.WhereToVote
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -55,9 +57,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.UnitCodes
+import com.yunmei.vibe.ui.component.material.LocalListItemShapes
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
-import com.yunmei.vibe.ui.component.material.TonalCard
 import com.yunmei.vibe.ui.component.common.AppStatusTag
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
@@ -83,14 +85,19 @@ fun HomePagerMaterial(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             LockStatusCard(state, actions)
-            UnlockActionCard(state, actions)
-            // 打卡放在「开门」按钮与「获取密码」之间（原顺序为 获取密码 → 打卡）。
-            if (state.showSignButton) {
-                SignCard(state, actions)
-            }
-            if (state.showCodeButton) {
-                CodeCard(state, actions)
-            }
+            // 开门/打卡/取码合并为一个分段卡片组，只把可见项放进 content。
+            SegmentedColumn(
+                content = buildList {
+                    add { UnlockActionSection(state, actions) }
+                    // 保持原有顺序：开门 → 打卡 → 获取密码；只把可见项放进分段组。
+                    if (state.showSignButton) {
+                        add { SignActionItem(state, actions) }
+                    }
+                    if (state.showCodeButton) {
+                        add { CodeActionItem(state, actions) }
+                    }
+                }
+            )
             Spacer(Modifier.height(bottomInnerPadding))
         }
     }
@@ -224,13 +231,24 @@ private fun LockStatusCard(
 }
 
 @Composable
-private fun UnlockActionCard(
+private fun UnlockActionSection(
     state: HomeUiState,
     actions: HomeActions,
 ) {
     // 仅在存在默认门锁时可用；未就绪时置灰且不响应点击（原因由顶部 Banner 说明）。
     val enabled = state.defaultLock != null
-    TonalCard(enabled = enabled, onClick = actions.onOpenDoor) {
+    val shape = LocalListItemShapes.current?.shape ?: MaterialTheme.shapes.large
+    Card(
+        onClick = actions.onOpenDoor,
+        enabled = enabled,
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        ),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -345,48 +363,42 @@ private fun SignAskDialog(
 }
 
 @Composable
-private fun CodeCard(
+private fun CodeActionItem(
     state: HomeUiState,
     actions: HomeActions,
 ) {
-    SegmentedColumn(
-        content = listOf(
-            // 获取密码：仅在存在默认门锁时可用，未就绪时按 Material 3 禁用配色灰显。
-            {
-                SegmentedListItem(
-                    enabled = state.defaultLock != null,
-                    onClick = actions.onGetCode,
-                    headlineContent = { Text(stringResource(R.string.unlock_get_code)) },
-                    supportingContent = {
-                        Text(
-                            text = state.code ?: state.codeError
-                            ?: stringResource(R.string.unlock_code_hint),
-                            color = if (state.codeError != null) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.outline
-                            },
-                        )
-                    },
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.TwoTone.Key,
-                            contentDescription = null,
-                            tint = if (state.defaultLock != null) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            },
-                        )
-                    },
-                )
-            },
-        )
+    // 获取密码：仅在存在默认门锁时可用，未就绪时按 Material 3 禁用配色灰显。
+    SegmentedListItem(
+        enabled = state.defaultLock != null,
+        onClick = actions.onGetCode,
+        headlineContent = { Text(stringResource(R.string.unlock_get_code)) },
+        supportingContent = {
+            Text(
+                text = state.code ?: state.codeError
+                ?: stringResource(R.string.unlock_code_hint),
+                color = if (state.codeError != null) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
+            )
+        },
+        leadingContent = {
+            Icon(
+                imageVector = Icons.TwoTone.Key,
+                contentDescription = null,
+                tint = if (state.defaultLock != null) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                },
+            )
+        },
     )
 }
 
 @Composable
-private fun SignCard(
+private fun SignActionItem(
     state: HomeUiState,
     actions: HomeActions,
 ) {
@@ -403,48 +415,44 @@ private fun SignCard(
         )
         else -> null
     }
-    SegmentedColumn(
-        content = listOf {
-            SegmentedListItem(
-                enabled = enabled,
-                onClick = actions.onSign,
-                headlineContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.unlock_sign))
-                        if (status != null) {
-                            Spacer(Modifier.width(8.dp))
-                            SignStatusBadge(signed = status.signed, enabled = enabled)
-                        }
-                    }
-                },
-                supportingContent = {
-                    // 元数据行：时段与定位并排，定位文案可能很长（错误提示），用 weight + 省略号兜底。
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        windowText?.let {
-                            SignMetaGroup(icon = Icons.Outlined.Schedule, text = it, enabled = enabled)
-                            Spacer(Modifier.width(10.dp))
-                        }
-                        SignMetaGroup(
-                            icon = Icons.Outlined.LocationOn,
-                            text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
-                            enabled = enabled,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                },
-                leadingContent = {
-                    Icon(
-                        imageVector = Icons.TwoTone.WhereToVote,
-                        contentDescription = null,
-                        tint = if (enabled) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        },
-                    )
+    SegmentedListItem(
+        enabled = enabled,
+        onClick = actions.onSign,
+        headlineContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.unlock_sign))
+                if (status != null) {
+                    Spacer(Modifier.width(8.dp))
+                    SignStatusBadge(signed = status.signed, enabled = enabled)
+                }
+            }
+        },
+        supportingContent = {
+            // 元数据行：时段与定位并排，定位文案可能很长（错误提示），用 weight + 省略号兜底。
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                windowText?.let {
+                    SignMetaGroup(icon = Icons.Outlined.Schedule, text = it, enabled = enabled)
+                    Spacer(Modifier.width(10.dp))
+                }
+                SignMetaGroup(
+                    icon = Icons.Outlined.LocationOn,
+                    text = state.signMessage ?: signLocationLabel(state.settings.signLocationMode),
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+        },
+        leadingContent = {
+            Icon(
+                imageVector = Icons.TwoTone.WhereToVote,
+                contentDescription = null,
+                tint = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 },
             )
-        }
+        },
     )
 }
 
@@ -512,4 +520,3 @@ private fun SignMetaGroup(
         )
     }
 }
-

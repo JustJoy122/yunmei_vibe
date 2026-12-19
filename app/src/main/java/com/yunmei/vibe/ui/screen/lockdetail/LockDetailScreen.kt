@@ -4,6 +4,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import androidx.compose.foundation.layout.width
@@ -82,11 +83,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.UiMessage
+import com.yunmei.vibe.ui.component.UiMessageBus
+import com.yunmei.vibe.ui.component.UiMessageTone
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.data.qrcode.QrCode
+import com.yunmei.vibe.ui.component.coui.CouiInputDialog
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.dialog.ConfirmResult
@@ -110,13 +117,11 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
-/** 二维码展开/折叠动画时长（200–300ms 区间，与 InstallerX Revived 的手风琴写法一致）。 */
-private const val QR_ANIM_DURATION_MS = 250
-
 @Composable
 fun LockDetailScreen(label: String) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.lock_detail_copied)
     val confirmDialog = rememberConfirmDialog()
     val scope = rememberCoroutineScope()
     // 数据读取全部下沉到 LockDetailViewModel：页面只消费 UiState。
@@ -140,10 +145,16 @@ fun LockDetailScreen(label: String) {
         context.startActivity(Intent.createChooser(send, null))
     }
 
+    val uiMode = LocalUiMode.current
+
     fun copyLink(current: Lock) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("yunmei", current.toShareUrl()))
-        Toast.makeText(context, R.string.lock_detail_copied, Toast.LENGTH_SHORT).show()
+        if (uiMode == UiMode.Coui) {
+            UiMessageBus.send(UiMessage(text = copiedMessage, tone = UiMessageTone.Success))
+        } else {
+            Toast.makeText(context, R.string.lock_detail_copied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     // 只有「已读取完成且确实找不到该门锁」时才返回，避免首帧误弹。
@@ -169,6 +180,12 @@ fun LockDetailScreen(label: String) {
                     dismiss = cancelText,
                 )
                 if (result == ConfirmResult.Confirmed) {
+                    // COUI 的 OverlayDialog 退场是异步的：awaitConfirm 返回时 visible 已置 false，
+                    // 但退场动画才刚开始。先等退场播完再删门锁并返回；取消不需要等。
+                    // Miuix / Material 立即返回（awaitDismissFinished 直接完成），保持旧行为。
+                    if (uiMode == UiMode.Coui) {
+                        confirmDialog.awaitDismissFinished()
+                    }
                     viewModel.removeLock()
                     navigator.pop()
                 }
@@ -180,13 +197,17 @@ fun LockDetailScreen(label: String) {
         onSaveAesKey = { value -> viewModel.setCustomAesKey(value) },
     )
 
-    when (LocalUiMode.current) {
+    when (uiMode) {
         UiMode.Miuix -> LockDetailScreenMiuix(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
-        UiMode.Material -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
+        UiMode.Coui -> LockDetailScreenCoui(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
+        else -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
     }
 
-    if (showAesKey) {
+    // COUI 常驻组合、只切 show：确认/取消后 showAesKey=false 但节点仍在，退场动画能播完；
+    // Miuix / Material 仍靠原来的条件挂载，不读取 show。
+    if (showAesKey || uiMode == UiMode.Coui) {
         AesKeyDialog(
+            show = showAesKey,
             initialValue = current.customAesKey.orEmpty(),
             onDismiss = { showAesKey = false },
             onConfirm = { value ->
@@ -202,7 +223,7 @@ fun LockDetailScreen(label: String) {
  * 「位置」行文案：areaName + buildName + dormName 直接拼接，三个名字都为空时整行隐藏。
  */
 @Composable
-private fun locationTextOf(lock: Lock): String =
+internal fun locationTextOf(lock: Lock): String =
     listOf(lock.areaName, lock.buildName, lock.dormName)
         .filter { it.isNotBlank() }
         .joinToString("")
@@ -214,7 +235,7 @@ private fun locationTextOf(lock: Lock): String =
  * 不要显示成「否」——那会把「不知道」误报成「不支持」。
  */
 @Composable
-private fun protocolTextOf(lock: Lock): String {
+internal fun protocolTextOf(lock: Lock): String {
     val aes = stringResource(
         when (lock.aesSupport) {
             true -> R.string.lock_detail_flag_yes
@@ -232,7 +253,7 @@ private fun protocolTextOf(lock: Lock): String {
         " · " + stringResource(R.string.lock_detail_protocol_pwd, pwd)
 }
 
-private data class LockDetailActions(
+internal data class LockDetailActions(
     val onSetDefault: (Boolean) -> Unit,
     val onDelete: () -> Unit,
     val onShare: () -> Unit,
@@ -832,7 +853,7 @@ private fun QrDialogMiuix(
 }
 
 @Composable
-private fun rememberShareQrImage(lock: Lock): ImageBitmap? {
+internal fun rememberShareQrImage(lock: Lock): ImageBitmap? {
     val image by produceState<ImageBitmap?>(initialValue = null, key1 = lock) {
         value = withContext(Dispatchers.Default) {
             QrCode.bitmap(lock.toShareUrl()).asImageBitmap()
@@ -849,16 +870,22 @@ private fun rememberShareQrImage(lock: Lock): ImageBitmap? {
  * 这样用户可以先粘贴再修改，不会在弹窗里卡住。
  */
 @Composable
-private fun AesKeyDialog(
+internal fun AesKeyDialog(
     initialValue: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    /** 仅 COUI 分支使用：常驻挂载时由它驱动 OverlayInputDialog 的显隐与退场动画。 */
+    show: Boolean = true,
 ) {
     var value by remember(initialValue) { mutableStateOf(initialValue) }
+    // COUI 常驻挂载：每次重新打开（show false→true）都把输入重置为 initialValue；
+    // 输入过程中 show 保持 true、initialValue 不变，effect 不会重跑。Miuix / Material 的
+    // show 恒为 true，仅首次以相同值执行，语义与原来的 remember(initialValue) 一致。
+    LaunchedEffect(show, initialValue) { if (show) value = initialValue }
     val title = stringResource(R.string.lock_detail_aes_key)
     val hint = stringResource(R.string.lock_detail_aes_key_hint)
-    if (LocalUiMode.current == UiMode.Miuix) {
-        OverlayDialog(
+    when (LocalUiMode.current) {
+        UiMode.Miuix -> OverlayDialog(
             show = true,
             title = title,
             summary = hint,
@@ -885,8 +912,30 @@ private fun AesKeyDialog(
                 }
             },
         )
-    } else {
-        AlertDialog(
+
+        UiMode.Coui -> {
+            // 统一走 [CouiInputDialog]（官方 OverlayInputDialog 封装）：材质、模糊、描边、
+            // 圆角、边距与按钮条全部来自中间件，不再单独拼装模糊底色与按钮条。
+            CouiInputDialog(
+                show = show,
+                value = value,
+                onValueChange = { value = it },
+                title = title,
+                label = hint,
+                negative = CouiDialogButtonBarAction(
+                    text = stringResource(R.string.cancel),
+                    onClick = onDismiss,
+                ),
+                positive = CouiDialogButtonBarAction(
+                    text = stringResource(R.string.confirm),
+                    recommended = true,
+                    onClick = { onConfirm(value.trim()) },
+                ),
+                onDismissRequest = onDismiss,
+            )
+        }
+
+        else -> AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(title) },
             text = {

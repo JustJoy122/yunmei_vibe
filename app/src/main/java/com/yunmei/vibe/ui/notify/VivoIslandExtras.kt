@@ -28,7 +28,7 @@ import com.yunmei.vibe.R
  *  - 同一活动最多 10s 刷新一次，超出的更新会被丢弃；
  *  - 超过 2 小时不更新、或单活动总时长超过 8 小时，系统会清除这条原子岛；
  *  - 更新/结束必须复用创建时的 notificationId（「问题排查」一节：核对
- *    `AndroidNotificationNotifyId` 是否与客户端创建原子岛时的 notificationId 相同），见 [notificationId]。
+ *    `AndroidNotificationNotifyId` 是否与客户端创建原子岛时的 notificationId 相同）。
  */
 object VivoIslandExtras {
 
@@ -246,15 +246,6 @@ object VivoIslandExtras {
         builder.setContentText(card.content.ifEmpty { " " })
         return builder
     }
-
-    /**
-     * 同一条活动要用的 notificationId：创建/更新/结束必须是同一个值
-     * （文档「问题排查」一节：核对 AndroidNotificationNotifyId 与客户端创建时的 notificationId 相同）。
-     *
-     * [LiveCard.identifier] 已经是按标题+正文算的稳定串，这里再取哈希成 int。
-     * 只在同一进程生命周期内稳定，跨进程重启后同一张卡片重启出来的 id 也会一致（字符串哈希是确定的）。
-     */
-    fun notificationId(card: LiveCard, key: String): Int = card.identifier(key).hashCode()
 
     // ---------------------------------------------------------------- internals
 

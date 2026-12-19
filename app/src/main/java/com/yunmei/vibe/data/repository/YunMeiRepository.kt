@@ -216,8 +216,6 @@ class YunMeiRepository(
         typeName = this["typeName"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
     )
 
-    private fun JsonObject.aesSupportOf(): Boolean? = flagOf("aesSupport")
-
     /**
      * 解析型号表里的布尔能力。
      *

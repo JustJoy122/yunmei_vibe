@@ -8,6 +8,17 @@
 
 package com.yunmei.vibe.ui.component.common
 
+import androidx.compose.foundation.layout.BoxScope
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
+import io.github.suqi8.coui.kmp.blur.TopAppBarGlow as CouiTopAppBarGlow
+import com.yunmei.vibe.ui.component.coui.LocalCouiBackdrop
+import io.github.suqi8.coui.kmp.basic.TopAppBar as CouiTopAppBar
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.basic.IconButton as CouiIconButton
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.basic.ArrowRight
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -39,6 +50,10 @@ import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import io.github.suqi8.coui.kmp.basic.TopAppBarDefaults as CouiTopAppBarDefaults
+import androidx.compose.ui.unit.dp
 
 /**
  * 顶栏滚动行为的持有者。
@@ -52,17 +67,30 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 sealed interface AppTopBarState {
     class Material(val scrollBehavior: TopAppBarScrollBehavior) : AppTopBarState
     class Miuix(val scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior) : AppTopBarState
+
+    /**
+     * COUI 分支不持有滚动行为：COUI 的 `TopAppBar` 折叠依赖它自己的
+     * `ScrollBehavior`（`coui-ui` 目前没有对外暴露 remember 工厂），
+     * 因此这里先使用不折叠的 `SmallTopAppBar`。
+     */
+    class Coui(
+        val scrollBehavior: io.github.suqi8.coui.kmp.basic.ScrollBehavior,
+        /** COUI 17 设置首页的大标题样式：116dp 高、40sp 标题、24dp 侧边距。18dp 底边距。 */
+        val settingsHome: Boolean = false,
+    ) : AppTopBarState
 }
 
 /** 按当前界面模式创建对应的顶栏状态。 */
 @Composable
-fun rememberAppTopBarState(): AppTopBarState {
+fun rememberAppTopBarState(settingsHome: Boolean = false): AppTopBarState {
     return when (LocalUiMode.current) {
         UiMode.Material -> AppTopBarState.Material(
             TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
         )
 
-        UiMode.Miuix -> AppTopBarState.Miuix(MiuixScrollBehavior())
+        UiMode.Coui -> AppTopBarState.Coui(COUIScrollBehavior(), settingsHome = settingsHome)
+
+        else -> AppTopBarState.Miuix(MiuixScrollBehavior())
     }
 }
 
@@ -81,12 +109,14 @@ fun rememberAppTopBarState(): AppTopBarState {
 fun AppTopBar(
     title: String,
     state: AppTopBarState,
+    modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     barColor: Color? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     when (state) {
         is AppTopBarState.Material -> LargeFlexibleTopAppBar(
+            modifier = modifier,
             navigationIcon = {
                 if (onBack != null) {
                     IconButton(onClick = onBack) {
@@ -106,7 +136,60 @@ fun AppTopBar(
             scrollBehavior = state.scrollBehavior,
         )
 
+        is AppTopBarState.Coui -> {
+            // 官方 `AppPage.kt:325-341`：录进 backdrop 的页面，顶栏底色透明、由凝光层画材质，
+            // 并关掉分隔线（`AppBarBlurHelper.syncAppBarDividerWithMaterialBlur` 的行为）。
+            // 透明底成立的前提是内容从屏幕顶端开始、会滚到顶栏下方——那正是模板现在的布局。
+            val backdrop = LocalCouiBackdrop.current
+            val glow: (@Composable BoxScope.() -> Unit)? = if (backdrop != null) {
+                {
+                    CouiTopAppBarGlow(
+                        backdrop = backdrop,
+                        scrollOffsetPx = state.scrollBehavior.glowScrollOffsetPx(),
+                        isDark = COUITheme.colorScheme.isDark,
+                        baseColor = COUITheme.colorScheme.backgroundWithCard,
+                        enabled = true,
+                    )
+                }
+            } else {
+                null
+            }
+            CouiTopAppBar(
+                modifier = modifier,
+                title = title,
+                largeTitle = title,
+                color = barColor ?: if (backdrop != null) {
+                    Color.Transparent
+                } else {
+                    COUITheme.colorScheme.backgroundWithCard
+                },
+                glow = glow,
+                showDivider = false,
+                // COUI 17 设置首页的大标题尺寸（官方 AppPage.kt:370-376）。
+                expandedHeight = if (state.settingsHome) 116.dp else CouiTopAppBarDefaults.ExpandedHeight,
+                largeTitleFontSize = if (state.settingsHome) 40.sp else CouiTopAppBarDefaults.largeTitleFontSize(),
+                titlePadding = if (state.settingsHome) 24.dp else Dp.Unspecified,
+                largeTitleBottomMargin = if (state.settingsHome) 18.dp else Dp.Unspecified,
+                scrollBehavior = state.scrollBehavior,
+                navigationIcon = {
+                    if (onBack != null) {
+                        CouiIconButton(onClick = onBack) {
+                            // COUI 没有单独的返回箭头：官方 Demo 用 ArrowRight 水平翻转，
+                            // 见 example ListDetailLayoutDemo.kt:300-305。
+                            CouiIcon(
+                                imageVector = COUIIcons.Basic.ArrowRight,
+                                contentDescription = null,
+                                modifier = Modifier.graphicsLayer { scaleX = -1f },
+                            )
+                        }
+                    }
+                },
+                actions = actions,
+            )
+        }
+
         is AppTopBarState.Miuix -> MiuixTopAppBar(
+            modifier = modifier,
             color = barColor ?: colorScheme.surface,
             title = title,
             navigationIcon = {
@@ -141,5 +224,8 @@ fun Modifier.appTopBarNestedScroll(state: AppTopBarState): Modifier {
     return when (state) {
         is AppTopBarState.Material -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
         is AppTopBarState.Miuix -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
+
+        // COUI 使用不折叠的 SmallTopAppBar，内容不需要接嵌套滚动。
+        is AppTopBarState.Coui -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
     }
 }

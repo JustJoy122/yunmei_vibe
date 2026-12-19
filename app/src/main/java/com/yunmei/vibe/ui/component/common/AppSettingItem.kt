@@ -9,16 +9,18 @@
 package com.yunmei.vibe.ui.component.common
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.core.AppHaptics
+import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
+import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
+import io.github.suqi8.coui.kmp.preference.SwitchPreference as CouiSwitchPreference
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -29,13 +31,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 对外参数与调用姿势固定：图标 + 标题 + 说明 + 选中态 + 切换回调。
  * 内部不做任何自绘：
  * - Material 下走 [SegmentedSwitchItem]，由它负责分段卡片外观、行高与触感；
+ * - COUI 下走 COUI 原生 `SwitchPreference`，由它负责行内边距、按下态与触感；
  * - Miuix 下走 miuix 的 [SwitchPreference]，由它负责卡片行、开关动画与内边距。
  *
- * 两种模式下「点行任意位置」都能切换，这是两个原生组件本来就有的行为，
+ * 三种模式下「点行任意位置」都能切换，这是原生组件本来就有的行为，
  * 不是本层额外加的。
  */
 @Composable
 fun AppSettingItem(
+    modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     title: String,
     summary: String? = null,
@@ -56,10 +60,31 @@ fun AppSettingItem(
             onCheckedChange = onCheckedChange,
         )
 
-        UiMode.Miuix -> {
-            val context = LocalContext.current
+        // COUI 的 SwitchPreference 内部已调用 rememberCouiHaptic()，
+        // 这里不能再播 AppHaptics，否则一次点击会震两下。
+        UiMode.Coui -> CouiSwitchPreference(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            title = title,
+            modifier = modifier,
+            summary = summary,
+            startAction = icon?.let {
+                {
+                    CouiIcon(
+                        imageVector = it,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            },
+            enabled = enabled,
+        )
+
+        else -> {
+            val context = androidx.compose.ui.platform.LocalContext.current
             SwitchPreference(
                 title = title,
+                modifier = modifier,
                 summary = summary,
                 startAction = icon?.let {
                     {

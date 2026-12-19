@@ -29,7 +29,4 @@ data class LiveCard(
     val normalizedPercent: Int get() = (percent ?: 0).coerceIn(0, 100)
 
     val islandTitle: String get() = shortText.ifEmpty { title }
-
-    /** 供各厂商做「同一张卡片的强标识」，避免更新落到别人的通知上。 */
-    fun identifier(key: String): String = "${key}_${title.hashCode()}_${content.hashCode()}"
 }

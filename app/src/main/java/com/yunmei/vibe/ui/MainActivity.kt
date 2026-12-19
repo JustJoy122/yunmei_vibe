@@ -1,8 +1,12 @@
 package com.yunmei.vibe.ui
 
+import io.github.suqi8.coui.kmp.basic.Scaffold as CouiScaffold
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import androidx.compose.foundation.background
 import androidx.compose.runtime.mutableIntStateOf
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.navigation.PendingLockImport
+import com.yunmei.vibe.ui.util.LatestVersionInfo
 import com.yunmei.vibe.ui.util.NotificationDowngrade
 import com.yunmei.vibe.ui.util.UpdateDownloadState
 import top.yukonga.miuix.kmp.utils.PagerFlingTrackerConnection
@@ -28,6 +32,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
@@ -67,11 +72,17 @@ import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 import com.yunmei.vibe.ui.animation.predictiveback.installerNavTransition
 import com.yunmei.vibe.ui.component.bottombar.BottomBar
+import com.yunmei.vibe.ui.component.coui.CouiBackdropHost
+import com.yunmei.vibe.ui.component.coui.CouiBottomBarState
+import com.yunmei.vibe.ui.component.coui.LocalCouiBottomBarState
+import com.yunmei.vibe.ui.component.coui.couiRecordBackdrop
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop as CouiLayerBackdrop
 import com.yunmei.vibe.ui.component.bottombar.MainPagerState
 import com.yunmei.vibe.ui.component.bottombar.SideRail
 import com.yunmei.vibe.ui.component.bottombar.rememberMainPagerState
 import com.yunmei.vibe.ui.component.dialog.UpdateDialog
 import com.yunmei.vibe.ui.component.message.GlobalMessageHost
+import com.yunmei.vibe.ui.component.message.LocalGlobalMessageHostProvided
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Navigator
 import com.yunmei.vibe.ui.navigation.PendingRouteHolder
@@ -244,20 +255,58 @@ class MainActivity : ComponentActivity() {
                         viewModel.retryPendingInstall()
                         onPauseOrDispose { }
                     }
-                    latestVersion?.let { info ->
-                        UpdateDialog(
-                            info = info,
-                            state = updateDownloadState,
-                            onSkip = viewModel::skipCurrentVersion,
-                            onLater = viewModel::dismissUpdate,
-                            onPrimary = {
-                                if (updateDownloadState is UpdateDownloadState.Ready) {
-                                    viewModel.installReadyUpdate()
-                                } else {
-                                    viewModel.startUpdateDownload()
-                                }
-                            },
-                        )
+                    // COUI：latestVersion 置空（稍后 / 跳过 / 安装成功）时不能立刻移除节点，
+                    // 否则 OverlayDialog 的退场动画被截断。这里缓存最近一次非空更新信息与状态快照，
+                    // 常驻组合 UpdateDialog，只把 show 改成 latestVersion != null。
+                    var lastUpdateInfo by remember { mutableStateOf<LatestVersionInfo?>(null) }
+                    var lastUpdateState by remember { mutableStateOf(updateDownloadState) }
+                    if (latestVersion != null) {
+                        lastUpdateInfo = latestVersion
+                        lastUpdateState = updateDownloadState
+                    }
+                    val updateDialog: @Composable () -> Unit = {
+                        if (uiMode == UiMode.Coui) {
+                            val info = latestVersion ?: lastUpdateInfo
+                            if (info != null) {
+                                UpdateDialog(
+                                    info = info,
+                                    state = if (latestVersion != null) updateDownloadState else lastUpdateState,
+                                    onSkip = viewModel::skipCurrentVersion,
+                                    onLater = viewModel::dismissUpdate,
+                                    onPrimary = {
+                                        if (updateDownloadState is UpdateDownloadState.Ready) {
+                                            viewModel.installReadyUpdate()
+                                        } else {
+                                            viewModel.startUpdateDownload()
+                                        }
+                                    },
+                                    show = latestVersion != null,
+                                    onDismissFinished = {
+                                        // 退场播完后清掉视觉快照；期间若已有新版本则不动。
+                                        if (latestVersion == null) {
+                                            lastUpdateInfo = null
+                                            lastUpdateState = UpdateDownloadState.Idle
+                                        }
+                                    },
+                                )
+                            }
+                        } else {
+                            latestVersion?.let { info ->
+                                UpdateDialog(
+                                    info = info,
+                                    state = updateDownloadState,
+                                    onSkip = viewModel::skipCurrentVersion,
+                                    onLater = viewModel::dismissUpdate,
+                                    onPrimary = {
+                                        if (updateDownloadState is UpdateDownloadState.Ready) {
+                                            viewModel.installReadyUpdate()
+                                        } else {
+                                            viewModel.startUpdateDownload()
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                     // 稳定化 NavDisplay 参数：主题热切换（莫奈开关等）时参数引用保持不变，
                     // NavDisplay 被 strong skipping 跳过，避免导航场景/手势状态 churn
@@ -307,6 +356,8 @@ class MainActivity : ComponentActivity() {
                     val navBackdropColor = when (uiMode) {
                         UiMode.Material -> MaterialTheme.colorScheme.surfaceContainer
                         UiMode.Miuix -> MiuixTheme.colorScheme.surface
+                        // 实验分支：COUI 页面底色取自 COUI 主题，导航裁剪底色跟随它。
+                        UiMode.Coui -> COUITheme.colorScheme.background
                     }
                     val navEffects = remember(navCornerRadius, roundAllCorners, navBackdropColor) {
                         NavDisplayEffects(
@@ -411,12 +462,44 @@ class MainActivity : ComponentActivity() {
                     when (uiMode) {
                         // 外层 Scaffold 只负责铺底色：不应用它的 paddingValues、也不消费窗口 insets，
                         // 否则内层二级页的 Scaffold 拿到的 safeDrawing 会被扣成 0，标题栏会钻到状态栏下面。
-                        UiMode.Material -> androidx.compose.material3.Scaffold(
-                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                        ) { navDisplay() }
-                        UiMode.Miuix -> Scaffold(
-                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                        ) { navDisplay() }
+                        UiMode.Material -> {
+                            updateDialog()
+                            androidx.compose.material3.Scaffold(
+                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                            ) { navDisplay() }
+                        }
+                        UiMode.Miuix -> {
+                            updateDialog()
+                            Scaffold(
+                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                            ) { navDisplay() }
+                        }
+                        // COUI：外层用官方 Scaffold 铺主题底色，并充当全应用的弹层宿主。
+                        // 页面自己的 COUI Scaffold 只负责页内弹层；页面之外（rememberConfirmDialog
+                        // 这类在模板外组合的确认框）需要渲染到根 Scaffold 的弹层列表里才能显示。
+                        //
+                        // 材质：弹层宿主在根 Scaffold 内部，只有根这一层也提供 [CouiBackdropHost]，
+                        // 在页面模板之外组合的弹层（门锁详情的删除确认 / AES 密钥框、开锁设置的
+                        // 三级危险警告、根级更新弹窗）才能拿到 LocalCouiBackdrop，进而启用
+                        // couiDialogBlur / 透明底 / 材质描边；否则它们只能退化成纯色不透明面板。
+                        // 录制的范围是 navDisplay 的全部内容（整页，不含弹层自身），由外层
+                        // CouiBackdropHost 的 LayerBackdrop 承载。
+                        UiMode.Coui -> CouiBackdropHost { backdrop ->
+                            CouiScaffold(
+                                modifier = Modifier.fillMaxSize(),
+                                containerColor = COUITheme.colorScheme.background,
+                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .couiRecordBackdrop(backdrop),
+                                ) {
+                                    navDisplay()
+                                    updateDialog()
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -510,6 +593,7 @@ fun MainScreen(
     val surfaceColor = when (uiMode) {
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
         UiMode.Miuix -> MiuixTheme.colorScheme.surface
+        UiMode.Coui -> COUITheme.colorScheme.background
     }
     val blurBackdrop = rememberBlurBackdrop(enableBlur)
 
@@ -549,10 +633,13 @@ fun MainScreen(
     val useNavigationRail = isLandscape && !(uiMode == UiMode.Miuix && enableFloatingBottomBar)
 
     CompositionLocalProvider(
-        LocalMainPagerState provides mainPagerState
+        LocalMainPagerState provides mainPagerState,
+        // 主外壳各主题分支的 Scaffold 都挂了 GlobalMessageHost，
+        // 标记后嵌套的 COUI 页面模板不再挂第二个宿主，防止争抢 UiMessageBus。
+        LocalGlobalMessageHostProvided provides true,
     ) {
         val contentReady = true
-        val pagerContent = @Composable { bottomInnerPadding: Dp ->
+        val pagerContent = @Composable { bottomInnerPadding: Dp, couiBackdrop: CouiLayerBackdrop? ->
             Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
                 HorizontalPager(
                     // 页面切换手势三档：Native / CrossAxisInterceptor / TapToHalt（miuix 的 PagerInterceptionMode）
@@ -564,6 +651,7 @@ fun MainScreen(
                             flingTracker = pagerFlingTracker,
                             enabled = userScrollEnabled,
                         )
+                        .couiRecordBackdrop(couiBackdrop)
                         .then(if (enableFloatingBottomBar && enableFloatingBottomBarBlur) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 1 else 0,
@@ -599,7 +687,7 @@ fun MainScreen(
                                 .weight(1f)
                                 .consumeWindowInsets(startInsets)
                         ) {
-                            pagerContent(navBarBottomPadding)
+                            pagerContent(navBarBottomPadding, null)
                         }
                     }
                 }
@@ -616,13 +704,31 @@ fun MainScreen(
                                 .weight(1f)
                                 .consumeWindowInsets(startInsets)
                         ) {
-                            pagerContent(navBarBottomPadding)
+                            pagerContent(navBarBottomPadding, null)
+                        }
+                    }
+                }
+
+                UiMode.Coui -> CouiScaffold(
+                    snackbarHost = { GlobalMessageHost() },
+                    containerColor = COUITheme.colorScheme.background,
+                ) { _ ->
+                    Row {
+                        SideRail(
+                            blurBackdrop = blurBackdrop,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .consumeWindowInsets(startInsets)
+                        ) {
+                            pagerContent(navBarBottomPadding, null)
                         }
                     }
                 }
             }
         } else {
-            val bottomBar = @Composable {
+            val bottomBar = @Composable { couiBackdrop: CouiLayerBackdrop? ->
                 Box(
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -630,6 +736,7 @@ fun MainScreen(
                         blurBackdrop = blurBackdrop,
                         backdrop = backdrop,
                         modifier = Modifier.align(Alignment.BottomCenter),
+                        couiBackdrop = couiBackdrop,
                     )
                 }
             }
@@ -637,17 +744,41 @@ fun MainScreen(
             when (uiMode) {
                 UiMode.Material -> androidx.compose.material3.Scaffold(
                     snackbarHost = { GlobalMessageHost() },
-                    bottomBar = bottomBar,
+                    bottomBar = { bottomBar(null) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ) { innerPadding ->
-                    pagerContent(innerPadding.calculateBottomPadding())
+                    pagerContent(innerPadding.calculateBottomPadding(), null)
                 }
 
-                UiMode.Miuix -> Scaffold(
+                // COUI：外壳录一份「不含底栏」的页面层交给浮动底栏采样（凝光 + 背景模糊），
+                // 同时把底栏可见性下发给页面，面板打开时底栏让位，避免面板被底栏压住。
+                UiMode.Coui -> CouiBackdropHost { couiBackdrop ->
+                    val couiBottomBarState = remember { CouiBottomBarState() }
+                    // 弹层打开时底栏让位，Scaffold 的 innerPadding.bottom 会从底栏高度塌成系统栏 inset。
+                    // 这里只把底部 inset 往大里记（底栏可见时是底栏高度，隐藏时是系统栏 inset），
+                    // 页面始终用这个缓存值，底部留白不随弹层开关变化；
+                    // 否则列表底部 padding 突然变小，滚动位置会被 anchor 调整而跳动。
+                    val pageBottomPadding = remember { mutableStateOf(0.dp) }
+                    CompositionLocalProvider(LocalCouiBottomBarState provides couiBottomBarState) {
+                        CouiScaffold(
+                            snackbarHost = { GlobalMessageHost() },
+                            bottomBar = { if (!couiBottomBarState.hidden) bottomBar(couiBackdrop) },
+                            containerColor = COUITheme.colorScheme.background,
+                        ) { innerPadding ->
+                            val innerBottomPadding = innerPadding.calculateBottomPadding()
+                            if (innerBottomPadding > pageBottomPadding.value) {
+                                pageBottomPadding.value = innerBottomPadding
+                            }
+                            pagerContent(pageBottomPadding.value, couiBackdrop)
+                        }
+                    }
+                }
+
+                else -> Scaffold(
                     snackbarHost = { GlobalMessageHost() },
-                    bottomBar = bottomBar,
+                    bottomBar = { bottomBar(null) },
                 ) { innerPadding ->
-                    pagerContent(innerPadding.calculateBottomPadding())
+                    pagerContent(innerPadding.calculateBottomPadding(), null)
                 }
             }
         }

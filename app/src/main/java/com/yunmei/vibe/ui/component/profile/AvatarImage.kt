@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 
 /**
@@ -40,7 +41,7 @@ object AvatarImage {
 
         val square = cropSquare(decoded)
         val scaled = if (square.width > TARGET_SIZE) {
-            Bitmap.createScaledBitmap(square, TARGET_SIZE, TARGET_SIZE, true)
+            square.scale(TARGET_SIZE, TARGET_SIZE)
         } else {
             square
         }

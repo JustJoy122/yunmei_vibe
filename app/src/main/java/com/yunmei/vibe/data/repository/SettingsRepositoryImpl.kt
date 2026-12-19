@@ -98,9 +98,10 @@ class SettingsRepositoryImpl : SettingsRepository {
         }
         set(value) = prefs.edit { putBoolean("enable_floating_bottom_bar_blur", value) }
 
+    /** 页面缩放：读取侧与写入侧都夹到 0.8~1.1，历史越界值不会让整页密度失真。 */
     override var pageScale: Float
-        get() = prefs.getFloat(SettingsPrefs.PAGE_SCALE, 1.0f)
-        set(value) = prefs.edit { putFloat(SettingsPrefs.PAGE_SCALE, value) }
+        get() = prefs.getFloat(SettingsPrefs.PAGE_SCALE, 1.0f).coerceIn(0.8f, 1.1f)
+        set(value) = prefs.edit { putFloat(SettingsPrefs.PAGE_SCALE, value.coerceIn(0.8f, 1.1f)) }
 
     /** 开门记录上报：官方客户端开门成功即上报，这里默认开启，失败只打日志不补传。 */
     override var enableRecordUpload: Boolean

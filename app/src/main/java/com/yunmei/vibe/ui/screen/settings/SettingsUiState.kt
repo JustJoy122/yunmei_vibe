@@ -21,7 +21,7 @@ data class SettingsUiState(
      */
     val couiDarkStyle: String? = null,
     val keyColor: Int = 0,
-    val colorStyle: String = PaletteStyle.TonalSpot.name,
+    val colorStyle: String = PaletteStyle.TonalSpot.toString(),
     val colorSpec: String = ColorSpec.SpecVersion.Default.name,
     val enablePredictiveBack: Boolean = false,
     val enableSwipeDismiss: Boolean = true,

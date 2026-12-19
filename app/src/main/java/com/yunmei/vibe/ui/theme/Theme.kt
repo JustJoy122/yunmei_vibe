@@ -95,11 +95,9 @@ object ThemeController {
 
         val colorMode = ColorMode.fromValue(colorModeValue)
         val keyColor = prefs.getInt(SettingsPrefs.KEY_COLOR, 0)
-        val paletteStyleStr = prefs.getString(SettingsPrefs.COLOR_STYLE, PaletteStyle.TonalSpot.name)
-        // 偏好里可能是旧版本/非法枚举名：用 runCatching 兜底，异常时回落默认值（TonalSpot 同时是偏好默认值）。
-        val paletteStyle = runCatching {
-            PaletteStyle.valueOf(paletteStyleStr ?: PaletteStyle.TonalSpot.name)
-        }.getOrDefault(PaletteStyle.TonalSpot)
+        val paletteStyleStr = prefs.getString(SettingsPrefs.COLOR_STYLE, PaletteStyle.TonalSpot.toString())
+        // 偏好里可能是旧版本/非法风格名：解析失败时回落默认值（TonalSpot 同时是偏好默认值）。
+        val paletteStyle = paletteStyleStr?.let { PaletteStyle.fromNameOrNull(it) } ?: PaletteStyle.TonalSpot
         val colorSpecStr = prefs.getString(SettingsPrefs.COLOR_SPEC, ColorSpec.SpecVersion.Default.name)
         // 同上：默认值取 ColorSpec.SpecVersion.Default（与偏好默认值一致）。
         val colorSpec = runCatching {

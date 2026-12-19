@@ -11,7 +11,7 @@
 | UI | Material 3 | 1.5.0-alpha26 |
 | UI | Miuix（`top.yukonga.miuix.kmp`） | 0.9.4 |
 | UI | COUI（`io.github.suqi8.coui.kmp`；模块 `coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference`；实验性、可选） | 2.3.0 |
-| 取色 | materialKolor（Monet 动态取色） | 5.0.1 |
+| 取色 | materialKolor（Monet 动态取色，`material-kolor-material3`） | 6.1.0 |
 | 导航 | miuix-nav（`top.yukonga.miuix.kmp:miuix-nav-android`） / NavigationEvent | 0.9.4 / 1.2.0 |
 | 架构组件 | AndroidX Lifecycle / Activity Compose / Core KTX | 2.11.1 / 1.13.1 / 1.20.0 |
 | 测试 | androidx.test `ext:junit` / `runner` | 1.3.0 / 1.7.0 |
@@ -105,7 +105,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 > lint 基线条目数：`app/lint-baseline.xml` 当前共 **29 条** `<issue>`（2026-12-19 按该文件计数）；最近 lint 报告以构建产物 `app/build/reports/lint-results-debug.*` 为准，本文档不声明构建结果。
 
 UI 依赖组合（compose-bom 2026.08.00 → Compose 1.12.0 稳定版、material3 1.5.0-alpha26、
-miuix 0.9.4 正式版、COUI 2.3.0（实验性、可选）、materialKolor 5.0.1、NavigationEvent 1.2.0）以 `gradle/libs.versions.toml` 为准；
+miuix 0.9.4 正式版、COUI 2.3.0（实验性、可选）、materialKolor 6.1.0、NavigationEvent 1.2.0）以 `gradle/libs.versions.toml` 为准；
 构建与真机表现以实际运行结果为准。
 
 > [!WARNING]
@@ -302,7 +302,7 @@ app/src/main/java/com/yunmei/vibe/
 | --- | --- | --- |
 | Miuix（`top.yukonga.miuix.kmp:*`） | 0.9.4 | 与 Compose BOM / material3、Kotlin、AGP 强绑定；patch 也可能改 API |
 | COUI（`io.github.suqi8.coui.kmp:*`） | 2.3.0 | 与 Compose / Kotlin 编译链强绑定；视觉校准需真机回归 |
-| materialKolor（`com.materialkolor:*`） | 5.0.1 | 6.1.0 引入模块拆分 / SPEC_2025，暂缓升级；需人工同步并完整构建验证 |
+| materialKolor（`com.materialkolor:material-kolor-material3`） | 6.1.0 | 与 COUI 传递依赖的 `material-color-utilities` 6.1.0 对齐；使用 `material3` 坐标、`PaletteStyle` 非枚举 API 与默认 SPEC_2025 口径，人工升级需完整构建与真机回归 |
 | Compose BOM（`androidx.compose:compose-bom`） | 2026.08.00 | 需先升 compileSdk 37.1 并迁移 Material3 废弃 API（见「技术债」），暂不自动追随 |
 | Material 3（`androidx.compose.material3:*`） | 1.5.0-alpha26 | 与 Compose BOM、Compose 编译器绑定，随 BOM 人工评估 |
 | Kotlin（`org.jetbrains.kotlin:*`） | 2.4.10 | 与 Compose 编译器插件（同版本）及 AGP 强绑定 |
@@ -356,6 +356,7 @@ app/src/main/java/com/yunmei/vibe/
 
 ### 技术债
 
+- **Miuix 0.9.4 与 material-color-utilities 6.1.0 的兼容层**：COUI 2.3.0 传递依赖 `material-color-utilities:6.1.0`，而 Miuix 0.9.4 的 `ThemeController.colorsFromSeed` 仍引用旧的 `com.materialkolor.scheme.DynamicScheme`，在 Monet 分支（含 `platformDynamicColors` 的系统调色板与低版本回退）会触发 `NoClassDefFoundError`。`ui/theme/MiuixTheme.kt` 与 `ui/screen/subsettings/VisualAndThemeMiuix.kt` 的预览已绕开 `ThemeController` 的 Monet 分支：手选强调色或开启莫奈时由 `material-kolor-material3` 生成明暗两套 MD3 配色并映射覆盖，ThemeController 只走 System / Light / Dark 静态分支。升级 Miuix 到已迁移 materialKolor 6 的版本后可重新评估移除该兼容层。
 - **跳板 Activity**：5 个跳板（`ui/sign/SignShortcutActivity`、`ui/sign/SignTrampolineActivity`、`ui/sign/SignSettingsTrampolineActivity`、`ui/unlock/UnlockShortcutActivity`、`ui/unlock/UnlockTrampolineActivity`）统一继承公共基类 `ui/util/TrampolineActivity.kt`（令牌校验、通知权限判定、蓝牙权限判定、前台启动服务 + finish、启动系统页 + finish）；剩余差异仅各跳板自己的 action 常量与权限补齐流程。
 - **占位通知**：`ui/sign/SignService` 与 `ui/unlock/UnlockService` 共用 `ui/util/ForegroundNotification.kt` 的 `ForegroundPlaceholder.startThenRemove(...)`（占位通知 → startForeground → 移除前台通知；`stopSelf` 仍在调用方，时序不变）。
 - **备份格式版本**：备份与还原在三主题设置页均经 `BackupRestoreEntry()` 提供入口；`BackupEnvelope.CURRENT_SCHEMA_VERSION` 为 2。旧版（schemaVersion 1）备份仍可读取，缺失字段按默认值补齐；当前仅拒绝 `schemaVersion` 高于当前版本的备份文件，**尚无版本迁移逻辑，迁移策略待定**。
@@ -364,7 +365,7 @@ app/src/main/java/com/yunmei/vibe/
 - **依赖升级评估与暂缓（当前结论）**：
   - **FastBle 2.4.0（评估项，当前不升级）**：2.4.0 仅发布于 JitPack，项目自 2021 年后无更新；当前只有 `data/ble/UnlockManager.kt` 使用 FastBle（2.3.4，本地 AAR）。2.4.0 与 2.3.4 的差异及 CVE 情况待评估，评估完成前不升级。
   - **可评估但不执行的 patch 升级**：Kotlin 2.4.21、AGP 9.5.3、Gradle 9.9.4 均为 patch 版本，需人工同步并完整构建 + 真机验证；本期不执行。
-  - **暂缓不动**：Miuix 0.9.5-rc06（rc 预发布）、Compose BOM 2026.12.00、material3 1.5.0、Kotlin 2.5.0、materialKolor 6.1.0（模块拆分 / SPEC_2025）、FastBle 2.4.0。
+  - **暂缓不动**：Miuix 0.9.5-rc06（rc 预发布）、Compose BOM 2026.12.00、material3 1.5.0、Kotlin 2.5.0、FastBle 2.4.0。
 
 ## 说明
 

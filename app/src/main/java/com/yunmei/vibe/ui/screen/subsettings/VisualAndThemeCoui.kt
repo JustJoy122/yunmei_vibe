@@ -248,14 +248,14 @@ internal fun VisualAndThemeCoui(
                     )
                 }
                 item {
-                    val styles = PaletteStyle.entries
+                    val styles = PaletteStyle.KnownStyles
                     AppDropdown(
                         icon = COUIIcons.Theme,
                         title = stringResource(R.string.settings_color_style),
-                        items = styles.map { it.name },
+                        items = styles.map { it.toString() },
                         selectedIndex = styles.indexOf(colorStyle),
                         onItemSelected = { index ->
-                            actions.onSetColorStyle(styles[index].name)
+                            actions.onSetColorStyle(styles[index].toString())
                         },
                     )
                 }

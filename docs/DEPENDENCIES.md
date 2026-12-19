@@ -18,7 +18,7 @@
 | [Material 3](https://developer.android.com/develop/ui/compose/designsystems/material3) | 1.5.0-alpha26 | Material 3 Expressive 界面 |
 | [Miuix](https://github.com/compose-miuix-ui/miuix) | 0.9.4 | `miuix-ui` / `miuix-icons` / `miuix-blur` / `miuix-preference` / `miuix-nav`（GitHub Packages） |
 | COUI（`io.github.suqi8.coui.kmp`） | 2.3.0 | 实验性、可选；`coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference`。与 Compose / Kotlin 编译链强绑定，由人工同步升级并做真机视觉回归（见 [开发文档](DEVELOPMENT.md#人工升级清单)） |
-| [materialKolor](https://github.com/jordond/materialkolor) | 5.0.1 | Monet 动态取色与配色方案生成；由人工同步升级，6.1.0 因模块拆分 / SPEC_2025 暂缓（见 [开发文档](DEVELOPMENT.md#技术债)） |
+| [materialKolor](https://github.com/jordond/materialkolor) | 6.1.0 | Monet 动态取色与配色方案生成；引入 `material-kolor-material3`（含 core），与 COUI 2.3.0 传递的 `material-color-utilities` 6.1.0 对齐；由人工同步升级（见 [开发文档](DEVELOPMENT.md#人工升级清单)） |
 
 ## 导航与架构组件
 

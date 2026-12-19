@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
-import com.materialkolor.rememberDynamicColorScheme
+import com.materialkolor.material3.rememberDynamicColorScheme
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -38,7 +38,7 @@ fun MiuixTemplateTheme(
     val colorSpec = appSettings.colorSpec
 
     val miuixPaletteStyle = try {
-        ThemePaletteStyle.valueOf(colorStyle.name)
+        ThemePaletteStyle.valueOf(colorStyle.toString())
     } catch (_: Exception) {
         ThemePaletteStyle.TonalSpot
     }
@@ -49,27 +49,23 @@ fun MiuixTemplateTheme(
         ThemeColorSpec.Spec2021
     }
 
-    // 强调色优先：只要用户选了自定义强调色（keyColor != 0），无论莫奈开关是否开启、
-    // 无论系统版本如何，都把该颜色作为种子色传给 ThemeController，覆盖 Miuix 自带默认种子。
-    // 没有手选色且开启了莫奈时才读系统动态取色；低版本（< Android 12）没有动态取色能力，
-    // 此时回落到静态色板（keyColor = null）。
-    val resolvedKeyColor: Color? = when {
+    // materialKolor 6.1.0（COUI 2.3.0 的传递依赖）与 Miuix 0.9.4 的旧 scheme.DynamicScheme
+    // 不兼容。Miuix 的 ThemeController 在 Monet 分支（含 platformDynamicColors 的系统调色板
+    // 与低版本回退）仍可能调用旧 colorsFromSeed，因此这里完全绕开库内动态取色：
+    // 用 material-kolor-material3 推导明暗两套 MD3 配色并映射覆盖，ThemeController 只走
+    // System / Light / Dark 静态分支。未开启莫奈且未手选强调色时沿用 Miuix 默认色板。
+    val dynamicByMonet = appSettings.colorMode.isMonet && isDynamicColorSupported
+    val lightSeed: Color? = when {
         appSettings.keyColor != 0 -> Color(appSettings.keyColor)
-        appSettings.colorMode.isMonet && isDynamicColorSupported ->
-            dynamicBaseColorScheme(context, darkTheme).primary
+        dynamicByMonet -> dynamicBaseColorScheme(context, false).primary
         else -> null
     }
-
-    // 低版本（< Android 12）没有系统动态取色。Miuix 的 Monet 模式在这类机型上实测不保证
-    // 用传入的 keyColor 生成配色（强调色看起来“没生效”），所以这里彻底绕开库内部的莫奈分支：
-    // 自己用 material-kolor 从强调色推导明暗两套 MD3 配色，再映射成 Miuix 的 Colors，
-    // 通过 lightColors/darkColors 直接覆盖，色彩模式回落到普通 Light/Dark。
-    val customSeed = if (!isDynamicColorSupported && appSettings.keyColor != 0) {
-        Color(appSettings.keyColor)
-    } else {
-        null
+    val darkSeed: Color? = when {
+        appSettings.keyColor != 0 -> Color(appSettings.keyColor)
+        dynamicByMonet -> dynamicBaseColorScheme(context, true).primary
+        else -> null
     }
-    val seedLightScheme: ColorScheme? = customSeed?.let { seed ->
+    val seedLightScheme: ColorScheme? = lightSeed?.let { seed ->
         rememberDynamicColorScheme(
             seedColor = seed,
             isDark = false,
@@ -78,7 +74,7 @@ fun MiuixTemplateTheme(
             specVersion = colorSpec.effectiveFor(colorStyle),
         )
     }
-    val seedDarkScheme: ColorScheme? = customSeed?.let { seed ->
+    val seedDarkScheme: ColorScheme? = darkSeed?.let { seed ->
         rememberDynamicColorScheme(
             seedColor = seed,
             isDark = true,
@@ -106,23 +102,15 @@ fun MiuixTemplateTheme(
     ) {
         ThemeController(
             when {
-                // 低版本手选了强调色：用自建色板，不再让库走莫奈分支。
                 customLightColors != null && customDarkColors != null ->
-                    if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light
-                // 低版本没有系统动态取色资源：勾了莫奈又没有手选强调色时回落到普通深浅色（静态色板），
-                // 避免 Miuix 的 Monet 模式去读不存在的系统动态色资源。
-                appSettings.colorMode.isMonet && !isDynamicColorSupported && appSettings.keyColor == 0 ->
                     if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light
                 appSettings.colorMode == ColorMode.SYSTEM -> ColorSchemeMode.System
                 appSettings.colorMode == ColorMode.LIGHT -> ColorSchemeMode.Light
-                appSettings.colorMode == ColorMode.DARK -> ColorSchemeMode.Dark
-                appSettings.colorMode == ColorMode.MONET_SYSTEM -> ColorSchemeMode.MonetSystem
-                appSettings.colorMode == ColorMode.MONET_LIGHT -> ColorSchemeMode.MonetLight
-                else -> ColorSchemeMode.MonetDark
+                else -> if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light
             },
             lightColors = customLightColors ?: lightColorScheme(),
             darkColors = customDarkColors ?: darkColorScheme(),
-            keyColor = resolvedKeyColor,
+            keyColor = null,
             isDark = darkTheme,
             paletteStyle = miuixPaletteStyle,
             colorSpec = miuixColorSpec,

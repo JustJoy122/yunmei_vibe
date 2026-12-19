@@ -34,8 +34,7 @@ fun VisualAndThemeScreen() {
         onPauseOrDispose { }
     }
 
-    val currentPaletteStyle = runCatching { PaletteStyle.valueOf(uiState.colorStyle) }
-        .getOrDefault(PaletteStyle.TonalSpot)
+    val currentPaletteStyle = PaletteStyle.fromNameOrNull(uiState.colorStyle) ?: PaletteStyle.TonalSpot
     val currentColorSpec = runCatching { ColorSpec.SpecVersion.valueOf(uiState.colorSpec) }
         .getOrDefault(ColorSpec.SpecVersion.SPEC_2021)
 

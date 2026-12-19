@@ -22,8 +22,9 @@
 #    Compose / Kotlin / compileSdk 编译链强绑定，
 #    自动升级很容易出现「库升了但 Kotlin/Compose 编译器不匹配」的二进制不兼容，
 #    且它们的 patch 版本同样可能改行为（Miuix 0.9.x 就在 patch 里改过 API）。
-#    其中 COUI 2.3.0 的视觉校准需要真机回归；materialKolor 6.1.0 因模块拆分 /
-#    SPEC_2025 暂缓。需要升级时由人一次性同步 libs.versions.toml 并跑一次完整构建 + 装机验证。
+#    其中 COUI 2.3.0 的视觉校准需要真机回归；materialKolor 6.1.0 与 COUI 的
+#    material-color-utilities 6.1.0 对齐，需保持两者同步升级（material-kolor-material3）。
+#    需要升级时由人一次性同步 libs.versions.toml 并跑一次完整构建 + 装机验证。
 #    FastBle 是本地 AAR，不在 Dependabot 检查范围，同样由人升级。
 #    其余应用依赖（AndroidX 非 Compose 部分 / OkHttp / Retrofit /
 #    kotlinx-serialization 等）照常跟随，真实告警照常提示。
@@ -61,8 +62,8 @@ updates:
       # COUI：与 Compose / Kotlin 编译链强绑定；2.3.0 的视觉校准需要真机回归，
       # 不自动跟随，由人一次性同步版本目录并完整构建 + 真机验证。
       - dependency-name: "io.github.suqi8.coui.kmp:*"
-      # materialKolor：6.1.0 含模块拆分 / SPEC_2025，暂缓升级；
-      # 由人一次性同步版本目录并完整构建验证。
+      # materialKolor：当前 6.1.0 使用 material-kolor-material3，与 COUI 传递的
+      # material-color-utilities 6.1.0 对齐；升级由人一次性同步版本目录并完整构建验证。
       - dependency-name: "com.materialkolor:*"
       - dependency-name: "androidx.compose.material3:*"
       - dependency-name: "org.jetbrains.kotlin:*"

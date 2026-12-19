@@ -50,7 +50,7 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putInt(SettingsPrefs.KEY_COLOR, value) }
 
     override var colorStyle: String
-        get() = prefs.getString(SettingsPrefs.COLOR_STYLE, PaletteStyle.TonalSpot.name) ?: PaletteStyle.TonalSpot.name
+        get() = prefs.getString(SettingsPrefs.COLOR_STYLE, PaletteStyle.TonalSpot.toString()) ?: PaletteStyle.TonalSpot.toString()
         set(value) = prefs.edit { putString(SettingsPrefs.COLOR_STYLE, value) }
 
     override var colorSpec: String

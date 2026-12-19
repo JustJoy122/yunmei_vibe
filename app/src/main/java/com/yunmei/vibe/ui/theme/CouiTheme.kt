@@ -95,7 +95,7 @@ internal fun AppSettings.toCouiThemeColor(): COUIThemeColor? =
  * 用名字映射即可；未知名字回落到 TonalSpot。
  */
 internal fun AppSettings.toCouiPaletteStyle(): CouiPaletteStyle =
-    runCatching { CouiPaletteStyle.valueOf(paletteStyle.name) }
+    runCatching { CouiPaletteStyle.valueOf(paletteStyle.toString()) }
         .getOrDefault(CouiPaletteStyle.TonalSpot)
 
 /**

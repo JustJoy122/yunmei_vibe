@@ -84,7 +84,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.materialkolor.PaletteStyle
-import com.materialkolor.dynamicColorScheme
+import com.materialkolor.material3.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.HapticType
@@ -133,7 +133,7 @@ internal suspend fun prewarmThemePaletteCache(
         keyColorOptions.take(PREWARM_COLOR_COUNT).forEach { add(Color(it)) }
     }
     targets.forEach { target ->
-        val cacheKey = "${target.toArgb()}_${paletteStyle.name}_${colorSpec.name}_$isDark"
+        val cacheKey = "${target.toArgb()}_${paletteStyle}_${colorSpec.name}_$isDark"
         if (colorSchemeCache.containsKey(cacheKey)) return@forEach
         colorSchemeCache[cacheKey] = if (target == Color.Unspecified) {
             val base = dynamicBaseColorScheme(context, isDark)
@@ -315,14 +315,14 @@ fun VisualAndThemeMaterial(
                     )
                 }
                 item {
-                    val styles = PaletteStyle.entries
+                    val styles = PaletteStyle.KnownStyles
                     AppDropdown(
                         icon = Icons.TwoTone.Style,
                         title = stringResource(R.string.settings_color_style),
-                        items = styles.map { it.name },
+                        items = styles.map { it.toString() },
                         selectedIndex = styles.indexOf(colorStyle),
                         onItemSelected = { index ->
-                            actions.onSetColorStyle(styles[index].name)
+                            actions.onSetColorStyle(styles[index].toString())
                         }
                     )
                 }
@@ -394,7 +394,7 @@ internal fun ThemePreviewCard(
     // 进入主题设置的首帧不再同步跑 material-kolor 全量推导（此前是进入卡顿的主因）。
     // 计算完成前用当前应用主题配色占位，避免预览卡出现空白/闪烁。
     val previewKey = remember(keyColor, isDark, paletteStyle, colorSpec) {
-        "${keyColor}_${paletteStyle.name}_${colorSpec.name}_$isDark"
+        "${keyColor}_${paletteStyle}_${colorSpec.name}_$isDark"
     }
     val previewScheme by produceState<ColorScheme?>(
         initialValue = colorSchemeCache[previewKey],
@@ -560,7 +560,7 @@ internal fun ColorButtonMaterial(
     // 进入页面时主线程不再跑任何色板推导（与上游 ColorPalatteCard 的 ColorSwatchPreview 同一思路）。
     val isDynamicSwatch = color == Color.Unspecified
     val cacheKey = remember(color, paletteStyle, colorSpec, isDark) {
-        "${color.toArgb()}_${paletteStyle.name}_${colorSpec.name}_$isDark"
+        "${color.toArgb()}_${paletteStyle}_${colorSpec.name}_$isDark"
     }
     val swatchScheme by produceState<ColorScheme?>(
         initialValue = colorSchemeCache[cacheKey],

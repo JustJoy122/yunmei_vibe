@@ -19,7 +19,7 @@ androidxTestRunner = "1.7.0"
 uiautomator = "2.4.1"
 browser = "1.10.0"
 zxingCore = "3.5.4"
-materialKolor = "5.0.1"
+materialKolor = "6.1.0"
 # 小米超级岛（澎湃 OS 焦点通知 V3）参数构建库，与 InstallerX Revived 同版本。
 focusApi = "1.4"
 miuix = "0.9.4"
@@ -58,7 +58,8 @@ tink-android = { group = "com.google.crypto.tink", name = "tink-android", versio
 # Custom Tabs：协议/隐私页用系统浏览器的轻量容器打开。
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
-material-kolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "materialKolor" }
+# MaterialKolor 6.x 拆分为多个制品：Material 3 主题适配用 material-kolor-material3（含 core）。
+material-kolor = { group = "com.materialkolor", name = "material-kolor-material3", version.ref = "materialKolor" }
 hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version = "6.2" }
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
 miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }

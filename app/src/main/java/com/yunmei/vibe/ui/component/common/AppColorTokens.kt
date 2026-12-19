@@ -23,12 +23,6 @@ fun appOnBackground(): Color = when (LocalUiMode.current) {
     else -> colorScheme.onBackground
 }
 
-@Composable
-fun appOnSurfaceVariant(): Color = when (LocalUiMode.current) {
-    UiMode.Material -> MaterialTheme.colorScheme.onSurfaceVariant
-    else -> colorScheme.onSurfaceVariantSummary
-}
-
 /**
  * 非莫奈模式（Miuix 关闭「莫奈取色」）下首页「默认门锁已就绪」横幅的固定配色。
  *

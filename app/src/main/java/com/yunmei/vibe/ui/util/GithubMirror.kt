@@ -64,8 +64,6 @@ object GithubMirror {
 
     fun indexOf(pref: String): Int = PREF_KEYS.indexOf(pref).coerceAtLeast(0)
 
-    fun prefAt(index: Int): String = PREF_KEYS.getOrElse(index) { PREF_AUTO }
-
     /** 偏好值 -> 镜像；[PREF_DIRECT] 返回 null。 */
     fun mirrorOf(pref: String): Mirror? = when (pref) {
         PREF_DIRECT -> null

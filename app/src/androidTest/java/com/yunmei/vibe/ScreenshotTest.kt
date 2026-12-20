@@ -3,6 +3,7 @@ package com.yunmei.vibe
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -197,6 +198,10 @@ class ScreenshotTest {
      * 它可能在首屏之外，先让可滚动容器往下滚一次再找。点击后用关于页独有的入口
      * 「开放源代码许可」确认切换成功；不能用应用名「云莓氛围」，首页仍留在组合树里时
      * 这个文本在设置页也能被找到，会把设置页误判成关于页。
+     *
+     * 仅判断文本存在仍不够：导航过渡期间两个页面都在组合树里，设置页也可能残留
+     * 可访问性节点。这里同时要求「开放源代码许可」对用户可见、设置页独有的
+     * 「视觉与主题」不再对用户可见，避免在转场中把设置页（带点按 ripple）截成关于页。
      */
     private fun openAboutFromSettings() {
         var entry = findAboutEntry()
@@ -224,7 +229,16 @@ class ScreenshotTest {
         Log.i(TAG, "点击设置项「$ABOUT_ENTRY_LABEL」: bounds=${entry.visibleBounds}")
         entry.click()
         device.waitForIdle()
-        if (!device.wait(Until.hasObject(By.text(ABOUT_READY_TEXT)), TAB_TIMEOUT_MS)) {
+        val deadline = SystemClock.uptimeMillis() + TAB_TIMEOUT_MS
+        var onAboutPage = false
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (hasVisibleText(ABOUT_READY_TEXT) && !hasVisibleText(SETTINGS_READY_TEXT)) {
+                onAboutPage = true
+                break
+            }
+            SystemClock.sleep(200)
+        }
+        if (!onAboutPage) {
             dumpFailureArtifacts("about_page")
             error("点击「$ABOUT_ENTRY_LABEL」后没有进入关于页（等不到「$ABOUT_READY_TEXT」）")
         }
@@ -304,11 +318,30 @@ class ScreenshotTest {
         Log.i(TAG, "点击底栏 $label: bounds=${target.visibleBounds}")
         target.click()
         device.waitForIdle()
-        if (!device.wait(Until.hasObject(By.text(readyText)), TAB_TIMEOUT_MS)) {
+        if (!waitForVisibleText(readyText, TAB_TIMEOUT_MS)) {
             dumpFailureArtifacts("tab_${tag}_content")
             error("点击底栏「$label」后没有出现预期页面内容「$readyText」")
         }
         Thread.sleep(SETTLE_MS)
+    }
+
+    /** 节点必须真的对用户可见，不能只是已组合 / 预加载在可访问性树里的隐藏文本。 */
+    private fun isVisibleToUser(node: UiObject2): Boolean {
+        val bounds = node.visibleBounds
+        return bounds.width() > 0 && bounds.height() > 0 &&
+            node.accessibilityNodeInfo.isVisibleToUser
+    }
+
+    private fun hasVisibleText(text: String): Boolean =
+        device.findObjects(By.text(text)).any(::isVisibleToUser)
+
+    private fun waitForVisibleText(text: String, timeoutMs: Long): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (hasVisibleText(text)) return true
+            SystemClock.sleep(200)
+        }
+        return false
     }
 
     private fun waitForTab(tag: String, label: String): UiObject2? {

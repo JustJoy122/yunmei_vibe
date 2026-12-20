@@ -21,6 +21,20 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // COUI-Kit 的 alpha 版本只发布在 JitPack。独占该坐标组，
+        // 避免先向镜像/Maven Central 查询无关仓库而被 429 中断解析。
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = "JitPackCouiKit"
+                    url = uri("https://jitpack.io")
+                }
+            }
+            filter {
+                includeGroup("com.github.itoseo.coui-kit")
+            }
+        }
+
         // 阿里云镜像：与 pluginManagement 保持同一顺序，优先命中镜像，减少对 Maven Central 的直接请求。
         maven { url = uri("https://maven.aliyun.com/repository/public") }
         maven { url = uri("https://maven.aliyun.com/repository/google") }
@@ -28,12 +42,6 @@ dependencyResolutionManagement {
 
         google()
         mavenCentral()
-
-        // JitPack：COUI-Kit 的 alpha 版本只发布在 JitPack。
-        maven {
-            url = uri("https://jitpack.io")
-            content { includeGroup("com.github.itoseo.coui-kit") }
-        }
 
         // GitHub Packages（compose-miuix-ui/miuix）。
         // miuix-nav 只在该仓库发布（InstallerX Revived 使用的精确版本为 0.9.4-103b737b-SNAPSHOT），

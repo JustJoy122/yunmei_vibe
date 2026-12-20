@@ -112,11 +112,11 @@ class ScreenshotTest {
                 Thread.sleep(SETTLE_MS)
 
                 capture(state, PAGE_HOME)
-                clickBottomTab(tag = TAG_LOCKS, label = TAB_LOCKS)
+                clickBottomTab(tag = TAG_LOCKS, label = TAB_LOCKS, readyText = LOCKS_READY_TEXT)
                 // 账号头像走 OkHttp 异步下载，1.2s 的常规等待经常拍成姓名首字。
                 waitForAvatar()
                 capture(state, PAGE_LOCKS)
-                clickBottomTab(tag = TAG_SETTINGS, label = TAB_SETTINGS)
+                clickBottomTab(tag = TAG_SETTINGS, label = TAB_SETTINGS, readyText = SETTINGS_READY_TEXT)
                 capture(state, PAGE_SETTINGS)
                 if (state.captureAbout) {
                     openAboutFromSettings()
@@ -294,7 +294,7 @@ class ScreenshotTest {
      *
      * 每级都先等 [TAB_TIMEOUT_MS]；全都拿不到才判失败，并在失败时 dump XML + 截图。
      */
-    private fun clickBottomTab(tag: String, label: String) {
+    private fun clickBottomTab(tag: String, label: String, readyText: String) {
         val target = waitForTab(tag = tag, label = label) ?: run {
             dumpFailureArtifacts("tab_$tag")
             // 顺带把前台包名打出来：多半是被别的界面（锁屏 / 崩溃对话框 / 桌面）占住了。
@@ -304,6 +304,10 @@ class ScreenshotTest {
         Log.i(TAG, "点击底栏 $label: bounds=${target.visibleBounds}")
         target.click()
         device.waitForIdle()
+        if (!device.wait(Until.hasObject(By.text(readyText)), TAB_TIMEOUT_MS)) {
+            dumpFailureArtifacts("tab_${tag}_content")
+            error("点击底栏「$label」后没有出现预期页面内容「$readyText」")
+        }
         Thread.sleep(SETTLE_MS)
     }
 
@@ -374,6 +378,10 @@ class ScreenshotTest {
 
         const val TAB_SIGNED = "已打卡"
         const val TAB_UNSIGNED = "未打卡"
+
+        /** 各页独有的首屏文案，用来确认底栏点击已经真正切页，再落盘截图。 */
+        const val LOCKS_READY_TEXT = "扫码添加门锁"
+        const val SETTINGS_READY_TEXT = "视觉与主题"
 
         /** 等一次重组 + 淡入动画落定；截图对时序很敏感。 */
         const val SETTLE_MS = 1_200L

@@ -11,7 +11,7 @@ name: 自动截图
 #       * ref=feat/coui-suqi8 等远程分支：构建该分支，截图提交回该分支，不会推到 main；
 #       * 被构建的代码若已包含 COUI（UiMode.Coui），测试额外产出
 #         coui_{light,dark}_{home,locks,settings,about}.png 与
-#         coui_kit_{light,dark}_{home,locks,settings,about}.png 共 16 张，缺任何一张即判失败。
+#         coui_itos_{light,dark}_{home,locks,settings,about}.png 共 16 张，缺任何一张即判失败。
 #    注意：GitHub 只执行「Use workflow from」所选分支上的工作流文件；不会使用 inputs.ref 所在分支的工作流定义。
 on:
   workflow_dispatch:

@@ -14,13 +14,13 @@
     <color name="splash_background_dark">#141218</color>
     <color name="splash_background_amoled">#000000</color>
 
-    <!-- 应用图标：API 26~30 的静态回退色（values-v31 / values-night-v31 会覆盖成系统动态色）。 -->
-    <color name="ic_launcher_background">#D4E3FF</color>
-    <color name="ic_launcher_foreground">#004784</color>
+    <!-- 应用图标：跟随系统壁纸取色。背景取 system_accent1_100、前景取 system_neutral2_700。 -->
+    <color name="ic_launcher_background">@android:color/system_accent1_100</color>
+    <color name="ic_launcher_foreground">@android:color/system_neutral2_700</color>
 
 
-    <!-- 快捷方式图标（开门 / 打卡）：API 26~30 的静态回退色（values-v31 / values-night-v31 覆盖成系统动态色）。 -->
-    <color name="ic_shortcut_background">#D4E3FF</color>
-    <color name="ic_shortcut_foreground">#004784</color>
+    <!-- 快捷方式图标（开门 / 打卡）：与主图标同一套系统动态色映射。 -->
+    <color name="ic_shortcut_background">@android:color/system_accent1_100</color>
+    <color name="ic_shortcut_foreground">@android:color/system_neutral2_700</color>
 
 </resources>

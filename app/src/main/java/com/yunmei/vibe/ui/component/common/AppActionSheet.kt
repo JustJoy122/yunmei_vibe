@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.CouiLibrary
-import com.yunmei.vibe.ui.LocalCouiLibrary
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
@@ -49,7 +49,7 @@ fun AppActionSheet(
     onDismissRequest: () -> Unit,
     summary: String? = null,
 ) {
-    if (LocalUiMode.current == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
         val visible = remember { mutableStateOf(show) }
         SideEffect { visible.value = show }
         KitBottomSheet(

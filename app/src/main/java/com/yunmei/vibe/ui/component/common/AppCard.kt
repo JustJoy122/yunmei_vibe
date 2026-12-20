@@ -18,8 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.CouiLibrary
-import com.yunmei.vibe.ui.LocalCouiLibrary
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.itos.coui.layout.Divider as KitDivider
 import com.itos.coui.layout.Group as KitGroup
@@ -85,7 +85,7 @@ fun AppCard(
     content: AppCardScope.() -> Unit,
 ) {
     val scope = AppCardScopeImpl().apply(content)
-    if (LocalUiMode.current == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
         KitGroup(modifier = modifier, title = title.ifEmpty { null }) {
             scope.items.forEachIndexed { index, item ->
                 androidx.compose.foundation.layout.Box { item.content() }

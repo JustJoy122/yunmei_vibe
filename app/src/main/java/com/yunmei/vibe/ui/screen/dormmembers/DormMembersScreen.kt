@@ -61,6 +61,9 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.DormMember
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.dormmembers.DormMembersItos
 import com.yunmei.vibe.ui.component.material.TonalCard
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Route
@@ -116,7 +119,11 @@ fun DormMembersScreen(label: String) {
     }
     when (LocalUiMode.current) {
         UiMode.Material -> DormMembersMaterial(uiState, onBack, viewModel::retry)
-        UiMode.Coui -> DormMembersCoui(uiState, onBack, viewModel::retry)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            DormMembersItos(uiState, onBack, viewModel::retry)
+        } else {
+            DormMembersCoui(uiState, onBack, viewModel::retry)
+        }
         else -> DormMembersMiuix(uiState, onBack, viewModel::retry)
     }
 }

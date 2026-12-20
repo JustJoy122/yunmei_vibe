@@ -524,6 +524,6 @@
     <string name="software_update_install_blocked">请允许本应用安装未知来源应用</string>
     <string name="settings_coui_library">COUI 开源库</string>
     <string name="settings_coui_library_summary">选择 COUI 主题使用的组件库</string>
-    <string name="settings_coui_library_suqi8">suqi8/coui（当前）</string>
-    <string name="settings_coui_library_kit">COUI-Kit</string>
+    <string name="settings_coui_library_suqi8">COUI-suqi8（默认）</string>
+    <string name="settings_coui_library_kit">COUI-ItosEO</string>
 </resources>

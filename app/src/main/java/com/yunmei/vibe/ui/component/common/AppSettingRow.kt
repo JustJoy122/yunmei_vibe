@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.CouiLibrary
-import com.yunmei.vibe.ui.LocalCouiLibrary
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.itos.coui.icon.Icon as KitIcon
 import com.itos.coui.layout.Item as KitItem
@@ -52,7 +52,7 @@ fun AppSettingRow(
     summary: String? = null,
     enabled: Boolean = true,
 ) {
-    if (LocalUiMode.current == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
         KitItem(
             modifier = modifier,
             title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },

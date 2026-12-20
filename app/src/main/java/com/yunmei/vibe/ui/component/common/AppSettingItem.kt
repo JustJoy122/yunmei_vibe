@@ -18,8 +18,8 @@ import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.CouiLibrary
-import com.yunmei.vibe.ui.LocalCouiLibrary
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 import com.itos.coui.layout.Item as KitItem
 import com.itos.coui.text.CouiTextKind
@@ -55,7 +55,7 @@ fun AppSettingItem(
     hapticScene: HapticType? = HapticType.TOGGLE,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    if (LocalUiMode.current == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
         val context = androidx.compose.ui.platform.LocalContext.current
         KitItem(
             modifier = modifier,

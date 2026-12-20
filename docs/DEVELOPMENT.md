@@ -11,7 +11,7 @@
 | UI | Material 3 | 1.5.0-alpha26 |
 | UI | Miuix（`top.yukonga.miuix.kmp`） | 0.9.4 |
 | UI | COUI（`io.github.suqi8.coui.kmp`；模块 `coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference`；实验性、可选） | 2.3.0 |
-| UI（可选 COUI 实现库） | [COUI-Kit](https://github.com/ItosEO/COUI-Kit)（`com.github.itoseo.coui-kit:coui`；通过 JitPack 解析的 alpha 版） | 17.0.2-alpha2 |
+| UI（可选 COUI 实现） | [COUI-ItosEO](https://github.com/ItosEO/COUI-Kit)（基于 COUI-Kit，`com.github.itoseo.coui-kit:coui`；通过 JitPack 解析的 alpha 版） | 17.0.2-alpha2 |
 | 取色 | materialKolor（Monet 动态取色，`material-kolor-material3`） | 6.1.0 |
 | 导航 | miuix-nav（`top.yukonga.miuix.kmp:miuix-nav-android`） / NavigationEvent | 0.9.4 / 1.2.0 |
 | 架构组件 | AndroidX Lifecycle / Activity Compose / Core KTX | 2.11.1 / 1.13.1 / 1.20.0 |
@@ -49,7 +49,7 @@
 
 | 项目 | 值 | 说明 |
 | --- | --- | --- |
-| 最低系统版本（`minSdk`） | **API 31（Android 12）** | COUI-Kit 的 AAR 最低要求 API 31，低于该版本无法安装 |
+| 最低系统版本（`minSdk`） | **API 31（Android 12）** | COUI-ItosEO 使用的 COUI-Kit 最低要求 API 31，低于该版本无法安装 |
 | 目标系统版本（`targetSdk`） | **API 37** | 应用以该版本的行为运行 |
 | 编译版本（`compileSdk`） | **API 37** | 构建时使用的 SDK 版本 |
 
@@ -194,7 +194,7 @@ git push origin v0.4.3    # 只推单个 tag → 触发 Release 工作流
 | `build-debug.yml` | push `main`（忽略 `**.md`、`docs/**`）、PR 到 `main`、`workflow_dispatch` 手动 | `assembleDebug` + `lintDebug`；main push 成功发布 Pre-release `ci-YYYYMMDD-<run_number>`，PR 只校验不发布 |
 | `release.yml` | Tag `v*`、`workflow_dispatch` 手动 | Debug / Release APK + `SHA256SUMS.txt` → 正式 Release；不运行 lint |
 | `codeql.yml` | push / PR 到 `main`、每周定时（cron） | CodeQL 代码扫描（java-kotlin，手动构建模式） |
-| `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动（必须填写远程分支 `ref`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：`ref` 决定检出源码与截图回写目标（Tag 触发固定 `main`）；配置 `SCREENSHOTS_PAT` 时直接推回该分支，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到该分支；产物包含 Miuix / Material 截图；构建包含 COUI 时同时校验并提交 16 张 COUI 浅色 / 深色截图（suqi8/coui 与 COUI-Kit 各 8 张） |
+| `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动（必须填写远程分支 `ref`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：`ref` 决定检出源码与截图回写目标（Tag 触发固定 `main`）；配置 `SCREENSHOTS_PAT` 时直接推回该分支，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到该分支；产物包含 Miuix / Material 截图；构建包含 COUI 时同时校验并提交 16 张 COUI 浅色 / 深色截图（COUI-suqi8 与 COUI-ItosEO 各 8 张） |
 | `dependabot-automerge.yml` | `pull_request`（Dependabot PR） | 按白名单规则自动 `gh pr merge --auto --squash`：白名单依赖的 minor / patch 更新，以及任何 patch 更新 |
 
 > 手动触发自动截图（`workflow_dispatch`）必须显式填写 `ref`，没有默认值；`ref` 同时决定检出的源码和截图回写目标。GitHub 的 “Use workflow from” 只决定执行哪条分支上的工作流文件，不会填写 `ref`：请两边选同一分支，或用 `gh workflow run screenshots.yml --ref <branch> -f ref=<branch>`。只有 `v*` Tag 触发才会自动固定为 `main`。
@@ -245,7 +245,7 @@ app/src/main/java/com/yunmei/vibe/
 ## 架构
 
 - **导航**：使用 `miuix-nav`（`top.yukonga.miuix.kmp:miuix-nav-android`）提供返回栈与预测性返回过渡；路由是 `@Serializable` 的类型安全定义（`ui/navigation/Routes.kt`）。Activity 重建后由 `PendingRouteHolder` 恢复所在页面。
-- **主题**：`UiMode`（Miuix / Material / COUI 实验性、可选，默认 Miuix）经 `LocalUiMode` 与 `TemplateTheme` 分派；Miuix 与 COUI 共用同一个「莫奈取色」开关（`miuix_monet`）。切换主题会重建 `content` 子树，因此导航器由 `MainActivity` 持有，位于主题之外。COUI 的深色模式档位由设置项控制（自动 / 增强 / 适中 / 柔和，见「COUI 深色三档」），仅深色模式下生效，选择持久化保存。COUI 下「外观与主题」额外提供实验性「COUI 开源库」选择：`suqi8/coui`（默认）或 `COUI-Kit`，由 `SettingsPrefs.COUI_LIBRARY` / `CouiLibrary` 持久化，仅 `UiMode.Coui` 生效；`Material` 与 `Miuix` 页面及其图标不受此选择影响。COUI-Kit 当前为草稿实现：仅主题、主壳、模板、通用 `App*` 中间件与部分弹层使用 Kit，`AppColorTokens`、`AppSlider`、`AppStatusTag`、`AppTopBar`、`AppTextField` 及许多页面内部仍回退 suqi8，不能视为完整第二实现。
+- **主题**：`UiMode`（Miuix / Material / COUI 实验性、可选，默认 Miuix）经 `LocalUiMode` 与 `TemplateTheme` 分派；Miuix 与 COUI 共用同一个「莫奈取色」开关（`miuix_monet`）。切换主题会重建 `content` 子树，因此导航器由 `MainActivity` 持有，位于主题之外。COUI 的深色模式档位由设置项控制（自动 / 增强 / 适中 / 柔和，见「COUI 深色三档」），仅深色模式下生效，选择持久化保存。COUI 下「外观与主题」额外提供实验性「COUI 开源库」选择：`COUI-suqi8`（默认）或 `COUI-ItosEO`，由 `SettingsPrefs.COUI_LIBRARY` / `CouiLibrary` 持久化，仅 `UiMode.Coui` 生效；`Material` 与 `Miuix` 页面及其图标不受此选择影响。`CouiEngine` 将当前主题与开源库解析为 `Material` / `Miuix` / `CouiSuqi8` / `CouiItos` 四个渲染引擎；`COUI-ItosEO` 使用基于 COUI-Kit 的独立实现（`ui/engine/coui/itos/`），页面、弹层、顶栏、底栏、图标、配色、更新弹窗与全局提示均由 Itos 引擎渲染，不调用 suqi8 的组件、token、弹层或消息宿主。旧的实验值 `coui_kit` 读取时回退为 `suqi8`。
 - **弹窗**：弹层与选项行按主题分派；`ui/component/common/` 提供跨主题的统一弹层 / 列表外壳，`ui/component/coui/` 集中 COUI 的弹层中间件（`CouiDialog` / `CouiActionSheet` 等，部分弹层常驻挂载并显式传入显示状态）。旧式选项行 `NavigationItemWidget`（`ui/component/setting/NavigationItemWidget.kt`）仍用于 `AboutMaterial` 与打卡定位弹窗等；打卡定位弹窗是 Compose 原生 `Dialog`（无默认宽度约束）+ 全屏 Box 底部对齐 + 顶部视觉把手。COUI 主题下该弹窗沿用 Material/else 皮肤，未接入 COUI 官方底部弹层。
 - **通知**：开门与打卡各持固定通知 ID（1001 / 1002）与独立渠道；进行中、失败与结束状态统一使用实况渠道；实况短文本用 `setShortCriticalText`，小米超级岛用 `MiIslandNotification.extras(...)` 的短文本槽位。
 - **快捷方式与跳板**：动态快捷方式（开门 / 打卡）与通知动作都经带令牌校验的透明跳板 Activity 启动前台服务，跳板在前台调用 `startForegroundService`。

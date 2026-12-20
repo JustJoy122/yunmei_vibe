@@ -9,6 +9,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.softwareupdate.SoftwareUpdateItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 
 /**
@@ -45,7 +48,11 @@ fun SoftwareUpdateScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Material -> SoftwareUpdateMaterial(state, actions)
-        UiMode.Coui -> SoftwareUpdateCoui(state, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            SoftwareUpdateItos(state, actions)
+        } else {
+            SoftwareUpdateCoui(state, actions)
+        }
         else -> SoftwareUpdateMiuix(state, actions)
     }
 }

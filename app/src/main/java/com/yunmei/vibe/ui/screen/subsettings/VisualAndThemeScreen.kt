@@ -12,6 +12,9 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.settings.VisualAndThemeItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.theme.ColorMode
 import com.yunmei.vibe.ui.viewmodel.SettingsViewModel
@@ -78,7 +81,11 @@ fun VisualAndThemeScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> VisualAndThemeMiuix(state, actions)
-        UiMode.Coui -> VisualAndThemeCoui(state, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            VisualAndThemeItos(state, actions)
+        } else {
+            VisualAndThemeCoui(state, actions)
+        }
         else -> VisualAndThemeMaterial(state, actions)
     }
 }

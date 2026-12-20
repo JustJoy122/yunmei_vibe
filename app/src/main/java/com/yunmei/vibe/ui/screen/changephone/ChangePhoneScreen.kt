@@ -9,6 +9,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.changephone.ChangePhoneItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 
 /**
@@ -43,7 +46,11 @@ fun ChangePhoneScreen(onChanged: () -> Unit) {
 
     when (LocalUiMode.current) {
         UiMode.Material -> ChangePhoneMaterial(state, actions)
-        UiMode.Coui -> ChangePhoneCoui(state, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            ChangePhoneItos(state, actions)
+        } else {
+            ChangePhoneCoui(state, actions)
+        }
         else -> ChangePhoneMiuix(state, actions)
     }
 }

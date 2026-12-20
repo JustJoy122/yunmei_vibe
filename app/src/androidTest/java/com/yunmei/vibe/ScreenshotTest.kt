@@ -40,7 +40,7 @@ import java.io.FileOutputStream
  * - `material_light` / `material_dark`：Material 3 Expressive（color_mode 4 / 5，开莫奈）；
  * - `coui_light` / `coui_dark`：COUI（ui_mode=coui、coui_library=suqi8，color_mode 1 / 2，关莫奈），
  *   每态额外产出 `*_about.png`；
- * - `coui_kit_light` / `coui_kit_dark`：COUI 的第二实现库 COUI-Kit（coui_library=coui_kit），
+ * - `coui_itos_light` / `coui_itos_dark`：COUI 的 Itos 实现库（coui_library=itos），
  *   同样每态额外产出 `*_about.png`。
  *
  * 前四态 × {home,locks,settings} 的文件名与旧流程逐字一致，不破坏 README 现有引用。
@@ -96,8 +96,8 @@ class ScreenshotTest {
             ShotState("material_dark", uiMode = UiMode.Material.value, colorMode = ColorMode.MONET_DARK.value),
             ShotState("coui_light", uiMode = UiMode.Coui.value, colorMode = ColorMode.LIGHT.value, captureAbout = true),
             ShotState("coui_dark", uiMode = UiMode.Coui.value, colorMode = ColorMode.DARK.value, captureAbout = true),
-            ShotState("coui_kit_light", uiMode = UiMode.Coui.value, colorMode = ColorMode.LIGHT.value, captureAbout = true, couiLibrary = CouiLibrary.CouiKit.value),
-            ShotState("coui_kit_dark", uiMode = UiMode.Coui.value, colorMode = ColorMode.DARK.value, captureAbout = true, couiLibrary = CouiLibrary.CouiKit.value),
+            ShotState("coui_itos_light", uiMode = UiMode.Coui.value, colorMode = ColorMode.LIGHT.value, captureAbout = true, couiLibrary = CouiLibrary.Itos.value),
+            ShotState("coui_itos_dark", uiMode = UiMode.Coui.value, colorMode = ColorMode.DARK.value, captureAbout = true, couiLibrary = CouiLibrary.Itos.value),
         )
 
         states.forEach { state ->

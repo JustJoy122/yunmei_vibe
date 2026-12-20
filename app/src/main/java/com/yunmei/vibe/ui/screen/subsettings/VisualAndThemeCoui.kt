@@ -219,10 +219,10 @@ internal fun VisualAndThemeCoui(
                                 stringResource(R.string.settings_coui_library_suqi8),
                                 stringResource(R.string.settings_coui_library_kit),
                             ),
-                            selectedIndex = if (uiState.couiLibrary == CouiLibrary.CouiKit.value) 1 else 0,
+                            selectedIndex = if (uiState.couiLibrary == CouiLibrary.Itos.value) 1 else 0,
                             onItemSelected = { index ->
                                 actions.onSetCouiLibrary(
-                                    if (index == 1) CouiLibrary.CouiKit.value else CouiLibrary.Suqi8.value
+                                    if (index == 1) CouiLibrary.Itos.value else CouiLibrary.Suqi8.value
                                 )
                             },
                         )

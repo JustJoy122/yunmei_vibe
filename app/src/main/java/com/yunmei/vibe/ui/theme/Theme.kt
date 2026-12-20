@@ -9,10 +9,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
-import com.yunmei.vibe.ui.CouiLibrary
-import com.yunmei.vibe.ui.LocalCouiLibrary
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTemplateTheme
 import io.github.suqi8.coui.kmp.theme.ThemePaletteStyle as CouiPaletteStyle
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle as MiuixPaletteStyle
 
@@ -154,11 +155,13 @@ fun TemplateTheme(
             content = content
         )
 
-        // 实验分支：COUI 只接管排版与配色，业务层仍走 LocalUiMode 分派。
-        UiMode.Coui -> if (LocalCouiLibrary.current == CouiLibrary.CouiKit) {
-            CouiKitTemplateTheme(appSettings = currentAppSettings, content = content)
-        } else {
-            CouiTemplateTheme(appSettings = currentAppSettings, content = content)
+        // 实验分支：COUI 只接管排版与配色，业务层仍走 LocalUiMode 分派；
+        // COUI 内部再按 LocalCouiEngine 分到两套互不嵌套的实现库。
+        UiMode.Coui -> when (LocalCouiEngine.current) {
+            CouiEngine.CouiItos -> ItosTemplateTheme(appSettings = currentAppSettings) { content() }
+            // LocalCouiEngine 在 UiMode.Coui 下只会是上面两个值；其余情况兜底走 suqi8。
+            CouiEngine.CouiSuqi8, CouiEngine.Material, CouiEngine.Miuix ->
+                CouiTemplateTheme(appSettings = currentAppSettings, content = content)
         }
     }
 }

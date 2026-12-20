@@ -69,7 +69,6 @@ class MainActivityViewModel(
 
     override fun onCleared() {
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
-        super.onCleared()
     }
 
     fun setSelectedMainPage(page: Int) {

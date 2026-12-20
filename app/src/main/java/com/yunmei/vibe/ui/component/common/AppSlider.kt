@@ -8,19 +8,30 @@
 
 package com.yunmei.vibe.ui.component.common
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon as MaterialIcon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider as MaterialSlider
+import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.SliderPreference as CouiSliderPreference
 import top.yukonga.miuix.kmp.basic.Icon
@@ -74,7 +85,20 @@ fun AppSlider(
             onValueChangeFinished = onValueChangeFinished,
         )
 
-        UiMode.Coui -> {
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            AppSliderItos(
+                modifier = modifier,
+                title = title,
+                value = value,
+                valueRange = valueRange,
+                onValueChangeFinished = onValueChangeFinished,
+                valueText = valueText,
+                icon = icon,
+                summary = summary,
+                steps = steps,
+                enabled = enabled,
+            )
+        } else {
             // 拖动期间只改本地值，松手才回调，避免每一帧都写偏好 + 整屏重组。
             var sliderValue by remember(value) {
                 mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
@@ -150,5 +174,74 @@ fun AppSlider(
                 },
             )
         }
+    }
+}
+
+/**
+ * Itos 引擎的滑块行：用 Material3 的 [MaterialSlider]（颜色来自 ItosTemplateTheme 提供的
+ * MaterialTheme 色板），标题/数值/摘要排成一行放在滑轨上方。
+ */
+@Composable
+private fun AppSliderItos(
+    modifier: Modifier,
+    title: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChangeFinished: (Float) -> Unit,
+    valueText: String,
+    icon: ImageVector?,
+    summary: String?,
+    steps: Int,
+    enabled: Boolean,
+) {
+    var sliderValue by remember(value) {
+        mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
+    }
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    MaterialIcon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Column(modifier = Modifier.padding(start = if (icon != null) 8.dp else 0.dp)) {
+                    MaterialText(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (summary != null) {
+                        MaterialText(
+                            text = summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            MaterialText(
+                text = valueText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        MaterialSlider(
+            value = sliderValue,
+            onValueChange = { sliderValue = it },
+            onValueChangeFinished = { onValueChangeFinished(sliderValue) },
+            valueRange = valueRange,
+            steps = steps,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        )
     }
 }

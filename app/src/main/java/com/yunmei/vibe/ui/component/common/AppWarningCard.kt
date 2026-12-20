@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +19,8 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.material.TonalCard
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -50,9 +54,50 @@ fun AppWarningCard(
     onClick: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
-    when (LocalUiMode.current) {
-        UiMode.Material -> AppWarningCardMaterial(message, modifier, level, color, onClick, action)
+    when {
+        LocalUiMode.current == UiMode.Material ->
+            AppWarningCardMaterial(message, modifier, level, color, onClick, action)
+        LocalUiMode.current == UiMode.Coui && LocalCouiEngine.current == CouiEngine.CouiItos ->
+            AppWarningCardItos(message, modifier, level, color, onClick, action)
         else -> AppWarningCardMiuix(message, modifier, level, color, onClick, action)
+    }
+}
+
+/** Itos 引擎：Material3 Card + Itos 色板（errorContainer / tertiaryContainer）。 */
+@Composable
+private fun AppWarningCardItos(
+    message: String,
+    modifier: Modifier,
+    level: WarningLevel,
+    color: Color?,
+    onClick: (() -> Unit)?,
+    action: (@Composable () -> Unit)?,
+) {
+    val containerColor = color ?: level.materialContainerColor()
+    val contentColor = level.materialContentColor()
+    androidx.compose.material3.Card(
+        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = contentColor,
+                modifier = Modifier.weight(1f),
+            )
+            action?.invoke()
+        }
     }
 }
 

@@ -18,7 +18,6 @@ import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -86,6 +85,11 @@ import com.yunmei.vibe.ui.component.bottombar.rememberMainPagerState
 import com.yunmei.vibe.ui.component.dialog.UpdateDialog
 import com.yunmei.vibe.ui.component.message.GlobalMessageHost
 import com.yunmei.vibe.ui.component.message.LocalGlobalMessageHostProvided
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosBottomBar
+import com.yunmei.vibe.ui.engine.coui.itos.ItosMessageHost
+import com.yunmei.vibe.ui.engine.coui.itos.ItosUpdateDialog
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Navigator
 import com.yunmei.vibe.ui.navigation.PendingRouteHolder
@@ -178,6 +182,7 @@ class MainActivity : ComponentActivity() {
             val selectedMainPage by viewModel.selectedMainPage.collectAsStateWithLifecycle()
             val appSettings = uiState.appSettings
             val uiMode = uiState.uiMode
+            val couiEngine = CouiEngine.resolve(uiMode, uiState.couiLibrary)
             val darkMode = appSettings.colorMode.isDark || (appSettings.colorMode.isSystem && isSystemInDarkTheme())
 
             // 首帧渲染完成之后再预热主题设置的色板缓存（后台线程）：
@@ -205,9 +210,7 @@ class MainActivity : ComponentActivity() {
                         android.graphics.Color.TRANSPARENT
                     ) { darkMode },
                 )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    window.isNavigationBarContrastEnforced = false
-                }
+                window.isNavigationBarContrastEnforced = false
                 onDispose { }
             }
 
@@ -235,7 +238,7 @@ class MainActivity : ComponentActivity() {
                 LocalEnableFloatingBottomBar provides uiState.enableFloatingBottomBar,
                 LocalEnableFloatingBottomBarBlur provides uiState.enableFloatingBottomBarBlur,
                 LocalUiMode provides uiMode,
-                LocalCouiLibrary provides uiState.couiLibrary,
+                LocalCouiEngine provides couiEngine,
                 LocalSelectMainPage provides viewModel::setSelectedMainPage,
             ) {
                 val currentSelectedPage by rememberUpdatedState(selectedMainPage)
@@ -272,27 +275,43 @@ class MainActivity : ComponentActivity() {
                         if (uiMode == UiMode.Coui) {
                             val info = latestVersion ?: lastUpdateInfo
                             if (info != null) {
-                                UpdateDialog(
-                                    info = info,
-                                    state = if (latestVersion != null) updateDownloadState else lastUpdateState,
-                                    onSkip = viewModel::skipCurrentVersion,
-                                    onLater = viewModel::dismissUpdate,
-                                    onPrimary = {
-                                        if (updateDownloadState is UpdateDownloadState.Ready) {
-                                            viewModel.installReadyUpdate()
-                                        } else {
-                                            viewModel.startUpdateDownload()
-                                        }
-                                    },
-                                    show = latestVersion != null,
-                                    onDismissFinished = {
-                                        // 退场播完后清掉视觉快照；期间若已有新版本则不动。
-                                        if (latestVersion == null) {
-                                            lastUpdateInfo = null
-                                            lastUpdateState = UpdateDownloadState.Idle
-                                        }
-                                    },
-                                )
+                                val onPrimary = {
+                                    if (updateDownloadState is UpdateDownloadState.Ready) {
+                                        viewModel.installReadyUpdate()
+                                    } else {
+                                        viewModel.startUpdateDownload()
+                                    }
+                                }
+                                val onDismissFinished = {
+                                    // 退场播完后清掉视觉快照；期间若已有新版本则不动。
+                                    if (latestVersion == null) {
+                                        lastUpdateInfo = null
+                                        lastUpdateState = UpdateDownloadState.Idle
+                                    }
+                                }
+                                val snapshotState =
+                                    if (latestVersion != null) updateDownloadState else lastUpdateState
+                                if (couiEngine == CouiEngine.CouiItos) {
+                                    ItosUpdateDialog(
+                                        info = info,
+                                        state = snapshotState,
+                                        onSkip = viewModel::skipCurrentVersion,
+                                        onLater = viewModel::dismissUpdate,
+                                        onPrimary = onPrimary,
+                                        show = latestVersion != null,
+                                        onDismissFinished = onDismissFinished,
+                                    )
+                                } else {
+                                    UpdateDialog(
+                                        info = info,
+                                        state = snapshotState,
+                                        onSkip = viewModel::skipCurrentVersion,
+                                        onLater = viewModel::dismissUpdate,
+                                        onPrimary = onPrimary,
+                                        show = latestVersion != null,
+                                        onDismissFinished = onDismissFinished,
+                                    )
+                                }
                             }
                         } else {
                             latestVersion?.let { info ->
@@ -360,8 +379,8 @@ class MainActivity : ComponentActivity() {
                     val navBackdropColor = when (uiMode) {
                         UiMode.Material -> MaterialTheme.colorScheme.surfaceContainer
                         UiMode.Miuix -> MiuixTheme.colorScheme.surface
-                        // 实验分支：COUI 页面底色取自 COUI 主题，导航裁剪底色跟随它。
-                        UiMode.Coui -> if (uiState.couiLibrary == CouiLibrary.CouiKit) {
+                        // COUI 页面底色取自当前引擎的主题，导航裁剪底色跟随它。
+                        UiMode.Coui -> if (couiEngine == CouiEngine.CouiItos) {
                             com.itos.coui.theme.CouiTheme.colorScheme.background
                         } else {
                             COUITheme.colorScheme.background
@@ -492,11 +511,13 @@ class MainActivity : ComponentActivity() {
                         // couiDialogBlur / 透明底 / 材质描边；否则它们只能退化成纯色不透明面板。
                         // 录制的范围是 navDisplay 的全部内容（整页，不含弹层自身），由外层
                         // CouiBackdropHost 的 LayerBackdrop 承载。
-                        UiMode.Coui -> if (uiState.couiLibrary == CouiLibrary.CouiKit) {
-                            com.itos.coui.layout.Scaffold(
+                        UiMode.Coui -> if (couiEngine == CouiEngine.CouiItos) {
+                            // Itos 引擎：根壳只负责铺底色并充当路由容器；全局消息宿主由
+                            // MainScreen 自己的 M3 Scaffold 承载，更新弹窗走 ItosUpdateDialog。
+                            androidx.compose.material3.Scaffold(
                                 modifier = Modifier.fillMaxSize(),
-                                containerColor = com.itos.coui.theme.CouiTheme.colorScheme.background,
-                                windowInsets = WindowInsets(0, 0, 0, 0),
+                                containerColor = MaterialTheme.colorScheme.background,
+                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
                             ) {
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     navDisplay()
@@ -622,10 +643,15 @@ fun MainScreen(
     // 这里显式 remember 并传入，避免落到“未传 tracker 的重载”而静默失效。
     val pagerFlingTracker = remember { PagerFlingTrackerConnection() }
     val uiMode = LocalUiMode.current
+    val couiEngine = LocalCouiEngine.current
     val surfaceColor = when (uiMode) {
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
         UiMode.Miuix -> MiuixTheme.colorScheme.surface
-        UiMode.Coui -> COUITheme.colorScheme.background
+        UiMode.Coui -> if (couiEngine == CouiEngine.CouiItos) {
+            MaterialTheme.colorScheme.background
+        } else {
+            COUITheme.colorScheme.background
+        }
     }
     val blurBackdrop = rememberBlurBackdrop(enableBlur)
 
@@ -663,7 +689,7 @@ fun MainScreen(
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val useNavigationRail = isLandscape &&
-        !(uiMode == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) &&
+        !(uiMode == UiMode.Coui && couiEngine == CouiEngine.CouiItos) &&
         !(uiMode == UiMode.Miuix && enableFloatingBottomBar)
 
     CompositionLocalProvider(
@@ -743,7 +769,25 @@ fun MainScreen(
                     }
                 }
 
-                UiMode.Coui -> CouiScaffold(
+                UiMode.Coui -> if (couiEngine == CouiEngine.CouiItos) {
+                    androidx.compose.material3.Scaffold(
+                        snackbarHost = { ItosMessageHost() },
+                        containerColor = MaterialTheme.colorScheme.background,
+                    ) { _ ->
+                        Row {
+                            SideRail(
+                                blurBackdrop = blurBackdrop,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .consumeWindowInsets(startInsets)
+                            ) {
+                                pagerContent(navBarBottomPadding, null)
+                            }
+                        }
+                    }
+                } else CouiScaffold(
                     snackbarHost = { GlobalMessageHost() },
                     containerColor = COUITheme.colorScheme.background,
                 ) { _ ->
@@ -786,18 +830,14 @@ fun MainScreen(
 
                 // COUI：外壳录一份「不含底栏」的页面层交给浮动底栏采样（凝光 + 背景模糊），
                 // 同时把底栏可见性下发给页面，面板打开时底栏让位，避免面板被底栏压住。
-                UiMode.Coui -> if (LocalCouiLibrary.current == CouiLibrary.CouiKit) {
-                    com.itos.coui.layout.Scaffold(
+                UiMode.Coui -> if (couiEngine == CouiEngine.CouiItos) {
+                    // Itos 引擎：M3 Scaffold + ItosBottomBar + ItosMessageHost，绝不落到 suqi8 的
+                    // CouiBackdropHost / CouiScaffold / GlobalMessageHost。
+                    androidx.compose.material3.Scaffold(
                         modifier = Modifier.fillMaxSize(),
-                        containerColor = com.itos.coui.theme.CouiTheme.colorScheme.background,
-                        windowInsets = WindowInsets(0, 0, 0, 0),
-                        bottomBar = {
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                com.yunmei.vibe.ui.component.couikit.CouiKitBottomBar(
-                                    modifier = Modifier.align(Alignment.BottomCenter)
-                                )
-                            }
-                        },
+                        snackbarHost = { ItosMessageHost() },
+                        bottomBar = { ItosBottomBar() },
+                        containerColor = MaterialTheme.colorScheme.background,
                     ) { innerPadding ->
                         pagerContent(innerPadding.calculateBottomPadding(), null)
                     }

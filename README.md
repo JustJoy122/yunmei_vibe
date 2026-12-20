@@ -27,7 +27,7 @@
 
 ## 软件截图
 
-左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 同时展示 Miuix / Material 两列（共 12 张）与下方 COUI（实验性、可选）两组：suqi8/coui 与 COUI-Kit 各 8 张，均覆盖首页、门锁、设置、关于页的浅色 / 深色截图。
+左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 同时展示 Miuix / Material 两列（共 12 张）与下方 COUI（实验性、可选）两组：COUI-suqi8（默认）与 COUI-ItosEO（基于 COUI-Kit 的独立实现）各 8 张，均覆盖首页、门锁、设置、关于页的浅色 / 深色截图。
 
 <p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->0.5.1-dev (7783b43)<!--/VER--></b></i></p>
 <!-- 上面这一行的版本号由 .github/workflows/screenshots.yml 自动替换：
@@ -138,19 +138,19 @@
 <br>
 <table>
   <tr>
-    <th align="center" colspan="2">COUI-Kit（实验性第二实现）</th>
+    <th align="center" colspan="2">COUI-ItosEO（基于 COUI-Kit 的独立实现）</th>
   </tr>
   <tr>
     <td align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_kit_dark_home.png">
-        <img src="docs/screenshots/coui_kit_light_home.png" width="360" alt="COUI-Kit 首页">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_itos_dark_home.png">
+        <img src="docs/screenshots/coui_itos_light_home.png" width="360" alt="COUI-ItosEO 首页">
       </picture>
     </td>
     <td align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_kit_dark_locks.png">
-        <img src="docs/screenshots/coui_kit_light_locks.png" width="360" alt="COUI-Kit 门锁页">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_itos_dark_locks.png">
+        <img src="docs/screenshots/coui_itos_light_locks.png" width="360" alt="COUI-ItosEO 门锁页">
       </picture>
     </td>
   </tr>
@@ -161,14 +161,14 @@
   <tr>
     <td align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_kit_dark_settings.png">
-        <img src="docs/screenshots/coui_kit_light_settings.png" width="360" alt="COUI-Kit 设置页">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_itos_dark_settings.png">
+        <img src="docs/screenshots/coui_itos_light_settings.png" width="360" alt="COUI-ItosEO 设置页">
       </picture>
     </td>
     <td align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_kit_dark_about.png">
-        <img src="docs/screenshots/coui_kit_light_about.png" width="360" alt="COUI-Kit 关于页">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_itos_dark_about.png">
+        <img src="docs/screenshots/coui_itos_light_about.png" width="360" alt="COUI-ItosEO 关于页">
       </picture>
     </td>
   </tr>
@@ -190,7 +190,7 @@
 - [x] **开门记录**：独立页面按账户拉取学校服务记录，内置「上传本软件记录」开关。
 - [x] **群组成员**：独立页面展示同宿舍成员的头像、身份、宿舍、学院 / 班级与有效期，点击姓名可拨号或存入通讯录。
 - [x] **账号管理**：登录、保存账号、切换账号。
-- [x] **三主题与外观**：Material 3 Expressive / Miuix / COUI（实验性、可选）切换；COUI 下可选择 suqi8/coui（默认）或 COUI-Kit（实验性，当前仅主题/主壳、通用中间件与部分弹层适配，其余页面内部仍沿用 suqi8 组件）；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
+- [x] **三主题与外观**：Material 3 Expressive / Miuix / COUI（实验性、可选）切换；COUI 下可选择「COUI 开源库」：COUI-suqi8（默认）或 COUI-ItosEO（基于 COUI-Kit 的独立组件引擎，页面、弹层、顶栏、底栏与全局提示均使用所选引擎渲染）；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
 - [x] **兼容旧客户端**：分享二维码 / 链接双向解析。
 
 ## 开始使用

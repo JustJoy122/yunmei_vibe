@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import androidx.compose.material3.Text as MaterialText
 
@@ -38,7 +40,11 @@ fun AppStatusTag(
     modifier: Modifier = Modifier,
 ) {
     when (LocalUiMode.current) {
-        UiMode.Coui -> AppStatusTagCoui(label, backgroundColor, contentColor, modifier)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            AppStatusTagItos(label, backgroundColor, contentColor, modifier)
+        } else {
+            AppStatusTagCoui(label, backgroundColor, contentColor, modifier)
+        }
         UiMode.Material -> AppStatusTagMaterial(label, backgroundColor, contentColor, modifier)
         else -> AppStatusTagMiuix(label, backgroundColor, contentColor, modifier)
     }
@@ -108,6 +114,32 @@ private fun AppStatusTagCoui(
         CouiText(
             text = label,
             style = COUITheme.textStyles.caption,
+            color = contentColor,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * Itos 引擎：与 suqi8 版同构的小圆角标签，文字用 MaterialTheme 的标签字阶
+ * （ItosTemplateTheme 已把 MaterialTheme 色板/字阶切到 Itos 主题）。
+ */
+@Composable
+private fun AppStatusTagItos(
+    label: String,
+    backgroundColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(backgroundColor)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        MaterialText(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
             color = contentColor,
             maxLines = 1,
         )

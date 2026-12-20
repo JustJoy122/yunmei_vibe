@@ -1,12 +1,15 @@
 package com.yunmei.vibe.ui.component.common
 
+import android.os.Build
 import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
-import com.yunmei.vibe.ui.CouiLibrary
-import com.yunmei.vibe.ui.LocalCouiLibrary
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiDialogPlacement
 import com.itos.coui.dialog.Dialog as KitDialog
+import com.itos.coui.theme.CouiTheme
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +27,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as MaterialText
 import androidx.compose.material3.TextButton as MaterialTextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
@@ -41,6 +49,7 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
+import kotlinx.coroutines.delay
 
 
 /**
@@ -63,8 +72,8 @@ fun AppConfirmDialog(
     /** 仅 COUI：OverlayDialog 退场动画播放完毕回调；其它主题忽略。 */
     onDismissFinished: (() -> Unit)? = null,
 ) {
-    if (LocalUiMode.current == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) {
-        AppConfirmDialogKit(visuals, confirm, dismiss, showDialog)
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+        AppConfirmDialogKit(visuals, confirm, dismiss, showDialog, onDismissFinished)
         return
     }
     when (LocalUiMode.current) {
@@ -87,7 +96,21 @@ private fun AppConfirmDialogKit(
     confirm: () -> Unit,
     dismiss: () -> Unit,
     showDialog: MutableState<Boolean>,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
+    // Kit Dialog 没有退场完成回调；关闭后等它自己的 250 ms 退场窗口过去，再补发一次
+    // onDismissFinished，供 ConfirmDialogHandleImpl 与「退场后再执行」的调用方继续。
+    // 只在真正关过一次之后才回调，避免首帧误触发。
+    var kitDialogWasShown by remember { mutableStateOf(false) }
+    LaunchedEffect(showDialog.value) {
+        if (showDialog.value) {
+            kitDialogWasShown = true
+        } else if (kitDialogWasShown) {
+            kitDialogWasShown = false
+            delay(250)
+            onDismissFinished?.invoke()
+        }
+    }
     val cancelText = visuals.dismiss ?: stringResource(id = android.R.string.cancel)
     val confirmText = visuals.confirm ?: stringResource(id = android.R.string.ok)
     val onCancel: () -> Unit = {
@@ -119,6 +142,12 @@ private fun AppConfirmDialogKit(
             )
         ),
         placement = CouiDialogPlacement.Center,
+        dark = CouiTheme.isDark,
+        material = if (Build.VERSION.SDK_INT >= 33) {
+            CouiDialogDefaults.material(CouiTheme.isDark)
+        } else {
+            null
+        },
     )
 }
 

@@ -29,7 +29,7 @@ val LocalUiMode = staticCompositionLocalOf { UiMode.Miuix }
  */
 enum class CouiLibrary(val value: String) {
     Suqi8("suqi8"),
-    CouiKit("coui_kit");
+    Itos("itos");
 
     companion object {
         const val DEFAULT_VALUE = "suqi8"
@@ -37,5 +37,3 @@ enum class CouiLibrary(val value: String) {
         fun fromValue(value: String): CouiLibrary = entries.firstOrNull { it.value == value } ?: Suqi8
     }
 }
-
-val LocalCouiLibrary = staticCompositionLocalOf { CouiLibrary.Suqi8 }

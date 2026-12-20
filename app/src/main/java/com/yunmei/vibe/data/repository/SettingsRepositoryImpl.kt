@@ -7,6 +7,7 @@ import androidx.core.content.edit
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.yunmei.vibe.YunMeiApp
+import com.yunmei.vibe.ui.CouiLibrary
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
@@ -22,8 +23,10 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putString(SettingsPrefs.UI_MODE, value) }
 
     override var couiLibrary: String
-        get() = prefs.getString(SettingsPrefs.COUI_LIBRARY, null) ?: "suqi8"
-        set(value) = prefs.edit { putString(SettingsPrefs.COUI_LIBRARY, value) }
+        get() = CouiLibrary.fromValue(
+            prefs.getString(SettingsPrefs.COUI_LIBRARY, null) ?: CouiLibrary.DEFAULT_VALUE
+        ).value
+        set(value) = prefs.edit { putString(SettingsPrefs.COUI_LIBRARY, CouiLibrary.fromValue(value).value) }
 
     override var themeMode: Int
         get() = prefs.getInt(SettingsPrefs.COLOR_MODE, 0)

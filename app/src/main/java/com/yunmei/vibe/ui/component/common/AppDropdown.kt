@@ -24,8 +24,8 @@ import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.CouiLibrary
-import com.yunmei.vibe.ui.LocalCouiLibrary
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
 import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.Menu as KitMenu
@@ -61,7 +61,7 @@ fun AppDropdown(
     summary: String? = null,
     enabled: Boolean = true,
 ) {
-    if (LocalUiMode.current == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
         var expanded by remember { mutableStateOf(false) }
         val anchor = rememberCouiMenuAnchor()
         androidx.compose.foundation.layout.Box(modifier = modifier) {

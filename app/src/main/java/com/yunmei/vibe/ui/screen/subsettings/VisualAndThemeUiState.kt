@@ -19,7 +19,7 @@ data class VisualAndThemeUiState(
 data class VisualAndThemeActions(
     val onBack: () -> Unit,
     val onSetUiModeIndex: (Int) -> Unit,
-    /** COUI 组件库实现：`suqi8`（默认）或 `coui_kit`。 */
+    /** COUI 实现引擎：`suqi8`（默认）或 `itos`；旧值 `coui_kit` 读取时回退 `suqi8`。 */
     val onSetCouiLibrary: (String) -> Unit,
     val onSetThemeMode: (Int) -> Unit,
     val onSetColorMode: (ColorMode) -> Unit,

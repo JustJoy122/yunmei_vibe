@@ -29,15 +29,15 @@ if [ "${has_coui}" = "true" ]; then
   missing=""
   for name in coui_light_home coui_light_locks coui_light_settings coui_light_about \
               coui_dark_home coui_dark_locks coui_dark_settings coui_dark_about \
-              coui_kit_light_home coui_kit_light_locks coui_kit_light_settings coui_kit_light_about \
-              coui_kit_dark_home coui_kit_dark_locks coui_kit_dark_settings coui_kit_dark_about; do
+              coui_itos_light_home coui_itos_light_locks coui_itos_light_settings coui_itos_light_about \
+              coui_itos_dark_home coui_itos_dark_locks coui_itos_dark_settings coui_itos_dark_about; do
     [ -f "build/screenshots/${name}.png" ] || missing="${missing} ${name}.png"
   done
   if [ -n "${missing}" ]; then
     echo "::error::该 ref 已包含 COUI，但本轮缺少 COUI 截图:${missing}（见 instrumentation.log 与 artifact）"
     exit 1
   fi
-  echo "COUI 截图齐全：16 张（suqi8/coui 与 COUI-Kit 各 8 张）"
+  echo "COUI 截图齐全：16 张（COUI-suqi8 与 COUI-ItosEO 各 8 张）"
 else
   echo "该 ref 不含 COUI（UiMode.kt 没有 Coui(\"coui\")），跳过 COUI 截图校验"
 fi

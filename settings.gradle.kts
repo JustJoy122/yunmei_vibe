@@ -26,7 +26,7 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository {
                 maven {
-                    name = "JitPackCouiKit"
+                    name = "JitPackItosEO"
                     url = uri("https://jitpack.io")
                 }
             }

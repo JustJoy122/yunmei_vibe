@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -152,8 +153,20 @@ private fun AboutHero(
     onViewSource: () -> Unit,
 ) {
     val colors = ItosTheme.colorScheme
+    // Official COUI keeps saturated brand colours on the hero in both themes.
+    // Kit's dark Material roles are pastel, so darken the gradient with the
+    // theme background to keep the fixed white hero text readable.
+    val gradientColors = if (colors.isDark) {
+        listOf(
+            lerp(colors.violet, colors.background, 0.55f),
+            lerp(colors.primary, colors.background, 0.55f),
+            lerp(colors.cyan, colors.background, 0.55f),
+        )
+    } else {
+        listOf(colors.violet, colors.primary, colors.cyan)
+    }
     val background = Brush.linearGradient(
-        listOf(colors.violet, colors.primary, colors.cyan),
+        gradientColors,
         start = Offset.Zero,
         end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
     )

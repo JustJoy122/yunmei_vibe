@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.navigation.CouiNavigationItem
 import com.itos.coui.navigation.NavigationBar as CouiNavigationBar
 import com.yunmei.vibe.ui.LocalMainPagerState
@@ -26,18 +27,22 @@ import com.yunmei.vibe.ui.component.bottombar.BottomBarDestination
 /**
  * Itos 引擎的主底栏。
  *
- * On API 34+ this uses COUI-Kit's own navigation bar, which reads the backdrop that
- * the Kit Scaffold provides to its bottomBar slot. API 31–33 use the Material3
- * fallback because the Kit bar requires API 34. Both paths keep the label text
- * visible so screenshot tests and accessibility services can locate tabs.
+ * On API 34+ this uses COUI-Kit's own navigation bar with the backdrop recorded
+ * from the host's content node. API 31–33 use the Material3 fallback because the
+ * Kit bar requires API 34. Both paths keep the label text visible so screenshot
+ * tests and accessibility services can locate tabs.
  */
 @Composable
-fun ItosBottomBar(modifier: Modifier = Modifier) {
+fun ItosBottomBar(
+    modifier: Modifier = Modifier,
+    backdrop: CouiBackdrop? = null,
+) {
     val mainState = LocalMainPagerState.current
     if (Build.VERSION.SDK_INT >= 34) {
         val titles = BottomBarDestination.entries.map { stringResource(it.label) }
         CouiNavigationBar(
             modifier = modifier,
+            backdrop = backdrop ?: error("ItosBottomBar requires an explicit COUI backdrop"),
             items = BottomBarDestination.entries.mapIndexed { index, destination ->
                 CouiNavigationItem(
                     title = titles[index],

@@ -68,7 +68,7 @@ ui/engine/coui/itos/
 - **G3 语义色**：见 §4，由宿主 `ItosColorScheme` 扩展，不写死 RGB。
 - **G4 材质/模糊**：Itos 弹层在 API 33+ 使用 Kit `CouiDialogDefaults.material(dark)`，由 `ProvideCouiMenuBackdrop` + `CouiTheme` 提供窗口采样源；API < 33 `material = null` 自动无模糊回退；不使用 suqi8 `CouiBackdropHost`。页面背景在 Itos 下用 Kit 表面色或 Material 表面色，保证可读性。
 - **G5 图标**：`ItosIcons` 暴露页面用到的全部语义图标名，映射到 `androidx.compose.material.icons.rounded.*`，由 Kit `Icon(imageVector = …)` 渲染；不引入 coui-icons 额外依赖（避免未确认坐标）。
-- **G6 底栏/侧栏**：API 34+ 使用 Kit `NavigationBar`；API 31–33 用 M3 `NavigationBar`（Material3 图标/文字与语义色）降级，不调用 suqi8 `CouiBottomBar`。横屏统一使用底部栏，不使用 suqi8 `CouiSideRail` 或宿主侧栏。
+- **G6 底栏/侧栏**：API 34+ 使用 Kit `NavigationBar`，由根壳用 `rememberCouiBackdrop()` 在正文唯一节点记录采样源、经 `ProvideCouiBackdrop` 提供给底栏；API 31–33 用 M3 `NavigationBar`（Material3 图标/文字与语义色）降级，不调用 suqi8 `CouiBottomBar`。横屏统一使用底部栏，不使用 suqi8 `CouiSideRail` 或宿主侧栏。
 - **G7 输入弹窗**：Kit `InputDialog` 缺少密码可见切换/标签；Itos 使用 Kit `Dialog` + Kit `TextField`/`OutlinedTextField` 组合 `ItosInputDialog`，支持 `visualTransformation`/`keyboardOptions`。
 
 ## 6. 页面覆盖（17 个入口）

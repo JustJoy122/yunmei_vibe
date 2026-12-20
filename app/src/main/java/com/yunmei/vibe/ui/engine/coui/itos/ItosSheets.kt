@@ -42,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
-import com.itos.coui.dialog.LoadingDialog as KitLoadingDialog
 import com.itos.coui.sheet.BottomSheet as KitBottomSheet
 import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
@@ -236,11 +235,10 @@ fun ItosSendLogSheet(
 
     // 加载弹窗：阻塞、不可取消、不可点外关闭（与 Material/Miuix 语义一致）。
     Box {
-        KitLoadingDialog(
-            visible = loading,
+        ItosLoadingDialog(
+            show = loading,
             message = savingMessage,
             onDismissRequest = null,
-            dismissOnClickOutside = false,
         )
     }
 }

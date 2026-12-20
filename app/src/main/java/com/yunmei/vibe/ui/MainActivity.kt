@@ -65,6 +65,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.backdrop.ProvideCouiBackdrop
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.animation.predictiveback.NoPredictiveBackTransition
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
@@ -699,8 +703,11 @@ fun MainScreen(
         LocalGlobalMessageHostProvided provides true,
     ) {
         val contentReady = true
-        val pagerContent = @Composable { bottomInnerPadding: Dp, couiBackdrop: CouiLayerBackdrop? ->
-            Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
+        val pagerContent = @Composable { bottomInnerPadding: Dp, couiBackdrop: CouiLayerBackdrop?, itosBackdrop: CouiBackdrop? ->
+            Box(
+                modifier = (if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier)
+                    .then(if (itosBackdrop != null) Modifier.couiBackdrop(itosBackdrop) else Modifier)
+            ) {
                 HorizontalPager(
                     // 页面切换手势三档：Native / CrossAxisInterceptor / TapToHalt（miuix 的 PagerInterceptionMode）
                     // 与「横移返回手势」（miuix-nav 的 NavSwipeDirection）及「预测性返回」互不干扰
@@ -747,7 +754,7 @@ fun MainScreen(
                                 .weight(1f)
                                 .consumeWindowInsets(startInsets)
                         ) {
-                            pagerContent(navBarBottomPadding, null)
+                            pagerContent(navBarBottomPadding, null, null)
                         }
                     }
                 }
@@ -764,30 +771,12 @@ fun MainScreen(
                                 .weight(1f)
                                 .consumeWindowInsets(startInsets)
                         ) {
-                            pagerContent(navBarBottomPadding, null)
+                            pagerContent(navBarBottomPadding, null, null)
                         }
                     }
                 }
 
-                UiMode.Coui -> if (couiEngine == CouiEngine.CouiItos) {
-                    androidx.compose.material3.Scaffold(
-                        snackbarHost = { ItosMessageHost() },
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ) { _ ->
-                        Row {
-                            SideRail(
-                                blurBackdrop = blurBackdrop,
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .consumeWindowInsets(startInsets)
-                            ) {
-                                pagerContent(navBarBottomPadding, null)
-                            }
-                        }
-                    }
-                } else CouiScaffold(
+                UiMode.Coui -> CouiScaffold(
                     snackbarHost = { GlobalMessageHost() },
                     containerColor = COUITheme.colorScheme.background,
                 ) { _ ->
@@ -800,7 +789,7 @@ fun MainScreen(
                                 .weight(1f)
                                 .consumeWindowInsets(startInsets)
                         ) {
-                            pagerContent(navBarBottomPadding, null)
+                            pagerContent(navBarBottomPadding, null, null)
                         }
                     }
                 }
@@ -825,21 +814,26 @@ fun MainScreen(
                     bottomBar = { bottomBar(null) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ) { innerPadding ->
-                    pagerContent(innerPadding.calculateBottomPadding(), null)
+                    pagerContent(innerPadding.calculateBottomPadding(), null, null)
                 }
 
                 // COUI：外壳录一份「不含底栏」的页面层交给浮动底栏采样（凝光 + 背景模糊），
                 // 同时把底栏可见性下发给页面，面板打开时底栏让位，避免面板被底栏压住。
                 UiMode.Coui -> if (couiEngine == CouiEngine.CouiItos) {
-                    // Itos 引擎：M3 Scaffold + ItosBottomBar + ItosMessageHost，绝不落到 suqi8 的
-                    // CouiBackdropHost / CouiScaffold / GlobalMessageHost。
+                    // Itos 引擎：M3 Scaffold 只负责窗口槽位，底栏所需背景源由 Kit 提供。
+                    // 正文 Box 是唯一采样源，底栏通过 ProvideCouiBackdrop 读取它，避免采样自身。
+                    val itosBackdrop = rememberCouiBackdrop(diagnosticName = "ItosMainContent")
                     androidx.compose.material3.Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         snackbarHost = { ItosMessageHost() },
-                        bottomBar = { ItosBottomBar() },
+                        bottomBar = {
+                            ProvideCouiBackdrop(itosBackdrop) {
+                                ItosBottomBar(backdrop = itosBackdrop)
+                            }
+                        },
                         containerColor = MaterialTheme.colorScheme.background,
                     ) { innerPadding ->
-                        pagerContent(innerPadding.calculateBottomPadding(), null)
+                        pagerContent(innerPadding.calculateBottomPadding(), null, itosBackdrop)
                     }
                 } else CouiBackdropHost { couiBackdrop ->
                     val couiBottomBarState = remember { CouiBottomBarState() }
@@ -858,7 +852,7 @@ fun MainScreen(
                             if (innerBottomPadding > pageBottomPadding.value) {
                                 pageBottomPadding.value = innerBottomPadding
                             }
-                            pagerContent(pageBottomPadding.value, couiBackdrop)
+                            pagerContent(pageBottomPadding.value, couiBackdrop, null)
                         }
                     }
                 }
@@ -867,7 +861,7 @@ fun MainScreen(
                     snackbarHost = { GlobalMessageHost() },
                     bottomBar = { bottomBar(null) },
                 ) { innerPadding ->
-                    pagerContent(innerPadding.calculateBottomPadding(), null)
+                    pagerContent(innerPadding.calculateBottomPadding(), null, null)
                 }
             }
         }

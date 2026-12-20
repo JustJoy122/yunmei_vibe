@@ -3,14 +3,13 @@
 package com.yunmei.vibe.ui.engine.coui.itos
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Snackbar as MaterialSnackbar
 import androidx.compose.material3.SnackbarHost as MaterialSnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.yunmei.vibe.ui.component.ObserveAsEvents
@@ -27,17 +26,16 @@ import com.yunmei.vibe.ui.component.UiMessageTone
 @Composable
 fun ItosMessageHost(modifier: Modifier = Modifier) {
     val hostState = remember { SnackbarHostState() }
-    var tone by remember { mutableStateOf(UiMessageTone.Success) }
 
     ObserveAsEvents(UiMessageBus.messages) { message ->
-        tone = message.tone
-        hostState.showSnackbar(message.text)
+        hostState.showSnackbar(ItosSnackbarVisuals(message.text, message.tone))
     }
 
     MaterialSnackbarHost(
         hostState = hostState,
         modifier = modifier,
     ) { data ->
+        val tone = (data.visuals as? ItosSnackbarVisuals)?.tone ?: UiMessageTone.Success
         val (containerColor, contentColor) = itosToneColors(tone)
         MaterialSnackbar(
             snackbarData = data,
@@ -46,6 +44,14 @@ fun ItosMessageHost(modifier: Modifier = Modifier) {
         )
     }
 }
+
+private data class ItosSnackbarVisuals(
+    override val message: String,
+    val tone: UiMessageTone,
+    override val actionLabel: String? = null,
+    override val withDismissAction: Boolean = false,
+    override val duration: SnackbarDuration = SnackbarDuration.Short,
+) : SnackbarVisuals
 
 @Composable
 private fun itosToneColors(tone: UiMessageTone): Pair<Color, Color> {

@@ -128,12 +128,13 @@ fun ItosAlertDialog(
 @Composable
 fun ItosLoadingDialog(
     show: Boolean,
+    message: String? = null,
     onDismissRequest: (() -> Unit)? = null,
 ) {
     val dark = CouiTheme.isDark
     CouiLoadingDialog(
         visible = show,
-        message = stringResource(R.string.processing),
+        message = message ?: stringResource(R.string.processing),
         onDismissRequest = onDismissRequest,
         dark = dark,
         material = if (Build.VERSION.SDK_INT >= 33) {

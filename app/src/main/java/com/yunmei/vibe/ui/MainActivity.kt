@@ -235,6 +235,7 @@ class MainActivity : ComponentActivity() {
                 LocalEnableFloatingBottomBar provides uiState.enableFloatingBottomBar,
                 LocalEnableFloatingBottomBarBlur provides uiState.enableFloatingBottomBarBlur,
                 LocalUiMode provides uiMode,
+                LocalCouiLibrary provides uiState.couiLibrary,
                 LocalSelectMainPage provides viewModel::setSelectedMainPage,
             ) {
                 val currentSelectedPage by rememberUpdatedState(selectedMainPage)
@@ -360,7 +361,11 @@ class MainActivity : ComponentActivity() {
                         UiMode.Material -> MaterialTheme.colorScheme.surfaceContainer
                         UiMode.Miuix -> MiuixTheme.colorScheme.surface
                         // 实验分支：COUI 页面底色取自 COUI 主题，导航裁剪底色跟随它。
-                        UiMode.Coui -> COUITheme.colorScheme.background
+                        UiMode.Coui -> if (uiState.couiLibrary == CouiLibrary.CouiKit) {
+                            com.itos.coui.theme.CouiTheme.colorScheme.background
+                        } else {
+                            COUITheme.colorScheme.background
+                        }
                     }
                     val navEffects = remember(navCornerRadius, roundAllCorners, navBackdropColor) {
                         NavDisplayEffects(
@@ -487,7 +492,18 @@ class MainActivity : ComponentActivity() {
                         // couiDialogBlur / 透明底 / 材质描边；否则它们只能退化成纯色不透明面板。
                         // 录制的范围是 navDisplay 的全部内容（整页，不含弹层自身），由外层
                         // CouiBackdropHost 的 LayerBackdrop 承载。
-                        UiMode.Coui -> CouiBackdropHost { backdrop ->
+                        UiMode.Coui -> if (uiState.couiLibrary == CouiLibrary.CouiKit) {
+                            com.itos.coui.layout.Scaffold(
+                                modifier = Modifier.fillMaxSize(),
+                                containerColor = com.itos.coui.theme.CouiTheme.colorScheme.background,
+                                windowInsets = WindowInsets(0, 0, 0, 0),
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    navDisplay()
+                                    updateDialog()
+                                }
+                            }
+                        } else CouiBackdropHost { backdrop ->
                             val materialBlurProvider = rememberCouiMaterialBlurProvider(backdrop)
                             CouiScaffold(
                                 modifier = Modifier.fillMaxSize(),
@@ -646,7 +662,9 @@ fun MainScreen(
     MainScreenBackHandler(mainPagerState, navController)
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val useNavigationRail = isLandscape && !(uiMode == UiMode.Miuix && enableFloatingBottomBar)
+    val useNavigationRail = isLandscape &&
+        !(uiMode == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) &&
+        !(uiMode == UiMode.Miuix && enableFloatingBottomBar)
 
     CompositionLocalProvider(
         LocalMainPagerState provides mainPagerState,
@@ -768,7 +786,22 @@ fun MainScreen(
 
                 // COUI：外壳录一份「不含底栏」的页面层交给浮动底栏采样（凝光 + 背景模糊），
                 // 同时把底栏可见性下发给页面，面板打开时底栏让位，避免面板被底栏压住。
-                UiMode.Coui -> CouiBackdropHost { couiBackdrop ->
+                UiMode.Coui -> if (LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+                    com.itos.coui.layout.Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        containerColor = com.itos.coui.theme.CouiTheme.colorScheme.background,
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        bottomBar = {
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                com.yunmei.vibe.ui.component.couikit.CouiKitBottomBar(
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
+                        },
+                    ) { innerPadding ->
+                        pagerContent(innerPadding.calculateBottomPadding(), null)
+                    }
+                } else CouiBackdropHost { couiBackdrop ->
                     val couiBottomBarState = remember { CouiBottomBarState() }
                     // 弹层打开时底栏让位，Scaffold 的 innerPadding.bottom 会从底栏高度塌成系统栏 inset。
                     // 这里只把底部 inset 往大里记（底栏可见时是底栏高度，隐藏时是系统栏 inset），

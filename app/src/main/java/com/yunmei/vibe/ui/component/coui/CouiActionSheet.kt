@@ -21,10 +21,20 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yunmei.vibe.ui.CouiLibrary
+import com.yunmei.vibe.ui.LocalCouiLibrary
 import com.yunmei.vibe.ui.component.ActionMenuItem
+import com.itos.coui.icon.Icon as KitIcon
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.sheet.BottomSheet as KitBottomSheet
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.CardListGroup
@@ -60,6 +70,10 @@ fun CouiActionSheet(
     onDismiss: () -> Unit,
     title: String? = null,
 ) {
+    if (LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+        CouiActionSheetKit(show = show, items = items, onDismiss = onDismiss, title = title)
+        return
+    }
     // 面板挂在页面自己的 Scaffold 上，底栏在外壳 Scaffold 上，不隐藏就会被底栏压住。
     // 只有真正显示时才让底栏让位：常驻挂载后 show=false 时不能一直把底栏藏住。
     if (show) HideCouiBottomBarWhileComposed()
@@ -114,6 +128,50 @@ fun CouiActionSheet(
                     ),
                 )
             }
+        }
+    }
+}
+
+/**
+ * COUI-Kit 分支：用 Kit 的独立窗口 [KitBottomSheet]（`visible: MutableState<Boolean>`）。
+ *
+ * - `show` 仍是唯一事实源：本地 `visible` 用 [SideEffect] 同步，外部关闭（`show -> false`）
+ *   只改 `visible`，不会把面板从组合里摘掉，Kit 才能播退场动画；
+ * - 面板内部请求关闭（返回 / 点外）只回调 `onDismiss`，不直接改 `visible`，
+ *   由调用方的 `show` 驱动关闭，与原 suqi8 路径的 gating 语义一致；
+ * - 条目点击保持原语义：只回调 `item.onClick()`（各调用点自行把 `show` 置 false），
+ *   退场期间用 `rememberUpdatedState(show)` 拦截，避免重复触发。
+ */
+@Composable
+private fun CouiActionSheetKit(
+    show: Boolean,
+    items: List<ActionMenuItem>,
+    onDismiss: () -> Unit,
+    title: String?,
+) {
+    val visible = remember { mutableStateOf(show) }
+    SideEffect { visible.value = show }
+    val interactive = rememberUpdatedState(show)
+    KitBottomSheet(
+        visible = visible,
+        onDismissRequest = { if (interactive.value) onDismiss() },
+        showDragHandle = true,
+        titleContent = if (title != null) {
+            { KitText(text = title, kind = CouiTextKind.SheetTitle) }
+        } else null,
+    ) {
+        items.forEach { item ->
+            KitItem(
+                title = { KitText(text = item.label, kind = CouiTextKind.ItemTitle) },
+                icon = {
+                    KitIcon(
+                        imageVector = item.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                },
+                onClick = { if (interactive.value) item.onClick() },
+            )
         }
     }
 }

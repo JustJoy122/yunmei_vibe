@@ -9,6 +9,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
+import com.yunmei.vibe.ui.CouiLibrary
+import com.yunmei.vibe.ui.LocalCouiLibrary
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import io.github.suqi8.coui.kmp.theme.ThemePaletteStyle as CouiPaletteStyle
@@ -153,7 +155,11 @@ fun TemplateTheme(
         )
 
         // 实验分支：COUI 只接管排版与配色，业务层仍走 LocalUiMode 分派。
-        UiMode.Coui -> CouiTemplateTheme(appSettings = currentAppSettings, content = content)
+        UiMode.Coui -> if (LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+            CouiKitTemplateTheme(appSettings = currentAppSettings, content = content)
+        } else {
+            CouiTemplateTheme(appSettings = currentAppSettings, content = content)
+        }
     }
 }
 

@@ -62,6 +62,7 @@ import io.github.suqi8.coui.kmp.icon.extended.VerticalSplit
 import io.github.suqi8.coui.kmp.icon.extended.ZoomOut
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.repository.SettingsRepository
+import com.yunmei.vibe.ui.CouiLibrary
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.coui.CouiLineHome
@@ -207,6 +208,25 @@ internal fun VisualAndThemeCoui(
                         },
                         onItemSelected = actions.onSetUiModeIndex,
                     )
+                }
+                if (uiState.uiMode == UiMode.Coui.value) {
+                    item {
+                        AppDropdown(
+                            icon = COUIIcons.Layers,
+                            title = stringResource(R.string.settings_coui_library),
+                            summary = stringResource(R.string.settings_coui_library_summary),
+                            items = listOf(
+                                stringResource(R.string.settings_coui_library_suqi8),
+                                stringResource(R.string.settings_coui_library_kit),
+                            ),
+                            selectedIndex = if (uiState.couiLibrary == CouiLibrary.CouiKit.value) 1 else 0,
+                            onItemSelected = { index ->
+                                actions.onSetCouiLibrary(
+                                    if (index == 1) CouiLibrary.CouiKit.value else CouiLibrary.Suqi8.value
+                                )
+                            },
+                        )
+                    }
                 }
                 item {
                     AppSettingItem(

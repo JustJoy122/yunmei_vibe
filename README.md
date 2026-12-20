@@ -10,7 +10,7 @@
 [![下载量](https://img.shields.io/github/downloads/JustJoy122/yunmei_vibe/total.svg?label=下载量&color=darkgreen&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe/releases)
 [![仓库大小](https://img.shields.io/github/repo-size/JustJoy122/yunmei_vibe?label=仓库大小&style=for-the-badge&color=3cb371)](https://github.com/JustJoy122/yunmei_vibe)
 [![仓库语言](https://img.shields.io/github/languages/top/JustJoy122/yunmei_vibe?style=for-the-badge)](https://github.com/search?q=repo%3AJustJoy122%2Fyunmei_vibe++language%3AKotlin)
-[![最低 Android 8.0](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe#环境与硬件要求)<br/>
+[![最低 Android 12](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe#环境与硬件要求)<br/>
 [<img alt="下载应用，请到 GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" width="180">](https://github.com/JustJoy122/yunmei_vibe/releases/latest/)
 
 </div>
@@ -151,13 +151,13 @@
 - [x] **开门记录**：独立页面按账户拉取学校服务记录，内置「上传本软件记录」开关。
 - [x] **群组成员**：独立页面展示同宿舍成员的头像、身份、宿舍、学院 / 班级与有效期，点击姓名可拨号或存入通讯录。
 - [x] **账号管理**：登录、保存账号、切换账号。
-- [x] **三主题与外观**：Material 3 Expressive / Miuix / COUI（实验性、可选）切换；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
+- [x] **三主题与外观**：Material 3 Expressive / Miuix / COUI（实验性、可选）切换；COUI 下可选择 suqi8/coui（默认）或 COUI-Kit 实现库；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
 - [x] **兼容旧客户端**：分享二维码 / 链接双向解析。
 
 ## 开始使用
 
 ### 环境与硬件要求
-- **操作系统**：Android 8.0 (API 26) 及以上版本。
+- **操作系统**：Android 12 (API 31) 及以上版本。
 - **蓝牙 (BLE)**：**必需**。开门功能依赖低功耗蓝牙与门锁通信，请确保手机支持 BLE 并在使用时保持开启。
 - **定位服务**：**必需**。用于蓝牙扫描（Android 11 及以下）以及定位打卡功能。
 - **相机**：*可选*。用于扫描分享二维码添加门锁。
@@ -186,7 +186,7 @@
 
 - 在部分设备或系统版本上，通知的「实况 / 流体云」形态可能显示不完整（例如只显示百分比、或某些阶段没有文字）。
 - 小米手机上的「超级岛」支持尚未经过真机验证，可能显示异常或回落到普通通知。
-- Android 12（API 31）以下不支持背景模糊 / 液态玻璃，Android 13（API 33）以下不支持「渐进」顶栏模糊；这些选项在低版本会隐藏或按系统能力降级。
+- 本版本最低支持 Android 12 (API 31)；Android 13（API 33）以下不支持「渐进」顶栏模糊，相关选项会按系统能力降级。
 - Android 10 已知的启动闪退（`RuntimeShader` 与系统动态取色资源缺失）已修复，并在 Android 10 真机上验证过启动。
 - 打卡的「选择定位方式」弹窗在 COUI 主题下沿用 Material 样式，未接入 COUI 官方底部弹层；该弹窗目前只能点击空白处或按返回键关闭，暂不支持下滑关闭。
 

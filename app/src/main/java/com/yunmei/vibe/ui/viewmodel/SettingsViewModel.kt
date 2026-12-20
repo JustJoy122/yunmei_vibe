@@ -61,6 +61,7 @@ class SettingsViewModel(
             _uiState.update {
                 it.copy(
                     uiMode = repo.uiMode,
+                    couiLibrary = repo.couiLibrary,
                     themeMode = repo.themeMode,
                     miuixMonet = repo.miuixMonet,
                     amoled = repo.amoled,
@@ -121,6 +122,13 @@ class SettingsViewModel(
         repo.uiMode = mode
         repo.themeMode = newThemeMode
         _uiState.update { it.copy(uiMode = mode, themeMode = newThemeMode) }
+    }
+
+    /** 切换 COUI 组件库实现；只保存偏好，由根主题重组后生效，其它主题忽略该值。 */
+    fun setCouiLibrary(library: String) {
+        val normalized = com.yunmei.vibe.ui.CouiLibrary.fromValue(library).value
+        repo.couiLibrary = normalized
+        _uiState.update { it.copy(couiLibrary = normalized) }
     }
 
     fun setThemeMode(mode: Int) {

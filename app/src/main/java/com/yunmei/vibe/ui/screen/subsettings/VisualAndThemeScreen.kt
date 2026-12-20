@@ -59,6 +59,7 @@ fun VisualAndThemeScreen() {
                     }
                 )
             },
+            onSetCouiLibrary = viewModel::setCouiLibrary,
             onSetThemeMode = viewModel::setThemeMode,
             onSetColorMode = viewModel::setColorMode,
             onSetMiuixMonet = viewModel::setMiuixMonet,

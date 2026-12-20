@@ -1,6 +1,12 @@
 package com.yunmei.vibe.ui.component.common
 
 import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
+import com.yunmei.vibe.ui.CouiLibrary
+import com.yunmei.vibe.ui.LocalCouiLibrary
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogPlacement
+import com.itos.coui.dialog.Dialog as KitDialog
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +63,10 @@ fun AppConfirmDialog(
     /** 仅 COUI：OverlayDialog 退场动画播放完毕回调；其它主题忽略。 */
     onDismissFinished: (() -> Unit)? = null,
 ) {
+    if (LocalUiMode.current == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+        AppConfirmDialogKit(visuals, confirm, dismiss, showDialog)
+        return
+    }
     when (LocalUiMode.current) {
         UiMode.Material -> AppConfirmDialogMaterial(visuals, confirm, dismiss, showDialog)
         UiMode.Coui -> AppConfirmDialogCoui(
@@ -69,6 +79,47 @@ fun AppConfirmDialog(
 
         else -> AppConfirmDialogMiuix(visuals, confirm, dismiss, showDialog)
     }
+}
+
+@Composable
+private fun AppConfirmDialogKit(
+    visuals: ConfirmDialogVisuals,
+    confirm: () -> Unit,
+    dismiss: () -> Unit,
+    showDialog: MutableState<Boolean>,
+) {
+    val cancelText = visuals.dismiss ?: stringResource(id = android.R.string.cancel)
+    val confirmText = visuals.confirm ?: stringResource(id = android.R.string.ok)
+    val onCancel: () -> Unit = {
+        if (showDialog.value) {
+            dismiss()
+            showDialog.value = false
+        }
+    }
+    val onConfirm: () -> Unit = {
+        if (showDialog.value) {
+            confirm()
+            showDialog.value = false
+        }
+    }
+    KitDialog(
+        visible = showDialog.value,
+        onDismissRequest = onCancel,
+        title = visuals.title,
+        message = plainTextForCoui(visuals.content, visuals.isMarkdown, visuals.isHtml),
+        actionRows = listOf(
+            listOf(
+                CouiDialogAction(text = cancelText, onClick = onCancel, enabled = showDialog.value),
+                CouiDialogAction(
+                    text = confirmText,
+                    onClick = onConfirm,
+                    enabled = showDialog.value,
+                    style = if (visuals.destructive) CouiButtonStyle.Secondary else CouiButtonStyle.Primary,
+                ),
+            )
+        ),
+        placement = CouiDialogPlacement.Center,
+    )
 }
 
 @Composable

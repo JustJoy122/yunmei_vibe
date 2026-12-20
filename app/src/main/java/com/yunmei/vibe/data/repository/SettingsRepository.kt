@@ -2,6 +2,8 @@ package com.yunmei.vibe.data.repository
 
 interface SettingsRepository {
     var uiMode: String
+    /** COUI 组件库实现：`suqi8`（默认）或 `coui_kit`；仅 COUI 主题使用。 */
+    var couiLibrary: String
     var themeMode: Int
     var miuixMonet: Boolean
     var amoled: Boolean

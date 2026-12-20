@@ -21,6 +21,10 @@ class SettingsRepositoryImpl : SettingsRepository {
         get() = prefs.getString(SettingsPrefs.UI_MODE, UiMode.DEFAULT_VALUE) ?: UiMode.DEFAULT_VALUE
         set(value) = prefs.edit { putString(SettingsPrefs.UI_MODE, value) }
 
+    override var couiLibrary: String
+        get() = prefs.getString(SettingsPrefs.COUI_LIBRARY, null) ?: "suqi8"
+        set(value) = prefs.edit { putString(SettingsPrefs.COUI_LIBRARY, value) }
+
     override var themeMode: Int
         get() = prefs.getInt(SettingsPrefs.COLOR_MODE, 0)
         set(value) = prefs.edit { putInt(SettingsPrefs.COLOR_MODE, value) }

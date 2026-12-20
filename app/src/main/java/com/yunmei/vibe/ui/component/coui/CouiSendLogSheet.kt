@@ -17,6 +17,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
@@ -25,10 +28,14 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.CouiLibrary
+import com.yunmei.vibe.ui.LocalCouiLibrary
 import com.yunmei.vibe.ui.component.ActionMenuItem
+import com.yunmei.vibe.ui.component.dialog.LoadingDialogHandle
 import com.yunmei.vibe.ui.component.dialog.rememberLoadingDialog
 import com.yunmei.vibe.ui.util.bugreportFileName
 import com.yunmei.vibe.ui.util.getBugreportFile
+import com.itos.coui.dialog.LoadingDialog as KitLoadingDialog
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Download
 import io.github.suqi8.coui.kmp.icon.extended.Share
@@ -59,13 +66,22 @@ fun CouiSendLogSheet(
     onDismiss: () -> Unit,
     show: Boolean = true,
 ) {
+    // COUI-Kit 分支：面板本身经 CouiActionSheet 走 Kit BottomSheet；加载提示必须走 Kit 的
+    // 独立窗口 LoadingDialog——suqi8 的 OverlayLoadingDialog 依赖 suqi8 Scaffold 的弹层宿主，
+    // Kit 模板下没有这个宿主，继续用它会导致导出/分享日志时没有加载提示。
+    val kitMode = LocalCouiLibrary.current == CouiLibrary.CouiKit
     // 面板打开期间让底栏让位，否则面板会插在浮动底栏下面。
     // 只有显示时才让位：常驻挂载后 show=false 不能一直把底栏藏住。
-    if (show) HideCouiBottomBarWhileComposed()
+    if (!kitMode && show) HideCouiBottomBarWhileComposed()
     val context = LocalContext.current
     val activity = context.findActivityOrNull()
     val scope = rememberCoroutineScope()
-    val loadingDialog = rememberLoadingDialog()
+    val kitLoading = remember { mutableStateOf(false) }
+    val loadingDialog: LoadingDialogHandle? = if (kitMode) null else rememberLoadingDialog()
+    if (kitMode) {
+        // Kit LoadingDialog 要求非空提示文案；沿用现有「发送日志」文案，不新增资源。
+        KitLoadingDialog(visible = kitLoading.value, message = stringResource(R.string.send_log))
+    }
     // 面板退场期间仍会组合；异步回调里读最新 show，show=false 后不再重复 onDismiss，
     // 条目点击也再守一道门（CouiActionSheet 内已按 show 门控）。
     val visible = rememberUpdatedState(show)
@@ -83,7 +99,7 @@ fun CouiSendLogSheet(
         }
         val lifecycleScope = activity?.lifecycleScope ?: scope
         lifecycleScope.launch {
-            loadingDialog.show()
+            showSendLogLoading(loadingDialog, kitLoading)
             try {
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { output ->
@@ -91,7 +107,7 @@ fun CouiSendLogSheet(
                     }
                 }
             } finally {
-                loadingDialog.hide()
+                hideSendLogLoading(loadingDialog, kitLoading)
             }
             if (visible.value) onDismiss()
         }
@@ -104,8 +120,17 @@ fun CouiSendLogSheet(
         ActionMenuItem(COUIIcons.Share, sendLogDirect) {
             if (!visible.value) return@ActionMenuItem
             scope.launch {
-                val bugreport = loadingDialog.withLoading {
-                    withContext(Dispatchers.IO) { getBugreportFile(context) }
+                val bugreport = if (loadingDialog != null) {
+                    loadingDialog.withLoading {
+                        withContext(Dispatchers.IO) { getBugreportFile(context) }
+                    }
+                } else {
+                    kitLoading.value = true
+                    try {
+                        withContext(Dispatchers.IO) { getBugreportFile(context) }
+                    } finally {
+                        kitLoading.value = false
+                    }
                 }
                 val uri: Uri = FileProvider.getUriForFile(
                     context,
@@ -129,4 +154,12 @@ fun CouiSendLogSheet(
         items = items,
         onDismiss = onDismiss,
     )
+}
+
+private fun showSendLogLoading(handle: LoadingDialogHandle?, kitLoading: MutableState<Boolean>) {
+    if (handle != null) handle.show() else kitLoading.value = true
+}
+
+private fun hideSendLogLoading(handle: LoadingDialogHandle?, kitLoading: MutableState<Boolean>) {
+    if (handle != null) handle.hide() else kitLoading.value = false
 }

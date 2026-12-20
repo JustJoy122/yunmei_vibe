@@ -18,7 +18,14 @@ import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.CouiLibrary
+import com.yunmei.vibe.ui.LocalCouiLibrary
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
+import com.itos.coui.switch.Switch as KitSwitch
+import com.itos.coui.icon.Icon as KitIcon
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.SwitchPreference as CouiSwitchPreference
 import top.yukonga.miuix.kmp.basic.Icon
@@ -48,6 +55,37 @@ fun AppSettingItem(
     hapticScene: HapticType? = HapticType.TOGGLE,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    if (LocalUiMode.current == UiMode.Coui && LocalCouiLibrary.current == CouiLibrary.CouiKit) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        KitItem(
+            modifier = modifier,
+            title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
+            summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
+            icon = icon?.let {
+                {
+                    KitIcon(
+                        imageVector = it,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            },
+            trailing = {
+                KitSwitch(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    enabled = enabled,
+                    hapticFeedbackEnabled = hapticScene != null,
+                )
+            },
+            onClick = {
+                if (hapticScene != null) AppHaptics.perform(context, hapticScene)
+                onCheckedChange(!checked)
+            },
+            enabled = enabled,
+        )
+        return
+    }
     when (LocalUiMode.current) {
         UiMode.Material -> SegmentedSwitchItem(
             icon = icon,

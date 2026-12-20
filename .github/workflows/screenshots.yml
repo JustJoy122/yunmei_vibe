@@ -36,7 +36,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ANDROID_PLATFORM: "platforms;android-37.0"
+  ANDROID_PLATFORM: "platforms;android-37.1"
   ANDROID_BUILD_TOOLS: "build-tools;36.0.0"
   # GitHub Packages 存取凭据（settings.gradle.kts 里读 GITHUB_ACTOR / GITHUB_TOKEN）
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

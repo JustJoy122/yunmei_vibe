@@ -55,7 +55,7 @@ jobs:
     - name: 安装所需的 Android SDK 组件
       run: |
         "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-          "platforms;android-37.0" \
+          "platforms;android-37.1" \
           "build-tools;36.0.0" > /dev/null
 
     - name: 构建 Debug 安装包（供 CodeQL 扫描）

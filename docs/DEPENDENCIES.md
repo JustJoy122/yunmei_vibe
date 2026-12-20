@@ -6,8 +6,8 @@
 
 | 项目 | 版本 | 说明 |
 | --- | --- | --- |
-| [Android Gradle Plugin](https://developer.android.com/build) | 9.5.0 | `compileSdk` / `targetSdk` 37 |
-| [Kotlin Gradle Plugin](https://github.com/JetBrains/kotlin) | 2.4.10 | Compose Compiler、Serialization、Parcelize 插件同版本 |
+| [Android Gradle Plugin](https://developer.android.com/build) | 9.5.0 | `compileSdk` 37.1（`compileSdk = 37` + `compileSdkMinor = 1`）/ `targetSdk` 37 |
+| [Kotlin Gradle Plugin](https://github.com/JetBrains/kotlin) | 2.4.20 | Compose Compiler、Serialization、Parcelize 插件同版本 |
 | Gradle | 9.9.4 | 构建要求 JDK 21，详见 [开发文档](DEVELOPMENT.md#构建说明) |
 
 ## UI 与主题

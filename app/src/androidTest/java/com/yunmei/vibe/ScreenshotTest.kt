@@ -194,9 +194,9 @@ class ScreenshotTest {
      * 从设置页进入「关于」并确认已经切到关于页。
      *
      * 入口行三种主题都用 `R.string.settings_about`（「关于」）作标题；小屏 / 大字体下
-     * 它可能在首屏之外，先让可滚动容器往下滚一次再找。点击后用关于页独有的应用名
-     * （`R.string.app_name` = 云莓氛围，只在关于页 Hero 渲染）确认切换成功，
-     * 避免把设置页当成关于页拍下来。
+     * 它可能在首屏之外，先让可滚动容器往下滚一次再找。点击后用关于页独有的入口
+     * 「开放源代码许可」确认切换成功；不能用应用名「云莓氛围」，首页仍留在组合树里时
+     * 这个文本在设置页也能被找到，会把设置页误判成关于页。
      */
     private fun openAboutFromSettings() {
         var entry = findAboutEntry()
@@ -224,9 +224,9 @@ class ScreenshotTest {
         Log.i(TAG, "点击设置项「$ABOUT_ENTRY_LABEL」: bounds=${entry.visibleBounds}")
         entry.click()
         device.waitForIdle()
-        if (!device.wait(Until.hasObject(By.text(APP_NAME)), TAB_TIMEOUT_MS)) {
+        if (!device.wait(Until.hasObject(By.text(ABOUT_READY_TEXT)), TAB_TIMEOUT_MS)) {
             dumpFailureArtifacts("about_page")
-            error("点击「$ABOUT_ENTRY_LABEL」后没有进入关于页（等不到「$APP_NAME」）")
+            error("点击「$ABOUT_ENTRY_LABEL」后没有进入关于页（等不到「$ABOUT_READY_TEXT」）")
         }
         Thread.sleep(SETTLE_MS)
     }
@@ -362,8 +362,8 @@ class ScreenshotTest {
         /** 设置页里「关于」入口的标题（`R.string.settings_about`）。 */
         const val ABOUT_ENTRY_LABEL = "关于"
 
-        /** 关于页 Hero 上的应用名（`R.string.app_name`），用来确认页面切换成功。 */
-        const val APP_NAME = "云莓氛围"
+        /** 关于页独有的开源许可入口，用来确认页面确实从设置切到了关于。 */
+        const val ABOUT_READY_TEXT = "开放源代码许可"
 
         const val TAB_LOCKS = "门锁"
         const val TAB_SETTINGS = "设置"

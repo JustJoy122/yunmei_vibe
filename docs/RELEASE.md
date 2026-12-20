@@ -148,7 +148,7 @@ YunmeiVibe-v{versionName}-{variant}.apk
 | `.github/workflows/release.yml` | 推送 `v*` **Tag**、手动（`workflow_dispatch`） | 正式发布（Debug + Release APK + `SHA256SUMS.txt`）；不运行 lint |
 | `.github/workflows/build-debug.yml` | push `main`（忽略 `**.md`、`docs/**`）、PR 到 `main`、手动（`workflow_dispatch`） | 日常 Debug 构建 + `lintDebug`；仅 `push main` 成功后发布 `ci-YYYYMMDD-<run_number>` Pre-release（Debug 更新渠道，历史全部保留），PR 只校验不发布 |
 | `.github/workflows/codeql.yml` | push / PR 到 `main`、每周定时（cron） | CodeQL 代码扫描（`java-kotlin`，手动构建模式） |
-| `.github/workflows/screenshots.yml` | Tag `v*`、手动（`workflow_dispatch`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：配置 `SCREENSHOTS_PAT` 时直接推 `main`，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到 `main`；产物包含 Miuix / Material 两列截图；构建包含 COUI 时同时校验并提交 8 张 COUI 浅色 / 深色截图 |
+| `.github/workflows/screenshots.yml` | Tag `v*`、手动（`workflow_dispatch`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：配置 `SCREENSHOTS_PAT` 时直接推 `main`，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到 `main`；产物包含 Miuix / Material 两列截图；构建包含 COUI 时同时校验并提交 16 张 COUI 浅色 / 深色截图（suqi8/coui 与 COUI-Kit 各 8 张） |
 | `.github/workflows/dependabot-automerge.yml` | `pull_request`（Dependabot PR） | 按白名单规则自动 `gh pr merge --auto --squash`：白名单依赖的 minor / patch 更新，以及任何 patch 更新 |
 
 > `.github/dependabot.yml` 是依赖升级配置文件（不是工作流）：每周检查 Gradle 依赖；其中 Miuix、Compose BOM / material3、Kotlin、AGP 等列为**人工升级**，其余依赖照常由 Dependabot 跟进。

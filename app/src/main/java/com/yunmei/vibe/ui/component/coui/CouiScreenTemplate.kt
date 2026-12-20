@@ -45,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -396,26 +397,31 @@ private fun CouiKitScreenTemplate(
             KitScaffold(
                 modifier = Modifier.fillMaxSize(),
                 topBar = {
-                    KitTopAppBar(
-                        title = {
-                            Text(
-                                text = title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        navigationIcon = {
-                            if (onBack != null) {
-                                IconButton(onClick = onBack) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = null,
-                                    )
+                    // Kit 顶栏通过自己的 LocalCouiContentColor 下发标题/图标色；Material3 的
+                    // Text/Icon 只读 LocalContentColor，必须把 Kit 的内容色桥接过来，否则深色
+                    // 模式下标题和返回键会沿用默认黑色，在深色底上不可见。
+                    CompositionLocalProvider(LocalContentColor provides KitCouiTheme.colorScheme.onSurface) {
+                        KitTopAppBar(
+                            title = {
+                                Text(
+                                    text = title,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            navigationIcon = {
+                                if (onBack != null) {
+                                    IconButton(onClick = onBack) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                            contentDescription = null,
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        actions = actions,
-                    )
+                            },
+                            actions = actions,
+                        )
+                    }
                 },
                 bottomBar = {
                     Box(modifier = Modifier.navigationBarsPadding()) {
@@ -518,26 +524,28 @@ private fun CouiKitLazyScreenTemplate(
             KitScaffold(
                 modifier = Modifier.fillMaxSize(),
                 topBar = {
-                    KitTopAppBar(
-                        title = {
-                            Text(
-                                text = title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        navigationIcon = {
-                            if (onBack != null) {
-                                IconButton(onClick = onBack) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = null,
-                                    )
+                    CompositionLocalProvider(LocalContentColor provides KitCouiTheme.colorScheme.onSurface) {
+                        KitTopAppBar(
+                            title = {
+                                Text(
+                                    text = title,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            navigationIcon = {
+                                if (onBack != null) {
+                                    IconButton(onClick = onBack) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                            contentDescription = null,
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        actions = actions,
-                    )
+                            },
+                            actions = actions,
+                        )
+                    }
                 },
                 bottomBar = {
                     Box(modifier = Modifier.navigationBarsPadding()) {

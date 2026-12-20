@@ -7,7 +7,7 @@
 - 主题风格仍为 Material / Miuix / COUI 三值；只有 `UiMode.Coui` 读取 `couiLibrary`。
 - `couiLibrary`：`suqi8`（默认）与 `itos`；旧实验值 `coui_kit` 统一归一为 `suqi8`，既有用户行为不变。
 - Itos 模式使用 COUI-Kit 渲染，不得调用 suqi8 的组件、token、图标、弹层、消息宿主或模糊实现。
-- Material / Miuix 页面与图标不动；不升级 Miuix、Compose BOM、material3、Kotlin、materialKolor、FastBle；不改版本号、不打 tag。
+- Material / Miuix 页面与图标不动；不升级 Miuix、Compose BOM、material3、materialKolor、FastBle，Kotlin 2.5.0 继续暂缓；仅随 COUI-Kit 所需把 Kotlin 从 2.4.10 升到 2.4.20；不改版本号、不打 tag。
 - 本方案保留 PR #31 已验证的基础设施：COUI-Kit 依赖坐标（JitPack `com.github.itoseo.coui-kit:coui:17.0.2-alpha2`）、JitPack 独占仓库、`compileSdk 37` + minor `1`、`minSdk 31`（Android 12，Kit 强制下限，禁止 overrideLibrary）、`CouiLibrary` 偏好链、选择器 UI、截图测试框架与文档骨架。
 - 蓝本为 `ui-reference/KernelSU-ItosEO` 的“一次切换主题 + 并行实现 + 入口按引擎分派”模式；Kit 自身 API 以 `ui-reference/COUI-Kit/coui` 源码为准。
 

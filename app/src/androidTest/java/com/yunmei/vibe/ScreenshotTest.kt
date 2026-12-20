@@ -14,6 +14,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.yunmei.vibe.data.preferences.SettingsPrefs
 import com.yunmei.vibe.ui.MainActivity
+import com.yunmei.vibe.ui.CouiLibrary
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.theme.ColorMode
 import org.junit.Test
@@ -36,8 +37,10 @@ import java.io.FileOutputStream
  * 覆盖的状态（即产物文件名前缀）：
  * - `miuix_light` / `miuix_dark`：Miuix（color_mode 1 / 2，关莫奈）；
  * - `material_light` / `material_dark`：Material 3 Expressive（color_mode 4 / 5，开莫奈）；
- * - `coui_light` / `coui_dark`：COUI（ui_mode=coui，color_mode 1 / 2，关莫奈），
- *   每态额外产出 `*_about.png`。
+ * - `coui_light` / `coui_dark`：COUI（ui_mode=coui、coui_library=suqi8，color_mode 1 / 2，关莫奈），
+ *   每态额外产出 `*_about.png`；
+ * - `coui_kit_light` / `coui_kit_dark`：COUI 的第二实现库 COUI-Kit（coui_library=coui_kit），
+ *   同样每态额外产出 `*_about.png`。
  *
  * 前四态 × {home,locks,settings} 的文件名与旧流程逐字一致，不破坏 README 现有引用。
  *
@@ -92,10 +95,12 @@ class ScreenshotTest {
             ShotState("material_dark", uiMode = UiMode.Material.value, colorMode = ColorMode.MONET_DARK.value),
             ShotState("coui_light", uiMode = UiMode.Coui.value, colorMode = ColorMode.LIGHT.value, captureAbout = true),
             ShotState("coui_dark", uiMode = UiMode.Coui.value, colorMode = ColorMode.DARK.value, captureAbout = true),
+            ShotState("coui_kit_light", uiMode = UiMode.Coui.value, colorMode = ColorMode.LIGHT.value, captureAbout = true, couiLibrary = CouiLibrary.CouiKit.value),
+            ShotState("coui_kit_dark", uiMode = UiMode.Coui.value, colorMode = ColorMode.DARK.value, captureAbout = true, couiLibrary = CouiLibrary.CouiKit.value),
         )
 
         states.forEach { state ->
-            applyPrefs(state.uiMode, state.colorMode)
+            applyPrefs(state.uiMode, state.colorMode, state.couiLibrary)
             // 主题在 setContent 时一次性解析，必须换一个 Activity 实例才会生效。
             ActivityScenario.launch(MainActivity::class.java).use {
                 device.waitForIdle()
@@ -231,11 +236,12 @@ class ScreenshotTest {
         return device.findObjects(By.text(ABOUT_ENTRY_LABEL)).maxByOrNull { it.visibleBounds.top }
     }
 
-    private fun applyPrefs(uiMode: String, colorMode: Int) {
+    private fun applyPrefs(uiMode: String, colorMode: Int, couiLibrary: String) {
         SettingsPrefs.of(context).edit()
             // 启动自动检查更新会弹「发现新版本」对话框，把底栏整个盖住，截图必须关掉。
             .putBoolean(SettingsPrefs.CHECK_UPDATE, false)
             .putString(SettingsPrefs.UI_MODE, uiMode)
+            .putString(SettingsPrefs.COUI_LIBRARY, couiLibrary)
             .putInt(SettingsPrefs.COLOR_MODE, colorMode)
             .putBoolean(SettingsPrefs.MIUIX_MONET, false)
             // 截图关 AMOLED：纯黑底会把卡片层次吃掉。
@@ -344,6 +350,7 @@ class ScreenshotTest {
         val colorMode: Int,
         /** 是否在设置页之后多进「关于」页拍一张（COUI 两态）。 */
         val captureAbout: Boolean = false,
+        val couiLibrary: String = CouiLibrary.Suqi8.value,
     )
 
     private companion object {

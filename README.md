@@ -27,7 +27,7 @@
 
 ## 软件截图
 
-左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 同时展示 Miuix / Material 两列（共 12 张）与下方 COUI（实验性、可选）一组：首页、门锁、设置、关于页的浅色 / 深色截图共 8 张。
+左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 同时展示 Miuix / Material 两列（共 12 张）与下方 COUI（实验性、可选）两组：suqi8/coui 与 COUI-Kit 各 8 张，均覆盖首页、门锁、设置、关于页的浅色 / 深色截图。
 
 <p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->0.5.1-dev (f35f5ca)<!--/VER--></b></i></p>
 <!-- 上面这一行的版本号由 .github/workflows/screenshots.yml 自动替换：
@@ -130,6 +130,45 @@
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_dark_about.png">
         <img src="docs/screenshots/coui_light_about.png" width="360" alt="COUI 主题关于页">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+<br>
+<table>
+  <tr>
+    <th align="center" colspan="2">COUI-Kit（实验性第二实现）</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_kit_dark_home.png">
+        <img src="docs/screenshots/coui_kit_light_home.png" width="360" alt="COUI-Kit 首页">
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_kit_dark_locks.png">
+        <img src="docs/screenshots/coui_kit_light_locks.png" width="360" alt="COUI-Kit 门锁页">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+<br>
+<table>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_kit_dark_settings.png">
+        <img src="docs/screenshots/coui_kit_light_settings.png" width="360" alt="COUI-Kit 设置页">
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_kit_dark_about.png">
+        <img src="docs/screenshots/coui_kit_light_about.png" width="360" alt="COUI-Kit 关于页">
       </picture>
     </td>
   </tr>

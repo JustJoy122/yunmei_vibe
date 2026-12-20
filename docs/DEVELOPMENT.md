@@ -101,7 +101,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 ### 版本基线说明
 
-版本基线：**AGP 9.5.0 / Kotlin 2.4.10 / compileSdk 37 / minSdk 26**。
+版本基线：**AGP 9.5.0 / Kotlin 2.4.10 / compileSdk 37.1 / minSdk 31**。
 
 > lint 基线条目数：`app/lint-baseline.xml` 当前共 **29 条** `<issue>`（2026-12-19 按该文件计数）；最近 lint 报告以构建产物 `app/build/reports/lint-results-debug.*` 为准，本文档不声明构建结果。
 

@@ -181,6 +181,11 @@ jobs:
             # 冷启模拟器偶尔会弹 Pixel Launcher 无响应（系统后台 ANR），盖住底栏导致截图测试找不到标签。
             # 隐藏系统错误对话框，避免系统 Launcher 的 ANR 覆盖被测应用；应用自身崩溃仍会让测试失败。
             adb shell settings put global hide_error_dialogs 1
+            # 设置只压住之后出现的系统错误框；冷启时已经弹出的 Pixel Launcher ANR 仍会盖住底栏，先关掉并等启动器恢复。
+            adb shell input keyevent KEYCODE_BACK
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            adb shell input keyevent KEYCODE_HOME
+            adb shell sleep 5
             adb logcat -c
             adb shell am instrument -w -e class com.yunmei.vibe.ScreenshotTest com.yunmei.vibe.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee instrumentation.log || echo "am instrument 非零退出（细节见 instrumentation.log）"
             adb logcat -d -s ScreenshotTest | tail -100

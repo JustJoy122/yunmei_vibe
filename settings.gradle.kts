@@ -29,9 +29,11 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
 
-        // JitPack：小米超级岛参数库 com.xzakota.hyper.notification:focus-api 1.4 已由 Maven Central 提供；
-        // 保留该仓库配置，以防 FastBle 未来迁回 JitPack。
-        maven { url = uri("https://jitpack.io") }
+        // JitPack：COUI-Kit 的 alpha 版本只发布在 JitPack。
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.itoseo.coui-kit") }
+        }
 
         // GitHub Packages（compose-miuix-ui/miuix）。
         // miuix-nav 只在该仓库发布（InstallerX Revived 使用的精确版本为 0.9.4-103b737b-SNAPSHOT），

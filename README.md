@@ -208,6 +208,12 @@
 - [云莓 Lite](https://github.com/PhoenixTreeZh/yunmei-lite) - 独立逆向开发的开源极简客户端。本项目早期曾参考其协议分析结论，当前 BLE 实现已独立完成。
 - [CloessyHarmony](https://github.com/Hannyueh/CloessyHarmony) - 基于云莓 Lite 核心逻辑开发的鸿蒙原生客户端版本。
 
+## 立场声明 / Statement
+
+- 项目作者反对 Anthropic 限制公众开展 LLM 预训练研究的政策，尤其是对自身研究给予豁免的做法。
+- 项目作者不授权 Anthropic 及其关联方将本项目代码用于训练、评估或其他用途。
+- 本声明是社区立场的表达，不构成许可证的附加条款，不改变本项目在 GPL-3.0 下的任何权利与义务；GPL-3.0 继续完整有效。
+
 ## 隐私处理
 
 我们不会处理您的任何数据。您的个人信息（账号密码，位置等）将直接发送给云莓智能或存储于 SharedPreferences 中

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// 逻辑对齐 KernelSU-Style-UI-Kit `ui/util/Downloader.kt` 的 checkNewVersion()。
 package com.yunmei.vibe.ui.util
 
 import android.util.Log

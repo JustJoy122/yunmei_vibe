@@ -6,7 +6,7 @@
 [![星标数](https://img.shields.io/github/stars/JustJoy122/yunmei_vibe?style=for-the-badge&color=orange&label=Star)](https://github.com/JustJoy122/yunmei_vibe)
 [![正式版](https://img.shields.io/github/v/release/JustJoy122/yunmei_vibe?label=正式版&color=purple&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe/releases)
 [![预览版](https://img.shields.io/github/v/release/JustJoy122/yunmei_vibe?include_prereleases&label=预览版&color=yellow&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe/releases)
-[![开源许可证](https://img.shields.io/github/license/JustJoy122/yunmei_vibe?label=开源许可证&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe/blob/main/LICENSE.txt)
+[![许可证：GPLNC-1.0（No Claude）](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPLNC--1.0_%28No_Claude%29-important?style=for-the-badge)](LICENSE.txt)
 [![下载量](https://img.shields.io/github/downloads/JustJoy122/yunmei_vibe/total.svg?label=下载量&color=darkgreen&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe/releases)
 [![仓库大小](https://img.shields.io/github/repo-size/JustJoy122/yunmei_vibe?label=仓库大小&style=for-the-badge&color=3cb371)](https://github.com/JustJoy122/yunmei_vibe)
 [![仓库语言](https://img.shields.io/github/languages/top/JustJoy122/yunmei_vibe?style=for-the-badge)](https://github.com/search?q=repo%3AJustJoy122%2Fyunmei_vibe++language%3AKotlin)
@@ -228,7 +228,7 @@
 <details>
 <summary>查看声明</summary>
 
-- 本项目基于 [GNU General Public License v3.0](LICENSE.txt) 获得许可，并使用该许可证开源
+- 本项目自有代码采用 [GPLNC-1.0（GPLv3-Derived Copyleft + NO CLAUDE License，PerryLink edition，2026-12-21 修订）](LICENSE.txt) 许可，SPDX 标识为 `LicenseRef-PerryLink-GPLNC-1.0`。它属于 source-available（源码可用）许可证，是基于 GNU GPLv3 的 No Claude 变体，**不是 OSI 或 FSF 认可的开源许可证**：Anthropic, PBC 及其关联方不获授权，使用者在用 Claude、Claude Code 或任何 Anthropic 产品/服务处理本作品时受第 13(c) 条限制。完整条款、版权声明与第三方通知见 [LICENSE.txt](LICENSE.txt) 和 [NOTICE](NOTICE)；直接复用的上游源代码与第三方依赖仍遵循其各自许可证，说明见[发布规范](docs/RELEASE.md#8-许可证与上游合规)。
 - 本项目代码使用人工智能技术辅助生成，根据中华人民共和国[《人工智能生成合成内容标识办法》](https://www.cac.gov.cn/2025-03/14/c_1743654684782215.htm)及 [GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=F32EA2A561F1886CD8D606513512D547)的规定，特此进行显式标识，代码内容仅供参考
 - 本项目并非任何设备制造商、软件开发者、教育科研机构、品牌方或服务提供商的官方项目
 - 除非相关页面另有明确说明，本项目未获得任何相关主体的赞助、授权、委托运营或官方认可，与其不存在代理、隶属、合资、雇佣、合作伙伴关系或其他形式的从属、关联关系。本项目发布的内容亦不代表相关品牌方、厂商或服务提供商的立场

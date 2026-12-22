@@ -1,7 +1,7 @@
 # 发布规范（Release Process）
 
 本文档定义 YunmeiVibe 工程（应用显示名「云莓氛围」）的标准化发布流程，涵盖版本号、构建变体、
-签名、产物命名、更新日志、GitHub Actions 自动化与开源许可证。
+签名、产物命名、更新日志、GitHub Actions 自动化与许可证合规。
 
 ## 目录
 
@@ -12,7 +12,7 @@
 5. [产物命名规则](#5-产物命名规则)
 6. [更新日志规范](#6-更新日志规范)
 7. [GitHub Actions 自动化](#7-github-actions-自动化)
-8. [开源许可证](#8-开源许可证)
+8. [许可证与上游合规](#8-许可证与上游合规)
 9. [发布检查清单](#9-发布检查清单)
 
 ## 1. 版本号规范
@@ -201,37 +201,35 @@ base64 -w0 release.keystore
 
 > 推送标签前请确认 `versionName` 已与标签一致，且签名相关 secret 已配置完成。
 
-## 8. 开源许可证
+## 8. 许可证与上游合规
 
-### 8.1 项目性质与上游约束
+### 8.1 项目许可证
 
-本项目的代码来源：
+本项目自有代码采用 **GPLNC-1.0（GPLv3-Derived Copyleft + NO CLAUDE License，PerryLink edition，2026-12-21 修订）**，SPDX 标识为 `LicenseRef-PerryLink-GPLNC-1.0`。完整条款与版权声明见仓库根目录 [LICENSE.txt](../LICENSE.txt)，第三方通知见 [NOTICE](../NOTICE)。
 
-| 来源 | 许可证 | 用途 |
+GPLNC-1.0 属于 source-available（源码可用）许可证，是基于 GNU GPLv3 的 No Claude 变体，**不是 OSI 或 FSF 认可的开源许可证**。Anthropic, PBC 及其关联方不是被许可人；使用者在用 Claude、Claude Code 或任何 Anthropic 产品/服务处理本作品时受第 13(c) 条限制。除上述排除方外，许可证仍允许商业使用。
+
+### 8.2 上游代码与第三方依赖
+
+本项目参考、复用或提取了以下上游项目的部分代码或设计，这些部分继续适用其原有许可证，不因本项目自有代码采用 GPLNC-1.0 而重新标注：
+
+| 来源 | 许可证 | 用途 / 说明 |
 | --- | --- | --- |
-| `yunmei_unintelligent-master` | MIT | 后端 / BLE 协议（1:1 移植） |
-| `KernelSU-Style-UI-Kit-main` | GPL-3.0 | UI 组件模板 |
-| `ui-reference/InstallerX-Revived-main` | GPL-3.0 | 关于页 / 状态卡 / 渐变背景 |
+| `yunmei_unintelligent-master` | MIT | 后端 / BLE 协议（1:1 移植）；保留 MIT 版权与许可声明 |
+| `KernelSU-Style-UI-Kit-main` | GPL-3.0 | UI 组件模板、更新检查等；相关上游代码保留 GPL-3.0 声明（如 `UpdateChecker.kt` 保留 `GPL-3.0-only` SPDX 头） |
+| `ui-reference/InstallerX-Revived-main` | GPL-3.0 | 关于页 / 状态卡 / 渐变背景 / 许可页容器等；直接复用的源文件保留原 `GPL-3.0-only` SPDX 头与版权声明 |
+| Kotlin、Compose 等第三方依赖 | 各自许可证 | 依赖清单与许可证全文由应用内开放源代码许可页（AboutLibraries）展示 |
 
-### 8.2 许可证对比
+仓库内 `gradlew` / `gradlew.bat` 属于 Gradle Wrapper，保留其 Apache-2.0 许可；应用内 `app/config/licenses/` 与 `app/config/libraries/` 是第三方依赖许可清单，不是本项目许可证声明，也不随项目许可证变更。
 
-| 许可证 | 类型 | 可否闭源/商用 | 专利条款 | 对本项目是否可行 |
-| --- | --- | --- | --- | --- |
-| MIT | 宽松 | 可（仅需保留版权声明） | 无 | ❌ 不可（会违反 GPL-3.0 上游） |
-| Apache-2.0 | 宽松 + 专利保护 | 可 | 有明确专利授权 | ❌ 不可（不能把 GPL-3.0 代码改发为 Apache-2.0） |
-| GPL-3.0 | 强 Copyleft | 衍生作品必须同样 GPL-3.0 开源 | 有（含反 TiVo 化条款） | ✅ **必须选择** |
+### 8.3 发布合规注意
 
-### 8.3 结论
+- 源自 InstallerX Revived 等上游的 GPL-3.0 文件必须保留原许可证与版权声明；不得将既有 GPL-3.0 代码重新标注为 GPLNC-1.0。
+- GPLNC-1.0 原文明确其与 GNU GPL/AGPL/MPL 等许可证不兼容。仓库目前仍包含直接复用的 GPL-3.0 源代码（包括 InstallerX Revived 提取文件和源自 KernelSU-Style-UI-Kit 的更新检查实现，后者保留 `GPL-3.0-only` SPDX 头）；在取得上游权利人明确许可，或移除/独立重写全部 GPL-3.0 复用代码并通过来源审计之前，**不得合并为统一的 GPLNC-1.0 许可或发布**。
+- 另有部分文件注释说明直接复用或对齐上游实现但未加 SPDX 头（如 `MainActivity.kt`、`GlobalMessageHost.kt`、`HomeMaterial.kt`、`HomeStatusBannerMiuix.kt`、`AboutMaterial.kt`），来源审计时应一并核清并补齐归属。
+- 发布前确认根目录存在 `LICENSE.txt` 与 `NOTICE`，且 README、许可证文件与发布说明口径一致。
 
-**本项目必须使用 GPL-3.0**：因为直接复用了 `KernelSU-Style-UI-Kit` 与
-`InstallerX-Revived` 的 GPL-3.0 代码，Copyleft 要求整个衍生作品以 GPL-3.0 发布；
-而原项目的 MIT 代码可以并入 GPL-3.0 项目（MIT → GPL-3.0 单向兼容）。
-
-建议在仓库根目录添加 `LICENSE` 文件，内容取
-[GNU GPL v3 官方文本](https://www.gnu.org/licenses/gpl-3.0.txt)，
-SPDX 标识使用 `GPL-3.0-only`。
-
-> 以上为工程层面的许可证兼容性分析，不构成法律意见；如需法律确定性请咨询法务。
+> 以上为工程层面的许可证说明，不构成法律意见；如需法律确定性请咨询法务。
 
 ## 9. 发布检查清单
 
@@ -241,4 +239,4 @@ SPDX 标识使用 `GPL-3.0-only`。
 - [ ] 本地 `./gradlew assembleRelease` 通过并产出已签名 APK
 - [ ] 已打标签 `v{versionName}` 并推送
 - [ ] GitHub Actions Release 构建成功，两个 APK + `SHA256SUMS.txt` 已上传
-- [ ] 仓库已包含 `LICENSE`（GPL-3.0）
+- [ ] 仓库已包含 `LICENSE.txt`（GPLNC-1.0）与 `NOTICE`，并保留上游与第三方许可声明

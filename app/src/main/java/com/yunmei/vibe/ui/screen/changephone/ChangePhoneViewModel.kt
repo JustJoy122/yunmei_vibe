@@ -173,6 +173,5 @@ class ChangePhoneViewModel : ViewModel() {
 
     override fun onCleared() {
         countdownJob?.cancel()
-        super.onCleared()
     }
 }

@@ -11,14 +11,30 @@ package com.yunmei.vibe.ui.component.common
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.menu.Menu as KitMenu
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.rememberCouiMenuAnchor
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.icon.Icon as KitIcon
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference as CouiOverlayDropdownPreference
 import top.yukonga.miuix.kmp.basic.Icon
@@ -45,6 +61,59 @@ fun AppDropdown(
     summary: String? = null,
     enabled: Boolean = true,
 ) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+        var expanded by remember { mutableStateOf(false) }
+        val anchor = rememberCouiMenuAnchor()
+        androidx.compose.foundation.layout.Box(modifier = modifier) {
+            androidx.compose.foundation.layout.Box(modifier = Modifier.couiMenuAnchor(anchor)) {
+                KitItem(
+                    title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
+                    summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
+                    icon = icon?.let {
+                        {
+                            KitIcon(
+                                imageVector = it,
+                                contentDescription = title,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    },
+                    trailing = {
+                        androidx.compose.foundation.layout.Row {
+                            KitText(
+                                text = items.getOrElse(selectedIndex) { "" },
+                                kind = CouiTextKind.ItemValue,
+                                color = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp),
+                            )
+                            KitIcon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    onClick = { if (enabled) anchor.open { expanded = true } },
+                    enabled = enabled,
+                )
+            }
+            KitMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                items = items.mapIndexed { index, text ->
+                    CouiMenuItem(value = index, text = text, selected = index == selectedIndex)
+                },
+                onItemClick = { item ->
+                    expanded = false
+                    onItemSelected(item.value)
+                },
+                showSelectionCheckmark = true,
+                anchor = anchor,
+            )
+        }
+        return
+    }
     when (LocalUiMode.current) {
         UiMode.Material -> SegmentedDropdownItem(
             icon = icon,

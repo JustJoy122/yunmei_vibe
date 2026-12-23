@@ -66,6 +66,9 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import com.yunmei.vibe.ui.component.common.AppAvatarPickerMenu
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.profile.ProfileScreenItos
 import com.yunmei.vibe.ui.LocalUiMode
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -219,7 +222,11 @@ fun ProfileScreen(
             ProfileScreenMaterial(state, actions)
             dialogs()
         }
-        UiMode.Coui -> ProfileScreenCoui(state, actions, overlayContent = dialogs)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            ProfileScreenItos(state, actions, overlayContent = dialogs)
+        } else {
+            ProfileScreenCoui(state, actions, overlayContent = dialogs)
+        }
         else -> {
             ProfileScreenMiuix(state, actions)
             dialogs()

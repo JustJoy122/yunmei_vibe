@@ -10,7 +10,7 @@
 [![下载量](https://img.shields.io/github/downloads/JustJoy122/yunmei_vibe/total.svg?label=下载量&color=darkgreen&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe/releases)
 [![仓库大小](https://img.shields.io/github/repo-size/JustJoy122/yunmei_vibe?label=仓库大小&style=for-the-badge&color=3cb371)](https://github.com/JustJoy122/yunmei_vibe)
 [![仓库语言](https://img.shields.io/github/languages/top/JustJoy122/yunmei_vibe?style=for-the-badge)](https://github.com/search?q=repo%3AJustJoy122%2Fyunmei_vibe++language%3AKotlin)
-[![最低 Android 8.0](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe#环境与硬件要求)<br/>
+[![最低 Android 12](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&style=for-the-badge)](https://github.com/JustJoy122/yunmei_vibe#环境与硬件要求)<br/>
 [<img alt="下载应用，请到 GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" width="180">](https://github.com/JustJoy122/yunmei_vibe/releases/latest/)
 
 </div>
@@ -27,9 +27,9 @@
 
 ## 软件截图
 
-左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 同时展示 Miuix / Material 两列（共 12 张）与下方 COUI（实验性、可选）一组：首页、门锁、设置、关于页的浅色 / 深色截图共 8 张。
+左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 同时展示 Miuix / Material 两列（共 12 张）与下方 COUI（实验性、可选）两组：COUI-suqi8（默认）与 COUI-ItosEO（基于 COUI-Kit 的独立实现）各 8 张，均覆盖首页、门锁、设置、关于页的浅色 / 深色截图。
 
-<p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->0.5.1-dev (ac4b26c)<!--/VER--></b></i></p>
+<p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->0.5.1-dev (2ea2bfa)<!--/VER--></b></i></p>
 <!-- 上面这一行的版本号由 .github/workflows/screenshots.yml 自动替换：
      打 tag 触发时为 tag 名，手动触发时为「versionName-dev (短 commit)」。
      手动触发时在 Actions 页面选择要运行的工作流分支并填 ref（默认 main，只接受远程分支名）；截图会回写到 ref 对应的分支。
@@ -134,6 +134,45 @@
     </td>
   </tr>
 </table>
+
+<br>
+<table>
+  <tr>
+    <th align="center" colspan="2">COUI-ItosEO（基于 COUI-Kit 的独立实现）</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_itos_dark_home.png">
+        <img src="docs/screenshots/coui_itos_light_home.png" width="360" alt="COUI-ItosEO 首页">
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_itos_dark_locks.png">
+        <img src="docs/screenshots/coui_itos_light_locks.png" width="360" alt="COUI-ItosEO 门锁页">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+<br>
+<table>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_itos_dark_settings.png">
+        <img src="docs/screenshots/coui_itos_light_settings.png" width="360" alt="COUI-ItosEO 设置页">
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/coui_itos_dark_about.png">
+        <img src="docs/screenshots/coui_itos_light_about.png" width="360" alt="COUI-ItosEO 关于页">
+      </picture>
+    </td>
+  </tr>
+</table>
 </details>
 
 </div>
@@ -151,18 +190,18 @@
 - [x] **开门记录**：独立页面按账户拉取学校服务记录，内置「上传本软件记录」开关。
 - [x] **群组成员**：独立页面展示同宿舍成员的头像、身份、宿舍、学院 / 班级与有效期，点击姓名可拨号或存入通讯录。
 - [x] **账号管理**：登录、保存账号、切换账号。
-- [x] **三主题与外观**：Material 3 Expressive / Miuix / COUI（实验性、可选）切换；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
+- [x] **三主题与外观**：Material 3 Expressive / Miuix / COUI（实验性、可选）切换；COUI 下可选择「COUI 开源库」：COUI-suqi8（默认）或 COUI-ItosEO（基于 COUI-Kit 的独立组件引擎，页面、弹层、顶栏、底栏与全局提示均使用所选引擎渲染）；Monet 动态取色、AMOLED 纯黑、页面缩放、背景毛玻璃、悬浮底栏、液态玻璃等。
 - [x] **兼容旧客户端**：分享二维码 / 链接双向解析。
 
 ## 开始使用
 
 ### 环境与硬件要求
-- **操作系统**：Android 8.0 (API 26) 及以上版本。
+- **操作系统**：Android 12 (API 31) 及以上版本。
 - **蓝牙 (BLE)**：**必需**。开门功能依赖低功耗蓝牙与门锁通信，请确保手机支持 BLE 并在使用时保持开启。
-- **定位服务**：**必需**。用于蓝牙扫描（Android 11 及以下）以及定位打卡功能。
+- **定位服务**：**必需**。用于蓝牙扫描以及定位打卡功能。
 - **相机**：*可选*。用于扫描分享二维码添加门锁。
 
-> **源码构建（开发）前置**：JDK 21 与 Android SDK 37（平台包 `platforms;android-37.0`）；详见[开发文档的构建说明](docs/DEVELOPMENT.md#构建说明)。
+> **源码构建（开发）前置**：JDK 21 与 Android SDK 37.1（平台包 `platforms;android-37.1`）；详见[开发文档的构建说明](docs/DEVELOPMENT.md#构建说明)。
 
 ### 网络与访问要求
 - **云莓服务访问**：App 需连接至云莓智能服务端（`yunmeitech.com`）及您所在学校的服务器以完成登录、取码和打卡，请保持网络畅通。
@@ -186,8 +225,7 @@
 
 - 在部分设备或系统版本上，通知的「实况 / 流体云」形态可能显示不完整（例如只显示百分比、或某些阶段没有文字）。
 - 小米手机上的「超级岛」支持尚未经过真机验证，可能显示异常或回落到普通通知。
-- Android 12（API 31）以下不支持背景模糊 / 液态玻璃，Android 13（API 33）以下不支持「渐进」顶栏模糊；这些选项在低版本会隐藏或按系统能力降级。
-- Android 10 已知的启动闪退（`RuntimeShader` 与系统动态取色资源缺失）已修复，并在 Android 10 真机上验证过启动。
+- 本版本最低支持 Android 12 (API 31)；Android 13（API 33）以下不支持「渐进」顶栏模糊，相关选项会按系统能力降级。
 - 打卡的「选择定位方式」弹窗在 COUI 主题下沿用 Material 样式，未接入 COUI 官方底部弹层；该弹窗目前只能点击空白处或按返回键关闭，暂不支持下滑关闭。
 
 ## 相关文档

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
 
     <!--
       深色（系统 night）下的清单主题：对齐 KernelSU-Style-UI-Kit 的 values-night/themes.xml
@@ -13,8 +13,8 @@
     -->
     <style name="Theme.YunmeiVibe" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/splash_background_dark</item>
-        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/splash_background_dark</item>
-        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background_dark</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
     <style name="Theme.YunmeiVibe.Dialog" parent="@android:style/Theme.Material.NoActionBar">

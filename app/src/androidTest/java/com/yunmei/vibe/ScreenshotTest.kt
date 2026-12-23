@@ -3,6 +3,7 @@ package com.yunmei.vibe
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,6 +15,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.yunmei.vibe.data.preferences.SettingsPrefs
 import com.yunmei.vibe.ui.MainActivity
+import com.yunmei.vibe.ui.CouiLibrary
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.theme.ColorMode
 import org.junit.Test
@@ -36,8 +38,10 @@ import java.io.FileOutputStream
  * 覆盖的状态（即产物文件名前缀）：
  * - `miuix_light` / `miuix_dark`：Miuix（color_mode 1 / 2，关莫奈）；
  * - `material_light` / `material_dark`：Material 3 Expressive（color_mode 4 / 5，开莫奈）；
- * - `coui_light` / `coui_dark`：COUI（ui_mode=coui，color_mode 1 / 2，关莫奈），
- *   每态额外产出 `*_about.png`。
+ * - `coui_light` / `coui_dark`：COUI（ui_mode=coui、coui_library=suqi8，color_mode 1 / 2，关莫奈），
+ *   每态额外产出 `*_about.png`；
+ * - `coui_itos_light` / `coui_itos_dark`：COUI 的 Itos 实现库（coui_library=itos），
+ *   同样每态额外产出 `*_about.png`。
  *
  * 前四态 × {home,locks,settings} 的文件名与旧流程逐字一致，不破坏 README 现有引用。
  *
@@ -92,10 +96,12 @@ class ScreenshotTest {
             ShotState("material_dark", uiMode = UiMode.Material.value, colorMode = ColorMode.MONET_DARK.value),
             ShotState("coui_light", uiMode = UiMode.Coui.value, colorMode = ColorMode.LIGHT.value, captureAbout = true),
             ShotState("coui_dark", uiMode = UiMode.Coui.value, colorMode = ColorMode.DARK.value, captureAbout = true),
+            ShotState("coui_itos_light", uiMode = UiMode.Coui.value, colorMode = ColorMode.LIGHT.value, captureAbout = true, couiLibrary = CouiLibrary.Itos.value),
+            ShotState("coui_itos_dark", uiMode = UiMode.Coui.value, colorMode = ColorMode.DARK.value, captureAbout = true, couiLibrary = CouiLibrary.Itos.value),
         )
 
         states.forEach { state ->
-            applyPrefs(state.uiMode, state.colorMode)
+            applyPrefs(state.uiMode, state.colorMode, state.couiLibrary)
             // 主题在 setContent 时一次性解析，必须换一个 Activity 实例才会生效。
             ActivityScenario.launch(MainActivity::class.java).use {
                 device.waitForIdle()
@@ -107,11 +113,11 @@ class ScreenshotTest {
                 Thread.sleep(SETTLE_MS)
 
                 capture(state, PAGE_HOME)
-                clickBottomTab(tag = TAG_LOCKS, label = TAB_LOCKS)
+                clickBottomTab(tag = TAG_LOCKS, label = TAB_LOCKS, readyText = LOCKS_READY_TEXT)
                 // 账号头像走 OkHttp 异步下载，1.2s 的常规等待经常拍成姓名首字。
                 waitForAvatar()
                 capture(state, PAGE_LOCKS)
-                clickBottomTab(tag = TAG_SETTINGS, label = TAB_SETTINGS)
+                clickBottomTab(tag = TAG_SETTINGS, label = TAB_SETTINGS, readyText = SETTINGS_READY_TEXT)
                 capture(state, PAGE_SETTINGS)
                 if (state.captureAbout) {
                     openAboutFromSettings()
@@ -189,9 +195,13 @@ class ScreenshotTest {
      * 从设置页进入「关于」并确认已经切到关于页。
      *
      * 入口行三种主题都用 `R.string.settings_about`（「关于」）作标题；小屏 / 大字体下
-     * 它可能在首屏之外，先让可滚动容器往下滚一次再找。点击后用关于页独有的应用名
-     * （`R.string.app_name` = 云莓氛围，只在关于页 Hero 渲染）确认切换成功，
-     * 避免把设置页当成关于页拍下来。
+     * 它可能在首屏之外，先让可滚动容器往下滚一次再找。点击后用关于页独有的入口
+     * 「开放源代码许可」确认切换成功；不能用应用名「云莓氛围」，首页仍留在组合树里时
+     * 这个文本在设置页也能被找到，会把设置页误判成关于页。
+     *
+     * 仅判断文本存在仍不够：导航过渡期间两个页面都在组合树里，设置页也可能残留
+     * 可访问性节点。这里同时要求「开放源代码许可」对用户可见、设置页独有的
+     * 「视觉与主题」不再对用户可见，避免在转场中把设置页（带点按 ripple）截成关于页。
      */
     private fun openAboutFromSettings() {
         var entry = findAboutEntry()
@@ -219,9 +229,18 @@ class ScreenshotTest {
         Log.i(TAG, "点击设置项「$ABOUT_ENTRY_LABEL」: bounds=${entry.visibleBounds}")
         entry.click()
         device.waitForIdle()
-        if (!device.wait(Until.hasObject(By.text(APP_NAME)), TAB_TIMEOUT_MS)) {
+        val deadline = SystemClock.uptimeMillis() + TAB_TIMEOUT_MS
+        var onAboutPage = false
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (hasVisibleText(ABOUT_READY_TEXT) && !hasVisibleText(SETTINGS_READY_TEXT)) {
+                onAboutPage = true
+                break
+            }
+            SystemClock.sleep(200)
+        }
+        if (!onAboutPage) {
             dumpFailureArtifacts("about_page")
-            error("点击「$ABOUT_ENTRY_LABEL」后没有进入关于页（等不到「$APP_NAME」）")
+            error("点击「$ABOUT_ENTRY_LABEL」后没有进入关于页（等不到「$ABOUT_READY_TEXT」）")
         }
         Thread.sleep(SETTLE_MS)
     }
@@ -231,11 +250,12 @@ class ScreenshotTest {
         return device.findObjects(By.text(ABOUT_ENTRY_LABEL)).maxByOrNull { it.visibleBounds.top }
     }
 
-    private fun applyPrefs(uiMode: String, colorMode: Int) {
+    private fun applyPrefs(uiMode: String, colorMode: Int, couiLibrary: String) {
         SettingsPrefs.of(context).edit()
             // 启动自动检查更新会弹「发现新版本」对话框，把底栏整个盖住，截图必须关掉。
             .putBoolean(SettingsPrefs.CHECK_UPDATE, false)
             .putString(SettingsPrefs.UI_MODE, uiMode)
+            .putString(SettingsPrefs.COUI_LIBRARY, couiLibrary)
             .putInt(SettingsPrefs.COLOR_MODE, colorMode)
             .putBoolean(SettingsPrefs.MIUIX_MONET, false)
             // 截图关 AMOLED：纯黑底会把卡片层次吃掉。
@@ -288,7 +308,7 @@ class ScreenshotTest {
      *
      * 每级都先等 [TAB_TIMEOUT_MS]；全都拿不到才判失败，并在失败时 dump XML + 截图。
      */
-    private fun clickBottomTab(tag: String, label: String) {
+    private fun clickBottomTab(tag: String, label: String, readyText: String) {
         val target = waitForTab(tag = tag, label = label) ?: run {
             dumpFailureArtifacts("tab_$tag")
             // 顺带把前台包名打出来：多半是被别的界面（锁屏 / 崩溃对话框 / 桌面）占住了。
@@ -298,7 +318,30 @@ class ScreenshotTest {
         Log.i(TAG, "点击底栏 $label: bounds=${target.visibleBounds}")
         target.click()
         device.waitForIdle()
+        if (!waitForVisibleText(readyText, TAB_TIMEOUT_MS)) {
+            dumpFailureArtifacts("tab_${tag}_content")
+            error("点击底栏「$label」后没有出现预期页面内容「$readyText」")
+        }
         Thread.sleep(SETTLE_MS)
+    }
+
+    /** 节点必须真的对用户可见，不能只是已组合 / 预加载在可访问性树里的隐藏文本。 */
+    private fun isVisibleToUser(node: UiObject2): Boolean {
+        val bounds = node.visibleBounds
+        return bounds.width() > 0 && bounds.height() > 0 &&
+            node.accessibilityNodeInfo.isVisibleToUser
+    }
+
+    private fun hasVisibleText(text: String): Boolean =
+        device.findObjects(By.text(text)).any(::isVisibleToUser)
+
+    private fun waitForVisibleText(text: String, timeoutMs: Long): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (hasVisibleText(text)) return true
+            SystemClock.sleep(200)
+        }
+        return false
     }
 
     private fun waitForTab(tag: String, label: String): UiObject2? {
@@ -344,6 +387,7 @@ class ScreenshotTest {
         val colorMode: Int,
         /** 是否在设置页之后多进「关于」页拍一张（COUI 两态）。 */
         val captureAbout: Boolean = false,
+        val couiLibrary: String = CouiLibrary.Suqi8.value,
     )
 
     private companion object {
@@ -355,8 +399,8 @@ class ScreenshotTest {
         /** 设置页里「关于」入口的标题（`R.string.settings_about`）。 */
         const val ABOUT_ENTRY_LABEL = "关于"
 
-        /** 关于页 Hero 上的应用名（`R.string.app_name`），用来确认页面切换成功。 */
-        const val APP_NAME = "云莓氛围"
+        /** 关于页独有的开源许可入口，用来确认页面确实从设置切到了关于。 */
+        const val ABOUT_READY_TEXT = "开放源代码许可"
 
         const val TAB_LOCKS = "门锁"
         const val TAB_SETTINGS = "设置"
@@ -367,6 +411,10 @@ class ScreenshotTest {
 
         const val TAB_SIGNED = "已打卡"
         const val TAB_UNSIGNED = "未打卡"
+
+        /** 各页独有的首屏文案，用来确认底栏点击已经真正切页，再落盘截图。 */
+        const val LOCKS_READY_TEXT = "扫码添加门锁"
+        const val SETTINGS_READY_TEXT = "视觉与主题"
 
         /** 等一次重组 + 淡入动画落定；截图对时序很敏感。 */
         const val SETTLE_MS = 1_200L

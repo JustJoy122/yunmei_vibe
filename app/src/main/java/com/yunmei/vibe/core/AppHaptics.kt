@@ -1,7 +1,6 @@
 package com.yunmei.vibe.core
 
 import android.content.Context
-import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -61,12 +60,7 @@ object AppHaptics {
 
     private fun vibratorOf(context: Context): Vibrator? {
         val app = context.applicationContext
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            app.getSystemService(VibratorManager::class.java)?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            app.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }
+        return app.getSystemService(VibratorManager::class.java)?.defaultVibrator
     }
 
     private fun buildEffect(vibrator: Vibrator, type: HapticType, intensity: Int): VibrationEffect {

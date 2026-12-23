@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
 
     <!--
       浅色开屏/窗口底色：沿用 KernelSU-Style-UI-Kit 的 Theme.Material.Light.NoActionBar，
@@ -7,7 +7,7 @@
       深色（系统 night）由 res/values-night/themes.xml 覆盖。
     -->
     <style name="Theme.YunmeiVibe" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
     <!--
@@ -16,7 +16,7 @@
     -->
     <style name="Theme.YunmeiVibe.Dark" parent="Theme.YunmeiVibe">
         <item name="android:windowBackground">@color/splash_background_dark</item>
-        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/splash_background_dark</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background_dark</item>
     </style>
 
     <!--
@@ -25,7 +25,7 @@
     -->
     <style name="Theme.YunmeiVibe.Amoled" parent="Theme.YunmeiVibe">
         <item name="android:windowBackground">@color/splash_background_amoled</item>
-        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/splash_background_amoled</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background_amoled</item>
     </style>
 
     <!-- 打卡「选择定位方式」轻量弹窗：透明、无标题、点击外部关闭；内容是 Compose 对话框。

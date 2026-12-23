@@ -43,6 +43,9 @@ import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.unlockrecords.UnlockRecordsItos
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
 import com.yunmei.vibe.ui.component.material.SegmentedItem
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
@@ -81,7 +84,11 @@ fun UnlockRecordsScreen() {
     )
     when (LocalUiMode.current) {
         UiMode.Material -> UnlockRecordsMaterial(uiState, actions)
-        UiMode.Coui -> UnlockRecordsCoui(uiState, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            UnlockRecordsItos(uiState, actions)
+        } else {
+            UnlockRecordsCoui(uiState, actions)
+        }
         else -> UnlockRecordsMiuix(uiState, actions)
     }
 }

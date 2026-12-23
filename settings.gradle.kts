@@ -21,6 +21,20 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // COUI-Kit 的 alpha 版本只发布在 JitPack。独占该坐标组，
+        // 避免先向镜像/Maven Central 查询无关仓库而被 429 中断解析。
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = "JitPackItosEO"
+                    url = uri("https://jitpack.io")
+                }
+            }
+            filter {
+                includeGroup("com.github.itoseo.coui-kit")
+            }
+        }
+
         // 阿里云镜像：与 pluginManagement 保持同一顺序，优先命中镜像，减少对 Maven Central 的直接请求。
         maven { url = uri("https://maven.aliyun.com/repository/public") }
         maven { url = uri("https://maven.aliyun.com/repository/google") }
@@ -28,10 +42,6 @@ dependencyResolutionManagement {
 
         google()
         mavenCentral()
-
-        // JitPack：小米超级岛参数库 com.xzakota.hyper.notification:focus-api 1.4 已由 Maven Central 提供；
-        // 保留该仓库配置，以防 FastBle 未来迁回 JitPack。
-        maven { url = uri("https://jitpack.io") }
 
         // GitHub Packages（compose-miuix-ui/miuix）。
         // miuix-nav 只在该仓库发布（InstallerX Revived 使用的精确版本为 0.9.4-103b737b-SNAPSHOT），

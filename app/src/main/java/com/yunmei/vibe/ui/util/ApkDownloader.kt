@@ -2,7 +2,6 @@ package com.yunmei.vibe.ui.util
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -155,12 +154,7 @@ object ApkDownloader {
         if (archive.packageName != context.packageName) {
             return "安装包包名不符（${archive.packageName}）"
         }
-        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            archive.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            archive.versionCode.toLong()
-        }
+        val code = archive.longVersionCode
         if (code <= BuildConfig.VERSION_CODE.toLong()) {
             return "安装包版本（$code）不高于当前版本（${BuildConfig.VERSION_CODE}）"
         }

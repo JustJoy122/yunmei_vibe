@@ -1,6 +1,9 @@
 package com.yunmei.vibe.ui.component.dialog
 
 import android.os.Parcelable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -10,6 +13,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +31,9 @@ import kotlinx.parcelize.Parcelize
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosLoadingDialog
 import kotlin.coroutines.resume
 
 private const val TAG = "DialogComponent"
@@ -399,13 +408,30 @@ fun rememberLoadingDialog(): LoadingDialogHandle {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> LoadingDialogMiuix(visible)
-        UiMode.Coui -> LoadingDialogCoui(visible)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            LoadingDialogItos(visible)
+        } else {
+            LoadingDialogCoui(visible)
+        }
         else -> LoadingDialogMaterial(visible)
     }
 
     return remember {
         LoadingDialogHandleImpl(visible, coroutineScope)
     }
+}
+
+/**
+ * Itos 加载弹窗：不可取消（onDismissRequest = null）+ ItosCircularProgressIndicator，
+ * 不使用 suqi8 CouiOverlayLoadingDialog。普通可交互弹窗走 COUI-Kit，只有无按钮的加载态
+ * 使用 ItosLoadingDialog 的轻量窗口。
+ */
+@Composable
+private fun LoadingDialogItos(showDialog: MutableState<Boolean>) {
+    ItosLoadingDialog(
+        show = showDialog.value,
+        onDismissRequest = null,
+    )
 }
 
 @Composable

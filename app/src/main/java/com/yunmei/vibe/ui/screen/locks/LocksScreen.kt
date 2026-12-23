@@ -19,6 +19,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.locks.LocksPagerItos
 import com.yunmei.vibe.ui.component.UiMessage
 import com.yunmei.vibe.ui.component.UiMessageBus
 import com.yunmei.vibe.ui.component.dialog.ConfirmResult
@@ -150,19 +153,35 @@ fun LocksPager(
             bottomInnerPadding = bottomInnerPadding,
         )
 
-        UiMode.Coui -> LocksPagerCoui(
-            state = uiState,
-            actions = actions,
-            bottomInnerPadding = bottomInnerPadding,
-            overlayContent = {
-                ScanAddLockMenu(
-                    show = showScanMenu,
-                    onDismissRequest = { showScanMenu = false },
-                    onDecoded = { raw -> viewModel.importFrom(raw) },
-                    onError = { message -> viewModel.showMessage(message) },
-                )
-            },
-        )
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            LocksPagerItos(
+                state = uiState,
+                actions = actions,
+                bottomInnerPadding = bottomInnerPadding,
+                overlayContent = {
+                    ScanAddLockMenu(
+                        show = showScanMenu,
+                        onDismissRequest = { showScanMenu = false },
+                        onDecoded = { raw -> viewModel.importFrom(raw) },
+                        onError = { message -> viewModel.showMessage(message) },
+                    )
+                },
+            )
+        } else {
+            LocksPagerCoui(
+                state = uiState,
+                actions = actions,
+                bottomInnerPadding = bottomInnerPadding,
+                overlayContent = {
+                    ScanAddLockMenu(
+                        show = showScanMenu,
+                        onDismissRequest = { showScanMenu = false },
+                        onDecoded = { raw -> viewModel.importFrom(raw) },
+                        onError = { message -> viewModel.showMessage(message) },
+                    )
+                },
+            )
+        }
 
         else -> LocksPagerMaterial(
             state = uiState,

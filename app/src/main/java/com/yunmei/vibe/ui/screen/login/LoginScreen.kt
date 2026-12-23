@@ -8,6 +8,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.login.LoginScreenItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Route
 
@@ -39,7 +42,11 @@ fun LoginScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> LoginScreenMiuix(uiState, actions)
-        UiMode.Coui -> LoginScreenCoui(uiState, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            LoginScreenItos(uiState, actions)
+        } else {
+            LoginScreenCoui(uiState, actions)
+        }
         else -> LoginScreenMaterial(uiState, actions)
     }
 }

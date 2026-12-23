@@ -8,12 +8,17 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Download
 import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
@@ -24,10 +29,12 @@ import androidx.compose.material.icons.twotone.Save
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.UiMessage
@@ -44,6 +53,13 @@ import com.yunmei.vibe.ui.component.UiMessageTone
 import com.yunmei.vibe.data.backup.BackupManager
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
+import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
+import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppActionSheet
@@ -52,6 +68,7 @@ import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextField
@@ -111,6 +128,21 @@ private fun PasswordDialog(
         if (isBackup) R.string.backup_password_title else R.string.restore_password_title
     )
     val hint = stringResource(R.string.backup_password_hint)
+    if (LocalUiMode.current == UiMode.Coui && LocalCouiEngine.current == CouiEngine.CouiItos) {
+        // Itos 引擎：ItosAlertDialog（内部为 COUI-Kit Dialog，纯 Itos 适配层，绝不调用 suqi8 CouiInputDialog）。
+        ItosPasswordDialog(
+            show = show,
+            title = title,
+            label = hint,
+            value = password,
+            onValueChange = onPasswordChange,
+            confirmEnabled = password.isNotBlank(),
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
+            onDismissFinished = onDismissFinished,
+        )
+        return
+    }
     if (LocalUiMode.current == UiMode.Coui) {
         CouiInputDialog(
             show = show,
@@ -279,7 +311,11 @@ fun BackupRestoreEntry() {
         // COUI 走统一的「可点击设置行」中间件 AppSettingRow（内部是官方 ArrowPreference +
         // 24dp 的 COUI 图标），与其他设置页入口同一套尺寸；分割线由 CardListGroup 负责。
         AppSettingRow(
-            icon = COUIIcons.UploadCloud,
+            icon = if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+                ItosIcons.UploadCloud
+            } else {
+                COUIIcons.UploadCloud
+            },
             title = stringResource(R.string.backup_restore_title),
             onClick = { showChooser = true },
         )
@@ -298,12 +334,20 @@ fun BackupRestoreEntry() {
     val iconBackup = when (uiMode) {
         UiMode.Material -> Icons.TwoTone.Save
         UiMode.Miuix -> Icons.Rounded.SaveRounded
-        UiMode.Coui -> COUIIcons.UploadCloud
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            ItosIcons.UploadCloud
+        } else {
+            COUIIcons.UploadCloud
+        }
     }
     val iconRestore = when (uiMode) {
         UiMode.Material -> Icons.TwoTone.History
         UiMode.Miuix -> Icons.Rounded.History
-        UiMode.Coui -> COUIIcons.Download
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            ItosIcons.Download
+        } else {
+            COUIIcons.Download
+        }
     }
     val items = listOf(
         ActionMenuItem(
@@ -414,6 +458,97 @@ private fun runBackup(
         UiMessageBus.send(UiMessage(text = text, tone = tone))
     }
 }
+
+/**
+ * Itos 口令输入弹窗：ItosAlertDialog + M3 OutlinedTextField（ItosTemplateTheme 已用 Itos 色板包裹
+ * MaterialTheme），按钮条由 COUI-Kit Dialog 提供，不使用 suqi8 CouiInputDialog。
+ *
+ * 常驻组合、show 驱动显隐；show 由 true→false 后等 COUI-Kit Dialog 退场窗口（250ms）再补发 onDismissFinished，
+ * 与 suqi8 分支语义对齐：备份确认后直接执行；还原确认后等口令弹窗退场完成再弹覆盖确认。
+ */
+@Composable
+private fun ItosPasswordDialog(
+    show: Boolean,
+    title: String,
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    confirmEnabled: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
+) {
+    var passwordVisible by remember { mutableStateOf(false) }
+    var wasShown by remember { mutableStateOf(show) }
+    LaunchedEffect(show) {
+        if (show) {
+            wasShown = true
+        } else if (wasShown) {
+            wasShown = false
+            delay(ITOS_INPUT_EXIT_MS)
+            onDismissFinished?.invoke()
+        }
+    }
+    ItosAlertDialog(
+        show = show,
+        title = title,
+        onDismissRequest = { if (show) onDismiss() },
+        actions = listOf(
+            CouiDialogAction(
+                text = stringResource(android.R.string.cancel),
+                onClick = { if (show) onDismiss() },
+                enabled = show,
+            ),
+            CouiDialogAction(
+                text = stringResource(android.R.string.ok),
+                onClick = { if (show && confirmEnabled) onConfirm() },
+                enabled = show && confirmEnabled,
+                style = CouiButtonStyle.Primary,
+            ),
+        ),
+        customContent = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ItosDialogDefaults.insideMargin.width)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = show,
+                    singleLine = true,
+                    label = { Text(label) },
+                    visualTransformation = if (passwordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    trailingIcon = {
+                        IconButton(
+                            enabled = show,
+                            onClick = { passwordVisible = !passwordVisible },
+                        ) {
+                            Icon(
+                                imageVector = if (passwordVisible) {
+                                    Icons.Rounded.VisibilityOff
+                                } else {
+                                    Icons.Rounded.Visibility
+                                },
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                )
+            }
+        },
+    )
+}
+
+/** COUI-Kit Dialog 的最长退场窗口（250ms）。 */
+private const val ITOS_INPUT_EXIT_MS = 250L
 
 /** 全量还原：解密 + 校验通过后覆盖写入（失败不触碰现有数据）。 */
 private fun runRestore(

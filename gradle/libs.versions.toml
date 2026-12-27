@@ -18,7 +18,7 @@ androidxTestJunit = "1.3.0"
 androidxTestRunner = "1.7.0"
 uiautomator = "2.4.1"
 browser = "1.10.0"
-zxingCore = "3.5.4"
+zxingCore = "3.6.0"
 materialKolor = "6.1.0"
 # 小米超级岛（澎湃 OS 焦点通知 V3）参数构建库，与 InstallerX Revived 同版本。
 focusApi = "1.4"

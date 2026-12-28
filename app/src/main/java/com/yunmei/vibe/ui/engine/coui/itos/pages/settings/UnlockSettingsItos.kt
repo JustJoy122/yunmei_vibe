@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingItem
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.engine.coui.itos.ItosScreenTemplate
@@ -37,11 +36,9 @@ fun UnlockSettingsItos(
     state: UnlockSettingsUiState,
     actions: UnlockSettingsActions,
 ) {
-    val topBar = rememberAppTopBarState()
 
     ItosScreenTemplate(
         title = stringResource(R.string.settings_group_unlock),
-        topBar = topBar,
         onBack = actions.onBack,
     ) {
         Column(

@@ -8,11 +8,15 @@
 
 package com.yunmei.vibe.ui.component.common
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
@@ -56,14 +60,24 @@ fun AppSettingItem(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-        // 触感分两条手势路径，互不重叠：
-        // - 直接点/拖开关：手势由 Kit Switch 自己消费，它按 hapticFeedbackEnabled 播触感，
-        //   所以 onCheckedChange 不再调 AppHaptics，否则会震两下；
-        // - 点行内其它位置：由 Kit Item 的 clickable 回调，不经过 Switch 的手势，
-        //   Kit 只认 Switch 自己的 toggleable，这里必须补一次 AppHaptics。
+        // 整行拥有唯一的 Switch 语义与点击手势，开关只负责外观和拖动；
+        // 与 ItosEO SegmentedSwitchItem 相同，避免行与开关成为两个可点节点。
         val context = androidx.compose.ui.platform.LocalContext.current
+        val interactionSource = remember { MutableInteractionSource() }
         KitItem(
-            modifier = modifier,
+            modifier = modifier.toggleable(
+                value = checked,
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = { next ->
+                    if (hapticScene != null) {
+                        AppHaptics.perform(context, hapticScene)
+                    }
+                    onCheckedChange(next)
+                },
+            ),
             title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
             summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
             icon = icon?.let {
@@ -78,17 +92,14 @@ fun AppSettingItem(
             trailing = {
                 KitSwitch(
                     checked = checked,
-                    onCheckedChange = onCheckedChange,
+                    onCheckedChange = null,
                     enabled = enabled,
+                    interactionSource = interactionSource,
+                    onDragCheckedChange = onCheckedChange,
                     hapticFeedbackEnabled = hapticScene != null,
                 )
             },
-            onClick = {
-                if (hapticScene != null) {
-                    AppHaptics.perform(context, hapticScene)
-                }
-                onCheckedChange(!checked)
-            },
+            onClick = null,
             enabled = enabled,
         )
         return

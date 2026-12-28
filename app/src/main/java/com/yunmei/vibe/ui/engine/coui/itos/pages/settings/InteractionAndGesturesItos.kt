@@ -36,7 +36,6 @@ import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSlider
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.engine.coui.itos.ItosScreenTemplate
@@ -52,11 +51,9 @@ fun InteractionAndGesturesItos(
     actions: InteractionAndGesturesActions,
 ) {
     val uiState = state.uiState
-    val topBar = rememberAppTopBarState()
 
     ItosScreenTemplate(
         title = stringResource(R.string.settings_open_interaction_gestures),
-        topBar = topBar,
         onBack = actions.onBack,
     ) {
         Column(

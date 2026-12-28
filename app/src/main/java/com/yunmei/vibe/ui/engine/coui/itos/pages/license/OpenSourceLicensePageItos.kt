@@ -49,7 +49,6 @@ import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
 import com.yunmei.vibe.ui.engine.coui.itos.ItosLazyScreenTemplate
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
@@ -68,7 +67,6 @@ import com.yunmei.vibe.ui.util.openUrlWithCustomTab
 fun OpenSourceLicensePageItos() {
     val navigator = LocalNavigator.current
     val libraries by produceLibraries(R.raw.aboutlibraries)
-    val topBar = rememberAppTopBarState()
     var selectedLibrary by remember { mutableStateOf<Library?>(null) }
     // 最近一次非空的选中库：selectedLibrary 清空后仍用原卡片内容渲染退出动画，避免标题/正文闪空。
     val lastSelectedLibrary = remember { mutableStateOf<Library?>(null) }
@@ -78,7 +76,6 @@ fun OpenSourceLicensePageItos() {
 
     ItosLazyScreenTemplate(
         title = stringResource(id = R.string.about_open_source_license),
-        topBar = topBar,
         onBack = { navigator.pop() },
         overlayContent = {
             val library = selectedLibrary ?: lastSelectedLibrary.value

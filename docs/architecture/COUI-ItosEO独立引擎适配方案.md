@@ -70,7 +70,7 @@ ui/engine/coui/itos/
 ## 6. 组件、弹层与缺口决策
 
 - **卡片与分组**：页面组使用 Kit `Group` / `Item` / `Divider`；有图标行用 56dp `startIndent`，纯文本链接组用默认 16dp。`AppCard` 保留跨主题门面，Itos 分支用 Kit `Group` + 分隔线。
-- **常用控件**：`ItosButton` 把 `ItosButtonColors` 显式映射到 Kit `CouiButtonColors`；`AppDropdown` 使用 Kit `Item` + `couiMenuAnchor` + Kit `Menu`，尾随值为 End 对齐、单行省略，展开与选中都触发 VirtualKey 触感；`AppSlider` 使用 Kit `Slider` 并在宿主补齐 keyPoints 吸附与数值输入；`AppSettingItem` 整行点击开关时显式执行应用震动强度策略的触感（Kit Switch 自身只在自己的手势中震动）。文本输入使用 Kit `TextField`；Kit 当前没有 `isError`，该项登记为缺口。
+- **常用控件**：`ItosButton` 把 `ItosButtonColors` 显式映射到 Kit `CouiButtonColors`；`AppDropdown` 使用 Kit `Item` + `couiMenuAnchor` + Kit `Menu`，尾随值为 End 对齐、单行省略，展开与选中都触发 VirtualKey 触感；`AppSlider` 使用 Kit `Slider` 并在宿主补齐 keyPoints 吸附与数值输入；`AppSettingItem` 的 Itos 分支由整行唯一 `toggleable(Role.Switch)` 持有 Switch 语义与点击，开关通过共享 `MutableInteractionSource` 和 `onCheckedChange = null` 只负责外观与拖动，点击按应用震动策略触发一次触感、拖动由 Kit Switch 触发。文本输入使用 Kit `TextField`；Kit 当前没有 `isError`，该项登记为缺口。
 - **弹窗**：`AppConfirmDialog` / `SteppedWarningDialog` / `ItosAlertDialog` / `ItosListDialog` 在 Itos 下走 Kit `Dialog` 与 `CouiDialogDefaults.material(dark)`；`ItosAlertDialog` / `ItosListDialog` 的 `customContent` 不得再套垂直 `verticalScroll`，因为 Kit `Dialog` 的 content 槽已经提供受屏高约束的滚动区。退场期间只执行一次确认业务；更新弹窗 `ItosUpdateDialog` 保留 `show` / `onDismissFinished`，曾显示过才在退场后触发回调。
 - **底部面板与菜单**：`ItosActionSheet` / `ItosSendLogSheet` 使用 Kit `BottomSheet`；Kit 面板要求正文自带滚动时传 `scrollableContent=false`。扫码 / 粘贴菜单、头像选择菜单、群组电话菜单、备份还原与发送日志面板在 Itos 页面都走对应的 Kit 分支。
 - **步骤警告与备份密码弹窗**：`SteppedWarningDialog` 的 Itos 分支与 `BackupRestoreSection` 的 Itos 密码弹窗都把内容放进 Kit `Dialog` 的滚动槽，标题 / 正文 / 按钮条位置与内边距按 Kit 对话框规范，不额外叠加滚动或自绘容器。

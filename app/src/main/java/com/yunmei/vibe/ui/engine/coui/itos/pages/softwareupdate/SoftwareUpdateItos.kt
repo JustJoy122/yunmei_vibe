@@ -50,7 +50,6 @@ import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSettingRow
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButton
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButtonDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
@@ -72,14 +71,12 @@ internal fun SoftwareUpdateItos(
     state: SoftwareUpdateUiState,
     actions: SoftwareUpdateActions,
 ) {
-    val topBar = rememberAppTopBarState()
     val context = LocalContext.current
     val info = state.latestVersionInfo
     var showSourceDialog by remember { mutableStateOf(false) }
 
     ItosScreenTemplate(
         title = stringResource(R.string.settings_software_update),
-        topBar = topBar,
         onBack = actions.onBack,
         // 来源选择弹窗组合在模板内部的 overlay 槽里：等 ItosScreenTemplate 的弹层宿主
         // 注册到模板内容层，写在模板外就找不到宿主，点了不会显示。

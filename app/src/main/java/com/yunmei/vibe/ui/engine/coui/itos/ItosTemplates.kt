@@ -50,7 +50,6 @@ import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
 import com.itos.coui.topappbar.LargeTopAppBar as CouiLargeTopAppBar
-import com.yunmei.vibe.ui.component.common.AppTopBarState
 import com.yunmei.vibe.ui.component.message.LocalGlobalMessageHostProvided
 
 /** 页面内容通过 `Modifier.padding(LocalItosPageContentPadding.current)` 取到的内边距。 */
@@ -65,8 +64,6 @@ val TopBarGap = 8.dp
 /**
  * 普通页面骨架。
  *
- * @param topBar 兼容旧调用（页面用 `rememberAppTopBarState()` 传入）。Itos 顶栏由模板自己用
- *   Kit `LargeTopAppBar` + `exitUntilCollapsedScrollBehavior` 驱动，不再消费 M3 顶栏状态。
  * @param bottomBar 底部操作区；模板负责铺页面底色与 navigationBarsPadding，
  *   并把它接进页面正文的 backdrop（顶栏/底栏里的图标按钮都能采样到正文材质）。
  * @param overlayContent 页面内浮层（如加载遮罩）；popup/dialog 窗口不在此处。
@@ -79,7 +76,6 @@ val TopBarGap = 8.dp
 fun ItosScreenTemplate(
     title: String,
     modifier: Modifier = Modifier,
-    topBar: AppTopBarState? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: (@Composable () -> Unit)? = null,
@@ -107,7 +103,6 @@ fun ItosScreenTemplate(
 fun ItosLazyScreenTemplate(
     title: String,
     modifier: Modifier = Modifier,
-    topBar: AppTopBarState? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: (@Composable () -> Unit)? = null,

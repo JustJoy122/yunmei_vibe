@@ -26,7 +26,6 @@ import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.engine.coui.itos.ItosScreenTemplate
@@ -38,12 +37,10 @@ fun CodeAndSignSettingsItos(
     state: CodeAndSignSettingsUiState,
     actions: CodeAndSignSettingsActions,
 ) {
-    val topBar = rememberAppTopBarState()
     val signLocationItems = SignLocationMode.entries.map { stringResource(it.labelRes) }
 
     ItosScreenTemplate(
         title = stringResource(R.string.settings_group_code_sign),
-        topBar = topBar,
         onBack = actions.onBack,
     ) {
         Column(

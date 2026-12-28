@@ -63,7 +63,6 @@ import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSlider
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
 import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
@@ -88,7 +87,6 @@ internal fun VisualAndThemeItos(
     state: VisualAndThemeUiState,
     actions: VisualAndThemeActions,
 ) {
-    val topBar = rememberAppTopBarState()
     val uiState = state.uiState
     val currentColorMode = state.currentColorMode
     val currentKeyColor = uiState.keyColor
@@ -100,7 +98,6 @@ internal fun VisualAndThemeItos(
 
     ItosLazyScreenTemplate(
         title = stringResource(R.string.settings_open_visual_theme),
-        topBar = topBar,
         onBack = actions.onBack,
     ) {
         item {

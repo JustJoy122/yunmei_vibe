@@ -22,20 +22,12 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,7 +60,9 @@ fun ItosBottomBar(
     val mainState = LocalMainPagerState.current
     if (Build.VERSION.SDK_INT >= 34 && backdrop != null) {
         val renderer = remember {
-            runCatching { CouiFloatingRenderer.standalone() }.getOrElse { error ->
+            // Kit NavigationBar 内部走三主体 couiFloatingSurfaces，需要默认三槽渲染器；
+            // standalone 只适用于单主体组件（如 TopAppBarButton）。
+            runCatching { CouiFloatingRenderer() }.getOrElse { error ->
                 Log.w("ItosBottomBar", "Unable to initialize the COUI navigation renderer", error)
                 null
             }
@@ -169,22 +163,3 @@ private fun ItosBottomNavigationFallback(modifier: Modifier = Modifier) {
         }
     }
 }
-
-/**
- * 底栏图标成对映射（选中/未选中）。COUI-Kit 的 `CouiIcons` 位于独立可选制品 `coui-icons`；
- * 云莓当前只依赖 Kit 主制品，三个入口沿用 ItosEO 参考 `NavigationRailCoui.kt` 的
- * Material Filled/Outlined 成对写法。引入官方图标制品后只需替换本映射。
- */
-private val BottomBarDestination.selectedIcon: ImageVector
-    @Composable get() = when (this) {
-        BottomBarDestination.Home -> Icons.Filled.Home
-        BottomBarDestination.Locks -> Icons.Filled.Lock
-        BottomBarDestination.Settings -> Icons.Filled.Settings
-    }
-
-private val BottomBarDestination.unselectedIcon: ImageVector
-    @Composable get() = when (this) {
-        BottomBarDestination.Home -> Icons.Outlined.Home
-        BottomBarDestination.Locks -> Icons.Outlined.Lock
-        BottomBarDestination.Settings -> Icons.Outlined.Settings
-    }

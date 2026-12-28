@@ -42,7 +42,7 @@ ui/engine/coui/itos/
   ItosTemplates.kt                      页面骨架、内容 padding、顶栏折叠与退场宿主
   ItosDialogs.kt                        Kit 确认 / 列表 / 加载弹窗与输入组合
   ItosSheets.kt                         Kit 底部面板与菜单
-  ItosBottomBar.kt                      API 34+ Kit NavigationBar，API 31–33 M3 NavigationBar 降级
+  ItosBottomBar.kt                      API 34+ Kit NavigationBar，API 31–33 / 渲染器不可用回退 Kit 风格胶囊
   ItosMessageHost.kt                    M3 Snackbar + Kit 配色的全局提示宿主
   ItosUpdateDialog.kt                   更新弹窗
   pages/<screen>/...                    17 个 COUI 页面的 Itos 实现
@@ -64,7 +64,7 @@ ui/engine/coui/itos/
 
 - `ItosScreenTemplate` / `ItosLazyScreenTemplate` 对齐 ItosEO 的 `ManagerPageScaffold` / `ExpressiveScaffold` / `ManagerTopAppBar`：M3 `Scaffold` 只做布局与 insets；顶栏用 Kit `LargeTopAppBar`（ExitUntilCollapsed 大标题）与 `exitUntilCollapsedScrollBehavior`；内容通过 `LocalItosPageContentPadding` 取内边距。
 - 页面正文用 `rememberCouiBackdrop` 录制，`couiBackdrop` 与 `ProvideCouiBackdrop` 同时提供给顶栏、正文、底栏操作区与页面内浮层；顶栏采样排除自身，不出现自采样。
-- 底栏：`ItosBottomBar` 在 API 34+ 使用 Kit `NavigationBar` 与 Kit 形状 / 颜色；API 31–33 无 Kit `NavigationBar`，回退到 M3 `NavigationBar` + Kit 语义色。底栏图标使用 Material Filled / Outlined 成对映射，与 ItosEO 的 `NavigationRailCoui` 一致。
+- 底栏：`ItosBottomBar` 在 API 34+ 使用 Kit `NavigationBar`（默认三槽 `CouiFloatingRenderer()`）与 Kit 形状 / 颜色；API 31–33 或渲染器初始化失败时，回退到自绘 Kit 风格胶囊行（`CouiCapsuleShape`、`couiButtonFeedback`、Kit 语义色与 `CouiTheme.typography.label`），不使用 M3 `NavigationBar`。底栏图标使用 Material Filled / Outlined 成对映射，与 ItosEO 的 `NavigationRailCoui` 一致。
 - 全局提示：Kit 无 Snackbar；Itos 宿主在 M3 `Scaffold` 的 `snackbarHost` 槽中放 `ItosMessageHost`（M3 `SnackbarHost` + Kit 配色）。有底栏时由 Scaffold 自动把消息摆到底栏之上；无底栏页面补 `navigationBarsPadding()`。根壳声明全局宿主时页面不再重复挂载。
 
 ## 6. 组件、弹层与缺口决策
@@ -75,7 +75,7 @@ ui/engine/coui/itos/
 - **底部面板与菜单**：`ItosActionSheet` / `ItosSendLogSheet` 使用 Kit `BottomSheet`；Kit 面板要求正文自带滚动时传 `scrollableContent=false`。扫码 / 粘贴菜单、头像选择菜单、群组电话菜单、备份还原与发送日志面板在 Itos 页面都走对应的 Kit 分支。
 - **步骤警告与备份密码弹窗**：`SteppedWarningDialog` 的 Itos 分支与 `BackupRestoreSection` 的 Itos 密码弹窗都把内容放进 Kit `Dialog` 的滚动槽，标题 / 正文 / 按钮条位置与内边距按 Kit 对话框规范，不额外叠加滚动或自绘容器。
 - **图标**：`ItosIcons` 映射到 `androidx.compose.material.icons.rounded.*`，经 Kit `Icon` 渲染。COUI-Kit 的 `CouiIcons` 在独立可选制品 `coui-icons` 中，当前未引入；这与 ItosEO 参考使用 Material 图标一致，不新增 coui-icons / coui-material3 依赖。
-- **进度与 API 门控**：Kit 进度条 `@RequiresApi(33)`，API 33+ 用 Kit `ProgressBar`，API 31–32 用 M3 `LinearProgressIndicator` / Circular 适配；底栏同理按 API 34 门控。API 31–33 的降级路径不影响其它主题。
+- **进度与 API 门控**：Kit 进度条 `@RequiresApi(33)`，API 33+ 用 Kit `ProgressBar`，API 31–32 用 M3 `LinearProgressIndicator` / Circular 适配；底栏按 API 34 门控，低于 34 走 Kit 风格胶囊回退。API 31–33 的降级路径不影响其它主题。
 
 ## 7. 页面覆盖（17 个入口）
 

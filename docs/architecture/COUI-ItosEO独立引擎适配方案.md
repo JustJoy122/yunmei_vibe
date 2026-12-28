@@ -87,11 +87,12 @@ ui/engine/coui/itos/
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo :app:lintDebug
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true :app:lintDebug
 git grep -n "^import io.github.suqi8" -- app/src/main/java/com/yunmei/vibe/ui/engine/coui/itos   # 空
 git grep -n "CouiKit\|coui_kit" -- app docs README.md CHANGELOG.md                               # 空或仅迁移说明
 ```
 
+- 截图测试必须使用 `-Pdemo=true` 的 debug 构建：演示模式下 `SecureStore` / `SettingsPrefs` / `AppPreferences`（DataStore）都只写进程内存沙盒，`ScreenshotTest.applyPrefs` 只改内存偏好；非演示构建会在测试入口被拒绝。普通 debug / release 构建不开启 demo。
 - lint 不新增（`app/lint-baseline.xml` 当前 24 条既有基线之外不得新增 error/新类型）。
 - 截图流程生成 `coui_itos_light_{home,locks,settings,about}` 与 `coui_itos_dark_{home,locks,settings,about}` 共 8 张，全部成功（与 `coui_light_*` / `coui_dark_*` 的 8 张 suqi8 截图并列，共 16 张）。
 - 真机验证清单（无设备，交付时注明未真机执行）：

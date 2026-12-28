@@ -61,7 +61,8 @@ jobs:
     - name: 构建 Debug 安装包（供 CodeQL 扫描）
       run: |
         chmod +x gradlew
-        ./gradlew --no-daemon assembleDebug
+        ./gradlew --no-daemon assembleDebug -Pdemo=false
+        grep -q "DEMO_MODE = false" app/build/generated/source/buildConfig/debug/com/yunmei/vibe/BuildConfig.java || { echo "::error::debug 构建意外开启了 DEMO_MODE"; exit 1; }
 
     - name: 执行 CodeQL 分析并生成报告
       uses: github/codeql-action/analyze@v4

@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.edit
+import com.yunmei.vibe.BuildConfig
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.RegistryConfiguration
@@ -13,6 +14,7 @@ import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 
 /** 模块内共享的序列化配置。放在文件级而非 private 成员，便于 internal inline 函数引用。 */
 internal val yunmeiJson = Json {
@@ -43,10 +45,22 @@ internal val yunmeiJson = Json {
  * 历史说明：0.4.9 及更早版本用 `EncryptedSharedPreferences` 写 `yunmei_secure`。该实现已随
  * `androidx.security:security-crypto` 一起移除；仍在旧格式上的数据不会被自动迁移（旧文件保持
  * 原样，见 [warnIfLegacyFilePresent]），需要迁移的话用上一个版本启动一次即可。
+ *
+ * 演示模式（`-Pdemo=true` 的 debug 包）：[get] 返回进程内存实例，数据只存在
+ * [ConcurrentHashMap] 里，不初始化 Tink、不触碰 Keystore、不读写任何 SharedPreferences 文件。
+ * 所有调用方共用 [get] 的单例，因此仓储、快捷方式等入口读写的是同一份内存数据。
  */
-class SecureStore(context: Context) {
+class SecureStore private constructor(
+    context: Context,
+    /** 演示模式：只用进程内明文表，不落盘、不走加密。 */
+    private val inMemory: Boolean,
+) {
 
     private val appContext: Context = context.applicationContext
+
+    /** 仅演示模式非空：进程内明文表，随进程结束消失。 */
+    private val memory: ConcurrentHashMap<String, String>? =
+        if (inMemory) ConcurrentHashMap() else null
 
     /** 容器（值已加密）。 */
     @Volatile
@@ -60,18 +74,18 @@ class SecureStore(context: Context) {
     private var error: Throwable? = null
 
     init {
-        open()
+        if (!inMemory) open()
     }
 
     /** 安全存储当前是否可用；不可用时调用方只会读到空数据（旧数据仍在磁盘上未被改动）。 */
-    val isAvailable: Boolean get() = prefs != null && aead != null
+    val isAvailable: Boolean get() = memory != null || (prefs != null && aead != null)
 
     /**
      * 若此前初始化失败，这里再尝试一次（Keystore 短暂不可用后恢复的场景），
      * 使界面上的"安全存储暂时不可用"提示能够自动消失。失败不改动任何数据。
      */
     fun retryIfUnavailable() {
-        if (!isAvailable) {
+        if (!inMemory && !isAvailable) {
             open()
         }
     }
@@ -123,6 +137,7 @@ class SecureStore(context: Context) {
     }
 
     fun getString(key: String, def: String = ""): String {
+        memory?.let { return it[key] ?: def }
         val store = prefs ?: return def
         val cipher = aead ?: return def
         val stored = runCatching { store.getString(key, null) }.getOrElse { cause ->
@@ -139,6 +154,10 @@ class SecureStore(context: Context) {
     }
 
     fun putString(key: String, value: String) {
+        memory?.let {
+            it[key] = value
+            return
+        }
         val store = prefs ?: return
         val cipher = aead ?: return
         runCatching {
@@ -152,6 +171,10 @@ class SecureStore(context: Context) {
 
     /** 删除单个键。 */
     fun remove(key: String) {
+        memory?.let {
+            it.remove(key)
+            return
+        }
         val store = prefs ?: return
         runCatching { store.edit { remove(key) } }
     }
@@ -162,6 +185,7 @@ class SecureStore(context: Context) {
      * [SessionStore] 用它枚举分键档案，不必再维护 `account_profile_index` 这类手工索引。
      */
     fun keys(): Set<String> {
+        memory?.let { return it.keys.toSet() }
         val store = prefs ?: return emptySet()
         return runCatching {
             store.all.keys.toSet()
@@ -219,10 +243,18 @@ class SecureStore(context: Context) {
         @Volatile
         private var instance: SecureStore? = null
 
-        /** 进程内单例：全项目只有一个实例，避免重复创建加密存储。 */
+        /**
+         * 进程内单例：全项目只有一个实例，避免重复创建加密存储。
+         *
+         * 演示模式（[BuildConfig.DEMO_MODE]）下返回内存实例；正常构建保持原有的加密存储。
+         * 该值在进程内不会变化，首次调用后即固定。
+         */
         fun get(context: Context): SecureStore =
             instance ?: synchronized(this) {
-                instance ?: SecureStore(context.applicationContext).also { instance = it }
+                instance ?: SecureStore(
+                    context.applicationContext,
+                    inMemory = BuildConfig.DEMO_MODE,
+                ).also { instance = it }
             }.also { it.retryIfUnavailable() }
     }
 }

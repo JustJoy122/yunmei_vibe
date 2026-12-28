@@ -26,4 +26,4 @@
 ## 测试与验证
 * **UI 改动**：本项目包含 Material 3 和 Miuix 两套主题，任何 UI 改动必须在两套主题下均确认无异常。
 * **BLE 与打卡**：涉及底层蓝牙开锁或定位打卡的改动，必须在真机上验证。如果你没有测试条件，请在 PR 中注明。
-* **演示数据测试**：如需测试界面，可使用 ./gradlew :app:assembleDebug -Pdemo 构建包含假数据的演示包，避免污染真实账号。
+* **演示数据测试**：如需测试界面，可使用 `./gradlew :app:assembleDebug -Pdemo=true` 构建演示包。演示包仅限 debug 变体，假账号 / 假门锁与 Mock 网络配合全内存存储沙盒（SecureStore、设置偏好、DataStore 均不落盘），不会污染真实账号与本地数据；普通 `./gradlew :app:assembleDebug` / `assembleRelease` 不带 demo，仍读写真实数据。`-Pdemo` 不带 `=true` 不算开启。

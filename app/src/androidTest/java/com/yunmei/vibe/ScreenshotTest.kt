@@ -54,7 +54,12 @@ import java.io.FileOutputStream
  * 失败诊断：任何一步找不到控件都会 dump 当前窗口结构（`fail_<label>.xml`）与整屏截图
  * （`fail_<label>.png`），两者都在同一私有目录里，CI 失败时可以直接 pull 出来看。
  *
+ * **运行前提**：必须用 `-Pdemo=true` 构建 debug 包与测试 APK。演示模式下 `SettingsPrefs`
+ * 落进程内存沙盒，本测试的 `applyPrefs` 只改内存、不碰设备上的真实设置文件；
+ * 非演示构建会在 `applyPrefs` 第一行 `check(BuildConfig.DEMO_MODE)` 直接失败。
+ *
  * ```
+ * ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true
  * adb shell am instrument -w \
  *   -e class com.yunmei.vibe.ScreenshotTest \
  *   com.yunmei.vibe.test/androidx.test.runner.AndroidJUnitRunner
@@ -251,6 +256,10 @@ class ScreenshotTest {
     }
 
     private fun applyPrefs(uiMode: String, colorMode: Int, couiLibrary: String) {
+        // 只用内存沙盒：非演示构建直接拒绝运行，绝不触碰真实设置文件。
+        check(BuildConfig.DEMO_MODE) {
+            "ScreenshotTest 只能在 -Pdemo=true 的 debug 构建上运行（当前 DEMO_MODE=false）"
+        }
         SettingsPrefs.of(context).edit()
             // 启动自动检查更新会弹「发现新版本」对话框，把底栏整个盖住，截图必须关掉。
             .putBoolean(SettingsPrefs.CHECK_UPDATE, false)

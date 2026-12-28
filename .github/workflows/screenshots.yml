@@ -1,6 +1,8 @@
 name: 自动截图
 
-# 用于生成 README 里的界面截图：在模拟器里跑 -Pdemo（假数据 + Mock 网络），
+# 用于生成 README 里的界面截图：在模拟器里跑 -Pdemo=true（假数据 + Mock 网络 + 全内存存储），
+# 演示模式下 SecureStore / SettingsPrefs / AppPreferences(DataStore) 只写进程内存，不落盘；
+# 构建后先校验生成的 BuildConfig.DEMO_MODE=true 才安装运行，ScreenshotTest 也会拒绝非演示构建。
 # 把主题状态 × 页面的截图拿回来并提交到 docs/screenshots/。
 # 触发方式：
 #   - 打 tag（v*）时自动跑：截图内容取 main 最新代码，标注的版本号就是 tag 名；
@@ -170,9 +172,12 @@ jobs:
             # 所以不能在这里写跨行的 for/if，也不能依赖上一行设置的 shell 变量。
             # 多行逻辑放到 .github/scripts/verify-screenshots.sh，并显式传入 has_coui。
             chmod +x gradlew
-            ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo 2>&1 | tee gradle-screenshots.log
+            ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true 2>&1 | tee gradle-screenshots.log
+            grep -q "DEMO_MODE = true" app/build/generated/source/buildConfig/debug/com/yunmei/vibe/BuildConfig.java || { echo "::error::截图构建未开启 DEMO_MODE，拒绝安装以避免污染真实数据"; exit 1; }
             adb install -r -t app/build/outputs/apk/debug/app-debug.apk
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            # 演示包只写内存；仍先清空应用数据，保证从干净状态启动（也清掉旧版演示包可能遗留的真实存储）。
+            adb shell pm clear "$PACKAGE_NAME"
             adb shell input keyevent 224
             adb shell wm dismiss-keyguard
             adb shell wm size 1440x3200

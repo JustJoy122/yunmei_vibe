@@ -111,7 +111,9 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon assembleDebug -PbuildStamp="$BUILD_STAMP" 2>&1 | tee gradle-build.log
+          # 普通 debug 包必须读写真实数据：显式 -Pdemo=false 覆盖任何外部 gradle property，构建后校验生成结果。
+          ./gradlew --no-daemon assembleDebug -PbuildStamp="$BUILD_STAMP" -Pdemo=false 2>&1 | tee gradle-build.log
+          grep -q "DEMO_MODE = false" app/build/generated/source/buildConfig/debug/com/yunmei/vibe/BuildConfig.java || { echo "::error::debug 构建意外开启了 DEMO_MODE"; exit 1; }
 
       # Lint 作为独立步骤：产物已在上一步生成，Lint 失败同样中断 Job 并留下报告
       # （报告在 app/build/reports/lint-results-debug.*，失败时由「收集失败日志」一并上传）

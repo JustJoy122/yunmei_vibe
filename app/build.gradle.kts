@@ -48,6 +48,10 @@ android {
         // 本地构建（未传参）为 "0"，即任何 CI 产物都视为更新。见 .github/workflows/build-debug.yml。
         buildConfigField("String", "BUILD_STAMP", "\"${project.findProperty("buildStamp") ?: "0"}\"")
 
+        // 演示模式默认关闭：正常 debug / release 包都读写真实存储。
+        // 只有 debug 构建显式传入 `-Pdemo=true` 才会覆盖为 true（见 buildTypes.debug）。
+        buildConfigField("boolean", "DEMO_MODE", "false")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -64,14 +68,14 @@ android {
 
     buildTypes {
         debug {
-            // 演示模式开关：仅 debug 包存在，DemoGate 用它决定是否灌演示数据 +
-            // 往 OkHttp 里塞 DemoMockInterceptor。release 变体没有这个字段，
-            // 主源集也不会引用它（只通过反射读 DemoGate）。
+            // 演示模式开关：仅 debug 变体可打开，DemoGate 用它决定是否灌演示数据 +
+            // 往 OkHttp 里塞 DemoMockInterceptor；主源集据此把 SecureStore / SettingsPrefs /
+            // AppPreferences(DataStore) 全部切到进程内内存沙盒。
             //
             // 默认关闭：`./gradlew :app:assembleDebug` 还是真实数据；
-            // 需要出 README 截图时才加 `-Pdemo`：
-            //   ./gradlew :app:assembleDebug -Pdemo
-            val demoMode = project.hasProperty("demo")
+            // 需要出 README 截图 / 本地演示时显式加 `-Pdemo=true`（`-Pdemo` 无值或其它值都不算开启）：
+            //   ./gradlew :app:assembleDebug -Pdemo=true
+            val demoMode = project.findProperty("demo")?.toString() == "true"
             buildConfigField("boolean", "DEMO_MODE", demoMode.toString())
         }
         release {

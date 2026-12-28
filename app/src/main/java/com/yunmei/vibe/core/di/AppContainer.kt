@@ -64,7 +64,7 @@ class AppContainer(context: Context) {
      * 正式包的请求链路与之前完全一致。
      */
     private fun demoInterceptors(): List<Interceptor> {
-        if (!com.yunmei.vibe.BuildConfig.DEBUG) return emptyList()
+        if (!com.yunmei.vibe.BuildConfig.DEBUG || !com.yunmei.vibe.BuildConfig.DEMO_MODE) return emptyList()
         return runCatching {
             val gate = Class.forName("com.yunmei.vibe.demo.DemoGate")
             if (gate.getMethod("enabled").invoke(null) != true) return emptyList()

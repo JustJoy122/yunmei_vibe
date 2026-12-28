@@ -2,6 +2,7 @@ package com.yunmei.vibe.data.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.yunmei.vibe.BuildConfig
 
 /**
  * 全局设置偏好（SharedPreferences 文件 `settings`）的**唯一访问入口**。
@@ -81,6 +82,19 @@ object SettingsPrefs {
     /** 上次镜像测速的结果，格式 `url|毫秒`，多条以换行分隔。 */
     const val UPDATE_PROBE_CACHE = "update_probe_cache"
 
+    /**
+     * 演示模式（`-Pdemo=true` 的 debug 包）的进程内存偏好。
+     *
+     * 懒加载且全进程共用一份：不创建、不读取、不写入磁盘上的 `settings` 文件；
+     * 普通 debug / release 包不会触碰它。主题、设置页、ViewModel 的监听都经由 [of]，
+     * 因此自动落在同一份内存状态上。
+     */
+    private val demoPrefs: SharedPreferences by lazy { InMemorySharedPreferences() }
+
     fun of(context: Context): SharedPreferences =
-        context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+        if (BuildConfig.DEMO_MODE) {
+            demoPrefs
+        } else {
+            context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+        }
 }

@@ -10,7 +10,10 @@
 
 package com.yunmei.vibe.ui.engine.coui.itos
 
+import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -30,15 +33,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -47,9 +57,18 @@ import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.backdrop.ProvideCouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.effect.CouiFloatingRenderer
+import com.itos.coui.effect.LocalCouiContourGlowEnabled
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.topappbar.CouiTopAppBarButtonDefaults
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
+import com.itos.coui.topappbar.CouiToolbarStyle
 import com.itos.coui.topappbar.LargeTopAppBar as CouiLargeTopAppBar
+import com.itos.coui.topappbar.TopAppBarButton as CouiTopAppBarButton
+import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.message.LocalGlobalMessageHostProvided
 
 /** 页面内容通过 `Modifier.padding(LocalItosPageContentPadding.current)` 取到的内边距。 */
@@ -125,6 +144,7 @@ fun ItosLazyScreenTemplate(
             modifier = bodyModifier,
             state = rememberLazyListState(),
             contentPadding = contentPadding,
+            overscrollEffect = rememberCouiOverscrollEffect(),
             content = content,
         )
     }
@@ -225,14 +245,7 @@ private fun ItosLargeTopAppBar(
             title = { ItosTopBarTitle(title) },
             navigationIcon = {
                 if (onBack != null) {
-                    ItosIconButton(onClick = onBack) {
-                        ItosIcon(
-                            imageVector = ItosIcons.Basic.ArrowBack,
-                            contentDescription = null,
-                            tint = ItosTheme.colorScheme.labelPrimary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
+                    ItosTopBarBackButton(onClick = onBack)
                 }
             },
             actions = actions,
@@ -257,6 +270,76 @@ private fun ItosTopBarTitle(title: String) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * 顶栏返回键，逐项对齐 KernelSU-ItosEO `TopBarBackButton.kt`：
+ * 22dp 的自绘 `coui_back_filled` 箭头；API 34+ 用 Kit TopAppBarButton 的材质/轮廓光/阴影，
+ * 不可用时回退为 48dp 触控区 + 40dp 圆形 `container` 反馈底。
+ */
+@Composable
+private fun ItosTopBarBackButton(onClick: () -> Unit) {
+    val dark = CouiTheme.isDark
+    val density = LocalDensity.current.density
+    val contour = LocalCouiContourGlowEnabled.current
+    val tint = CouiTheme.materialTintFor(dark)
+    val style = CouiTopAppBarButtonDefaults.style(dark).copy(
+        material = { CouiTopAppBarButtonDefaults.systemMaterial(dark, it).copy(themeTint = tint) },
+        shadow = { CouiTopAppBarButtonDefaults.shadow(dark, it, density, contour, alphaScale = 1f) },
+    )
+    val renderer = remember {
+        if (Build.VERSION.SDK_INT >= 34) {
+            runCatching { CouiFloatingRenderer.standalone() }.getOrNull()
+        } else {
+            null
+        }
+    }
+    if (renderer != null) {
+        CouiTopAppBarButton(
+            onClick = onClick,
+            renderer = renderer,
+            style = style,
+        ) {
+            Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_itos_back),
+                    contentDescription = null,
+                )
+            }
+        }
+        return
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val scheme = ItosTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(scheme.container)
+                .couiButtonFeedback(dark = dark, interactionSource = interaction),
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides scheme.labelPrimary) {
+                Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_itos_back),
+                        contentDescription = null,
+                    )
+                }
+            }
+        }
+    }
 }
 
 /**

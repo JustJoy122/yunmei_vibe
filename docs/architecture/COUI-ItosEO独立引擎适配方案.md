@@ -62,7 +62,7 @@ ui/engine/coui/itos/
 
 ## 5. 页面骨架、导航与提示
 
-- `ItosScreenTemplate` / `ItosLazyScreenTemplate` 对齐 ItosEO 的 `ManagerPageScaffold` / `ExpressiveScaffold` / `ManagerTopAppBar`：M3 `Scaffold` 只做布局与 insets；顶栏用 Kit `LargeTopAppBar`（ExitUntilCollapsed 大标题）与 `exitUntilCollapsedScrollBehavior`；内容通过 `LocalItosPageContentPadding` 取内边距。
+- `ItosScreenTemplate` / `ItosLazyScreenTemplate` 对齐 ItosEO 的 `ManagerPageScaffold` / `ExpressiveScaffold` / `ManagerTopAppBar`：M3 `Scaffold` 只做布局与 insets；顶栏用 Kit `LargeTopAppBar`（ExitUntilCollapsed 大标题）与 `exitUntilCollapsedScrollBehavior`；内容通过 `LocalItosPageContentPadding` 取内边距。顶栏返回键按 ItosEO `TopBarBackButton` 使用 22dp `ic_itos_back` 矢量，API 34+ 走 Kit `TopAppBarButton` 的材质/轮廓光/阴影；不可用时回退为 48dp 触控区、40dp 圆形 `container` 反馈底与 `couiButtonFeedback`。滚动统一接 Kit 原生行为：非懒加载页用 `Modifier.couiVerticalScroll(rememberScrollState())`，`ItosLazyScreenTemplate` 与宿舍成员列表的 `LazyColumn` 用 `rememberCouiOverscrollEffect()`，不再使用平台默认 `verticalScroll`。
 - 页面正文用 `rememberCouiBackdrop` 录制，`couiBackdrop` 与 `ProvideCouiBackdrop` 同时提供给顶栏、正文、底栏操作区与页面内浮层；顶栏采样排除自身，不出现自采样。
 - 底栏：`ItosBottomBar` 在 API 34+ 使用 Kit `NavigationBar`（默认三槽 `CouiFloatingRenderer()`）与 Kit 形状 / 颜色；API 31–33 或渲染器初始化失败时，回退到自绘 Kit 风格胶囊行（`CouiCapsuleShape`、`couiButtonFeedback`、Kit 语义色与 `CouiTheme.typography.label`），不使用 M3 `NavigationBar`。底栏的首页与设置图标直接复用 ItosEO 的 `manager_coui_home(_outline)` / `manager_coui_settings(_outline)` 矢量（复制为 `ic_itos_*`），门锁选中/未选使用 COUI-Kit 的 `SquareLock` / `Lock`。
 - 全局提示：Kit 无 Snackbar；Itos 宿主在 M3 `Scaffold` 的 `snackbarHost` 槽中放 `ItosMessageHost`（M3 `SnackbarHost` + Kit 配色）。有底栏时由 Scaffold 自动把消息摆到底栏之上；无底栏页面补 `navigationBarsPadding()`。根壳声明全局宿主时页面不再重复挂载。

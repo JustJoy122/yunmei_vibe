@@ -16,11 +16,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.itos.coui.scroll.couiVerticalScroll
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -46,7 +46,7 @@ fun CodeAndSignSettingsItos(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .couiVerticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current)
         ) {
             // 全部行带行首图标：分隔线起点 56dp（16 内边距 + 24 图标 + 16 间距）。

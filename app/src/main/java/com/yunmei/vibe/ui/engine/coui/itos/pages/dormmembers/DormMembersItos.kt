@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.itos.coui.shape.CouiShape
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.DormMember
@@ -156,6 +157,7 @@ fun DormMembersItos(
             is DormMembersUiState.Success -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = LocalItosPageContentPadding.current,
+                overscrollEffect = rememberCouiOverscrollEffect(),
             ) {
                 if (state.stale) {
                     item(key = "stale") {

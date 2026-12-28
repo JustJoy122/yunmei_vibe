@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingItem
@@ -49,7 +50,8 @@ fun UnlockSettingsItos(
                 .verticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current)
         ) {
-            AppCard {
+            // 全部行带行首图标：分隔线起点 56dp（16 内边距 + 24 图标 + 16 间距）。
+            AppCard(dividerStartIndent = 56.dp) {
                 item(key = "quick_connect") {
                     AppSettingItem(
                         icon = ItosIcons.Link,

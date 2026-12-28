@@ -8,8 +8,8 @@
  * 顶栏走 ItosScreenTemplate（Kit LargeTopAppBar 大标题），分组走 AppCard（Kit Group），
  * 行一律用 AppSettingItem / AppSlider / AppDropdown（common 门面按 LocalCouiEngine 分派）。
  *
- * 条件显隐（震动强度、返回动画样式/方向）在页面侧按条件注册 item，
- * 使 AppCard 的 Kit Group 分隔线只画在真正可见的行之间。
+ * 条件显隐（震动强度、返回动画样式/方向）通过 AppCard 的 item(visible = ...) 交给中间件，
+ * 隐藏行保留退场动画，分隔线只画在真正可见的行之间。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.settings
@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
@@ -72,10 +73,15 @@ fun InteractionAndGesturesItos(
                 stringResource(R.string.settings_notification_clear_30s),
             )
 
-            AppCard(title = stringResource(R.string.settings_interaction_haptics)) {
+            // 全部行带行首图标：分隔线起点 56dp（16 内边距 + 24 图标 + 16 间距）。
+            AppCard(
+                title = stringResource(R.string.settings_interaction_haptics),
+                dividerStartIndent = 56.dp,
+            ) {
                 item {
                     AppSettingItem(
-                        icon = ItosIcons.Haptics,
+                        // 触感反馈：ItosEO 触感/滑动语义（ItosIcons.Swipe），不再用 Material 的触感图标。
+                        icon = ItosIcons.Swipe,
                         title = stringResource(R.string.settings_enable_haptics),
                         summary = stringResource(R.string.settings_enable_haptics_summary),
                         checked = uiState.enableHaptics,
@@ -83,8 +89,11 @@ fun InteractionAndGesturesItos(
                         onCheckedChange = actions.onSetEnableHaptics,
                     )
                 }
-                if (uiState.enableHaptics) {
-                    item {
+                // 条件行：visible 驱动显隐（保留退场动画，分隔线随行收）。
+                item(
+                    key = "haptic_intensity",
+                    visible = uiState.enableHaptics,
+                ) {
                         var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
                         AppSlider(
                             icon = ItosIcons.Tune,
@@ -109,7 +118,6 @@ fun InteractionAndGesturesItos(
                             maxPercent = 100,
                         )
                     }
-                }
                 item {
                     AppDropdown(
                         icon = ItosIcons.Messages,
@@ -150,7 +158,11 @@ fun InteractionAndGesturesItos(
                 stringResource(R.string.settings_predictive_back_direction_always_left),
             )
 
-            AppCard(title = stringResource(R.string.settings_interaction_gestures)) {
+            // 全部行带行首图标：分隔线起点 56dp（16 内边距 + 24 图标 + 16 间距）。
+            AppCard(
+                title = stringResource(R.string.settings_interaction_gestures),
+                dividerStartIndent = 56.dp,
+            ) {
                 item {
                     AppSettingItem(
                         icon = ItosIcons.ListView,
@@ -166,8 +178,11 @@ fun InteractionAndGesturesItos(
                         onCheckedChange = actions.onSetEnablePredictiveBack,
                     )
                 }
-                if (uiState.enablePredictiveBack) {
-                    item {
+                // 条件行：visible 驱动显隐（保留退场动画，分隔线随行收）。
+                item(
+                    key = "predictive_back_animation",
+                    visible = uiState.enablePredictiveBack,
+                ) {
                         AppDropdown(
                             icon = ItosIcons.File,
                             title = stringResource(R.string.settings_predictive_back_animation),
@@ -178,11 +193,12 @@ fun InteractionAndGesturesItos(
                             },
                         )
                     }
-                }
-                if (uiState.enablePredictiveBack &&
-                    currentAnimation == PredictiveBackAnimation.SCALE
+                // 条件行：visible 驱动显隐（保留退场动画，分隔线随行收）。
+                item(
+                    key = "predictive_back_direction",
+                    visible = uiState.enablePredictiveBack &&
+                        currentAnimation == PredictiveBackAnimation.SCALE,
                 ) {
-                    item {
                         AppDropdown(
                             icon = ItosIcons.ConvertFile,
                             title = stringResource(R.string.settings_predictive_back_direction),
@@ -193,7 +209,6 @@ fun InteractionAndGesturesItos(
                             },
                         )
                     }
-                }
                 item {
                     AppSettingItem(
                         icon = ItosIcons.Tune,
@@ -218,7 +233,11 @@ fun InteractionAndGesturesItos(
                 }
             }
 
-            AppCard(title = stringResource(R.string.settings_interaction_home)) {
+            // 全部行带行首图标：分隔线起点 56dp（16 内边距 + 24 图标 + 16 间距）。
+            AppCard(
+                title = stringResource(R.string.settings_interaction_home),
+                dividerStartIndent = 56.dp,
+            ) {
                 item {
                     AppSettingItem(
                         icon = ItosIcons.Location,

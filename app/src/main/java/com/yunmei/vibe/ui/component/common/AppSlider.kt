@@ -11,10 +11,12 @@ package com.yunmei.vibe.ui.component.common
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -27,14 +29,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.slider.Slider as KitSlider
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
-import com.yunmei.vibe.ui.engine.coui.itos.ItosText
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.SliderPreference as CouiSliderPreference
@@ -187,7 +191,9 @@ fun AppSlider(
 
 /**
  * Itos 引擎的滑块行：滑轨改用 Kit 官方 `com.itos.coui.slider.Slider`（走 [ItosTheme] 的
- * accent/controlAccent 配色与跟手材质），标题/摘要/数值用 [ItosText]，图标用 [ItosIcon]。
+ * accent/controlAccent 配色与跟手材质）；标题/摘要/数值按 Kit 行规范用
+ * `CouiText(kind = ItemTitle/ItemSummary/ItemValue)`，图标用 [ItosIcon]；
+ * 行容器对齐 Kit `Item`：水平 16dp 内边距、最小高 48dp、图标后 16dp 间距。
  *
  * Kit `Slider` 公开签名没有 Miuix/suqi8 的 `keyPoints` / `magnetThreshold` / `holdDownState`：
  * - `keyPoints` + `magnetThreshold`：在 [KitSlider] 的 onValueChange 里按相同语义本地吸附
@@ -213,6 +219,8 @@ private fun AppSliderItos(
     magnetThreshold: Float,
 ) {
     val scheme = ItosTheme.colorScheme
+    val dark = ItosTheme.isDark
+    val valueInteraction = remember { MutableInteractionSource() }
     var sliderValue by remember(value) {
         mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
     }
@@ -220,7 +228,8 @@ private fun AppSliderItos(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp),
+                .defaultMinSize(minHeight = 48.dp)
+                .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -233,29 +242,36 @@ private fun AppSliderItos(
                         tint = scheme.onSurfaceVariant,
                     )
                 }
-                Column(modifier = Modifier.padding(start = if (icon != null) 8.dp else 0.dp)) {
-                    ItosText(
+                Column(modifier = Modifier.padding(start = if (icon != null) 16.dp else 0.dp)) {
+                    KitText(
                         text = title,
-                        style = ItosTheme.textStyles.bodyL,
+                        kind = CouiTextKind.ItemTitle,
                         color = scheme.onSurface,
                     )
                     if (summary != null) {
-                        ItosText(
+                        KitText(
                             text = summary,
-                            style = ItosTheme.textStyles.bodyS,
+                            kind = CouiTextKind.ItemSummary,
                             color = scheme.onSurfaceVariant,
                         )
                     }
                 }
             }
-            ItosText(
+            KitText(
                 text = valueText,
-                style = ItosTheme.textStyles.bodyM,
+                kind = CouiTextKind.ItemValue,
                 color = scheme.onSurfaceVariant,
                 modifier = if (onClickValue != null) {
                     Modifier
                         .clip(CouiCapsuleShape)
-                        .clickable(enabled = enabled, role = Role.Button, onClick = onClickValue)
+                        .couiButtonFeedback(dark = dark, interactionSource = valueInteraction)
+                        .clickable(
+                            interactionSource = valueInteraction,
+                            indication = null,
+                            enabled = enabled,
+                            role = Role.Button,
+                            onClick = onClickValue,
+                        )
                 } else {
                     Modifier
                 },
@@ -275,7 +291,7 @@ private fun AppSliderItos(
             valueRange = valueRange,
             steps = steps,
             enabled = enabled,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
     }
 }

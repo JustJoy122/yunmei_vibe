@@ -8,13 +8,22 @@
 
 package com.yunmei.vibe.ui.component.common
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
@@ -46,17 +55,24 @@ interface AppCardScope {
      *
      * @param key 稳定标识。COUI 的 `CardListGroup` 用 key 保留每一行的交互状态，
      *   条件渲染的行务必传 key，否则状态会在行增减时错位。
+     * @param visible 是否显示。Itos 分支用 `AnimatedVisibility` 承载，隐藏时保留
+     *   展开/收起动画（对照 ItosEO `SegmentedColumn` 的 `item(key, visible)` 语义）；
+     *   其余主题只渲染可见行，不引入动画。
      */
-    fun item(key: Any? = null, content: @Composable () -> Unit)
+    fun item(key: Any? = null, visible: Boolean = true, content: @Composable () -> Unit)
 }
 
-private class AppCardItem(val key: Any?, val content: @Composable () -> Unit)
+private class AppCardItem(
+    val key: Any?,
+    val visible: Boolean,
+    val content: @Composable () -> Unit,
+)
 
 private class AppCardScopeImpl : AppCardScope {
     val items = mutableListOf<AppCardItem>()
 
-    override fun item(key: Any?, content: @Composable () -> Unit) {
-        items += AppCardItem(key, content)
+    override fun item(key: Any?, visible: Boolean, content: @Composable () -> Unit) {
+        items += AppCardItem(key, visible, content)
     }
 }
 
@@ -69,11 +85,17 @@ private class AppCardScopeImpl : AppCardScope {
  *   （分隔线起点对齐图标、终点距卡片 16dp，都由 `CardListGroup` 负责）；
  * - Miuix：走 [SmallTitle] + [Card]，标题与卡片间距沿用设置页既有口径。
  *
+ * Itos 分支对齐 ItosEO `SegmentedColumn`：
+ * - 行支持 `visible` + `AnimatedVisibility`（展开/收起随行一起走，分隔线画在行内，
+ *   隐藏时随行收起，不会留下悬空分隔线）；
+ * - 分隔线缩进由 [dividerStartIndent] 控制：默认 16dp（无图标卡片），带行首图标的
+ *   设置卡片传 56dp（16dp 内边距 + 24dp 图标 + 16dp 间距，与 `SettingsCoui` 一致）。
+ *
  * 用法：
  * ```
  * AppCard(title = "分组标题") {
  *     item { AppSettingItem(...) }
- *     item(key = "aes") { AppSettingRow(...) }
+ *     item(key = "aes", visible = showAes) { AppSettingRow(...) }
  * }
  * ```
  */
@@ -82,24 +104,44 @@ fun AppCard(
     modifier: Modifier = Modifier,
     title: String = "",
     visibleLen: Int = 0,
+    dividerStartIndent: Dp = 16.dp,
     content: AppCardScope.() -> Unit,
 ) {
     val scope = AppCardScopeImpl().apply(content)
     if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+        // 最后一行「可见」的条目下标：只有它之前的行才画分隔线，避免最后一行隐藏时
+        // 上方留下悬空分隔线。隐藏行本身仍参与组合，退场动画才能播完。
+        val lastVisibleIndex = scope.items.indexOfLast { it.visible }
         KitGroup(modifier = modifier, title = title.ifEmpty { null }) {
             scope.items.forEachIndexed { index, item ->
-                androidx.compose.foundation.layout.Box { item.content() }
-                if (index != scope.items.lastIndex) KitDivider()
+                key(item.key ?: index) {
+                    AnimatedVisibility(
+                        visible = item.visible,
+                        enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Box { item.content() }
+                            if (index < lastVisibleIndex) {
+                                KitDivider(
+                                    startIndent = dividerStartIndent,
+                                    endIndent = 16.dp,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
         return
     }
+    val visibleItems = scope.items.filter { it.visible }
     when (LocalUiMode.current) {
         UiMode.Material -> SegmentedColumn(
             modifier = modifier,
             title = title,
             visibleLen = visibleLen,
-            content = scope.items.map { it.content },
+            content = visibleItems.map { it.content },
         )
 
         UiMode.Coui -> Column(modifier = modifier) {
@@ -118,7 +160,7 @@ fun AppCard(
                 ),
             ) {
                 CouiCardListGroup {
-                    scope.items.forEach { item ->
+                    visibleItems.forEach { item ->
                         item(key = item.key) { item.content() }
                     }
                 }
@@ -143,7 +185,7 @@ fun AppCard(
                     .padding(top = 8.dp)
             ) {
                 Column {
-                    scope.items.forEach { item -> item.content() }
+                    visibleItems.forEach { item -> item.content() }
                 }
             }
         }

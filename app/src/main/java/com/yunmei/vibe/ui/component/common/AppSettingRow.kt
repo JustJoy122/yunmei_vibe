@@ -69,10 +69,9 @@ fun AppSettingRow(
             },
             trailing = {
                 KitIcon(
-                    // 统一走 ItosIcons 图标入口（官方 CouiIcons 制品未引入，见 ItosIcons.kt 说明）。
-                    imageVector = ItosIcons.ChevronForward,
+                    // 官方设置行尾箭头为 CouiIcons.Filled.Next（DemoPreferenceRows.kt:150），经 ItosIcons 统一入口。
+                    imageVector = ItosIcons.Next,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
                     tint = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
                 )
             },

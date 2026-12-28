@@ -11,7 +11,7 @@
 | UI | Material 3 | 1.5.0-alpha26 |
 | UI | Miuix（`top.yukonga.miuix.kmp`） | 0.9.4 |
 | UI | COUI（`io.github.suqi8.coui.kmp`；模块 `coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference`；实验性、可选） | 2.3.0 |
-| UI（可选 COUI 实现） | [COUI-ItosEO](https://github.com/ItosEO/COUI-Kit)（基于 COUI-Kit，`com.github.itoseo.coui-kit:coui`；通过 JitPack 解析的 alpha 版） | 17.0.2-alpha2 |
+| UI（可选 COUI 实现） | [COUI-ItosEO](https://github.com/ItosEO/COUI-Kit)（基于 COUI-Kit，`com.github.itoseo.coui-kit:coui` / `coui-icons` / `coui-material3`；通过 JitPack 解析的 alpha 版） | 17.0.2-alpha2 |
 | 取色 | materialKolor（Monet 动态取色，`material-kolor-material3`） | 6.1.0 |
 | 导航 | miuix-nav（`top.yukonga.miuix.kmp:miuix-nav-android`） / NavigationEvent | 0.9.4 / 1.2.0 |
 | 架构组件 | AndroidX Lifecycle / Activity Compose / Core KTX | 2.11.1 / 1.13.1 / 1.20.0 |
@@ -103,8 +103,9 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 - 演示构建只用于界面截图 / 本地演示，必须显式传 `-Pdemo=true`（仅 debug 变体生效）：
   `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true`。
+  演示包产物为 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`，演示构建使用独立的 `app/build-demo` 目录（BuildConfig 与 androidTest APK 也在其中），不会清理或覆盖普通 `app/build` 下的 `app/build/outputs/apk/debug/app-debug.apk`。
 - `DEMO_MODE=true` 时，`SecureStore`、`SessionStore`、`AccountStore`、`LockStore`、`SettingsPrefs` 与 `AppPreferences`（DataStore）全部改用进程内存实现：不初始化 Tink，不读写设备上的真实账号、门锁、会话、设置与位置缓存。演示数据来自 debug 源集的 `DemoGate`，Mock 网络拦截器只在 `DEBUG && DEMO_MODE` 时挂载。
-- 普通 debug / release 构建不启用演示数据。CI 的 build-debug / codeql / release 显式传 `-Pdemo=false` 并校验生成的 `BuildConfig`；screenshots 工作流显式传 `-Pdemo=true`、校验 `DEMO_MODE = true`，并在安装后执行 `pm clear`。
+- 普通 debug / release 构建不启用演示数据。CI 的 build-debug / codeql / release 显式传 `-Pdemo=false` 并校验生成的 `BuildConfig`；screenshots 工作流显式传 `-Pdemo=true`、校验 `app/build-demo` 中生成的 `DEMO_MODE = true`，安装 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`，并在安装后执行 `pm clear`。
 - `ScreenshotTest` 在非演示构建会直接校验失败，不会改动真实设置。
 - 旧版演示包可能把示例记录写进真实加密存储。普通 debug 包启动时运行 `DemoDataCleaner`，只清理完全匹配旧示例标记的账号、会话、学校、门锁与档案；字段不完全匹配的记录保持原样并记入日志。release 包不自动清理。
 
@@ -341,7 +342,8 @@ app/src/main/java/com/yunmei/vibe/
   3. Itos 下确认 / 删除 / 注销三级警告 / 更新 / 开源许可 / 备份还原 / 扫码与粘贴菜单 / 头像选择 / 发送日志面板 / 单位与门锁弹窗 / 群组电话菜单 / 输入与下拉 / 底栏 / 全局提示：材质、文字位置、退场动画与单次执行正常，不卡死。
   4. API 31–33 与 API 34+ 各一台：底栏降级路径、浮动底栏、模糊 / 毛玻璃回退、系统手势条间距。
   5. Itos 下深色三档、AMOLED、Monet、种子色、色彩风格与页面缩放，以及与其它主题来回切换后的持久化。
-  6. 演示构建（`-Pdemo=true`）冷启动、切页、修改设置、增删示例门锁 / 账号并杀进程重启：真实账号、会话、设置与位置缓存不被写入或覆盖；普通 debug 与 release 不出现演示数据；普通 debug 启动时旧版演示遗留示例记录被保守清理，不匹配记录保留。
+  6. 设置页四个分组小标题、门锁详情三组标题、授权/记录卡片标题与所有入口、文案逐项与 COUI-suqi8 等价；图标按 ItosEO 参考逐项核对（含底栏选中/未选、显示密码、复制/粘贴、分享、下载、上传、触感与错误/成功态），无随手 Material 替代。
+  7. 演示构建（`-Pdemo=true`）使用独立 `app/build-demo` 目录，输出 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`；普通 `assembleDebug` 的 `app/build/outputs/apk/debug/app-debug.apk` 不被清理或替换。演示包冷启动、切页、修改设置、增删示例门锁 / 账号并杀进程重启：真实账号、会话、设置与位置缓存不被写入或覆盖；普通 debug 与 release 不出现演示数据；普通 debug 启动时旧版演示遗留示例记录被保守清理，不匹配记录保留。
 - **COUI 2.3.0 视觉与交互回归（已升级到 2.3.0，待真机）**：2.3.0 的字体、深色三档与面板模糊等行为需逐项确认；下列各项浅色、深色各验证一次（深色项在「增强 / 适中 / 柔和」三档下各看一次）：
 
 | 页面 | 操作 | 预期现象 |

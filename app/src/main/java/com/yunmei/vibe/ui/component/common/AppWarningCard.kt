@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.runtime.remember
@@ -84,8 +85,18 @@ private fun AppWarningCardItos(
     onClick: (() -> Unit)?,
     action: (@Composable () -> Unit)?,
 ) {
-    val containerColor = color ?: level.materialContainerColor()
-    val contentColor = level.materialContentColor()
+    val scheme = ItosTheme.colorScheme
+    // 走 ItosTheme 的语义色（COUI 角色），不再读 MaterialTheme.colorScheme：
+    // Error → errorContainer（error 12% 叠在卡片色上）+ error 文字；
+    // Notice → warning（COUI accentOnSurface）12% 叠在卡片色上 + warning 文字，与 COUI accentContainer 同一取色方式。
+    val containerColor = color ?: when (level) {
+        WarningLevel.Error -> scheme.errorContainer
+        WarningLevel.Notice -> scheme.warning.copy(alpha = 0.12f).compositeOver(scheme.card)
+    }
+    val contentColor = when (level) {
+        WarningLevel.Error -> scheme.error
+        WarningLevel.Notice -> scheme.warning
+    }
     val dark = ItosTheme.isDark
     val interaction = remember { MutableInteractionSource() }
     val shape = CouiShape(18.dp)

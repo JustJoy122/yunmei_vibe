@@ -29,6 +29,7 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Album
 import io.github.suqi8.coui.kmp.icon.extended.Photos
@@ -133,7 +134,8 @@ fun AppAvatarPickerMenu(
                     UiMode.Material -> Icons.TwoTone.PhotoCamera
                     UiMode.Miuix -> Icons.Rounded.PhotoCamera
                     UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-                        Icons.Rounded.PhotoCamera
+                        // 相机项必须用相机字形（此前与相册同用 PhotoLibrary，见 icon-map.md I2/A12）。
+                        ItosIcons.Camera
                     } else {
                         COUIIcons.Photos
                     }
@@ -148,7 +150,7 @@ fun AppAvatarPickerMenu(
                     UiMode.Material -> Icons.TwoTone.PhotoLibrary
                     UiMode.Miuix -> Icons.Rounded.PhotoLibrary
                     UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-                        Icons.Rounded.PhotoLibrary
+                        ItosIcons.Album
                     } else {
                         COUIIcons.Album
                     }

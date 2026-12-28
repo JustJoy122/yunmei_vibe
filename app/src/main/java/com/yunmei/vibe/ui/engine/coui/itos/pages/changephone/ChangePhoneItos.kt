@@ -14,18 +14,20 @@ package com.yunmei.vibe.ui.engine.coui.itos.pages.changephone
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.itos.coui.scroll.couiVerticalScroll
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -56,7 +58,9 @@ fun ChangePhoneItos(
             ) {
                 ItosButton(
                     onClick = actions.onSubmit,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
                     enabled = state.canSubmit,
                     colors = ItosButtonDefaults.buttonColorsPrimary(),
                 ) {
@@ -75,9 +79,12 @@ fun ChangePhoneItos(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .couiVerticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current)
         ) {
+            // 对齐 suqi8 ChangePhoneCoui：正文首行之前空 8dp。
+            Spacer(modifier = Modifier.height(8.dp))
+
             state.message?.let { message ->
                 AppWarningCard(
                     message = message,
@@ -128,8 +135,10 @@ fun ChangePhoneItos(
                         ItosButton(
                             onClick = actions.onSendCode,
                             enabled = state.canSendCode,
-                            // 尺寸交给 Kit 默认（44dp 最小高度 + 内边距），不压扁成 36dp 小按钮。
-                            modifier = Modifier.padding(start = 8.dp),
+                            // 对齐 suqi8 ChangePhoneCoui：「获取验证码」是行尾小按钮，36dp 高 + buttonS。
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .height(36.dp),
                             colors = ItosButtonDefaults.buttonColorsPrimary(),
                         ) {
                             ItosText(
@@ -141,7 +150,7 @@ fun ChangePhoneItos(
                                 } else {
                                     stringResource(R.string.change_phone_get_code)
                                 },
-                                style = ItosTheme.textStyles.buttonL,
+                                style = ItosTheme.textStyles.buttonS,
                             )
                         }
                     }

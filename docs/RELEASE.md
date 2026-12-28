@@ -43,6 +43,7 @@
 说明：
 
 - `debug` 无需任何额外配置即可安装运行。
+- 演示构建（`./gradlew :app:assembleDebug -Pdemo=true`，仅 debug 变体）使用独立构建目录，产物为 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`，不会清理或覆盖普通 `app/build` 下的 `app-debug.apk`。
 - `release` 变体在存在 `keystore.properties` 时产出**已签名**的 `app-release.apk`；缺少该文件时产物为未签名包。
   本项目已在 `app/build.gradle.kts` 中支持从 `keystore.properties` 或环境变量读取签名。
 

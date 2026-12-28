@@ -30,8 +30,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -47,7 +47,6 @@ import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.backdrop.ProvideCouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
-import com.itos.coui.theme.LocalCouiTextStyle
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
 import com.itos.coui.topappbar.LargeTopAppBar as CouiLargeTopAppBar
@@ -251,14 +250,15 @@ private fun ItosLargeTopAppBar(
 }
 
 /**
- * 标题槽必须继承 Kit 顶栏提供的 `LocalCouiTextStyle`（展开 40sp / 收起 18sp 随状态缩放）。
- * 未引入 coui-material3 适配模块时 M3 `Text` 读不到该样式，因此直接用 BasicText 消费 Kit 的文本局部量。
+ * 标题槽直接用 Material3 `Text`（参考 ItosEO ManagerPageScaffold 的 `title = { Text(title) }`）。
+ * 二轮接入 `coui-material3` 并在应用启动时 `Coui.initialize(defaultStyle = CouiMaterial3Style())`，
+ * Kit 顶栏的展开 40sp / 收起 18sp 字阶与内容色会经官方适配层写入 Material 文本局部量，
+ * 不再需要自造的 BasicText 桥接。
  */
 @Composable
 private fun ItosTopBarTitle(title: String) {
-    BasicText(
+    Text(
         text = title,
-        style = LocalCouiTextStyle.current,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

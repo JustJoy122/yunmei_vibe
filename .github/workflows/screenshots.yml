@@ -173,9 +173,10 @@ jobs:
             # 多行逻辑放到 .github/scripts/verify-screenshots.sh，并显式传入 has_coui。
             chmod +x gradlew
             ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true 2>&1 | tee gradle-screenshots.log
-            grep -q "DEMO_MODE = true" app/build/generated/source/buildConfig/debug/com/yunmei/vibe/BuildConfig.java || { echo "::error::截图构建未开启 DEMO_MODE，拒绝安装以避免污染真实数据"; exit 1; }
-            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            grep -q "DEMO_MODE = true" app/build-demo/generated/source/buildConfig/debug/com/yunmei/vibe/BuildConfig.java || { echo "::error::截图构建未开启 DEMO_MODE，拒绝安装以避免污染真实数据"; exit 1; }
+            test -f app/build-demo/outputs/apk/debug/app-debug-demo.apk || { echo "::error::演示 APK 未按预期生成 app/build-demo/outputs/apk/debug/app-debug-demo.apk"; exit 1; }
+            adb install -r -t app/build-demo/outputs/apk/debug/app-debug-demo.apk
+            adb install -r -t app/build-demo/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             # 演示包只写内存；仍先清空应用数据，保证从干净状态启动（也清掉旧版演示包可能遗留的真实存储）。
             adb shell pm clear "$PACKAGE_NAME"
             adb shell input keyevent 224
@@ -208,7 +209,7 @@ jobs:
             build/screenshots
             gradle-screenshots.log
             instrumentation.log
-            app/build/reports
+            app/build-demo/reports
           if-no-files-found: warn
           retention-days: 14
 

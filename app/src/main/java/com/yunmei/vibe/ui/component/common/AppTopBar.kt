@@ -80,11 +80,6 @@ sealed interface AppTopBarState {
         val settingsHome: Boolean = false,
     ) : AppTopBarState
 
-    /**
-     * Itos 引擎：模板页（ItosScreenTemplate）自己用 Kit 的顶栏，不消费这个状态；
-     * 但通用 [AppTopBar] 仍要能渲染，这里复用 Material3 的大标题滚动行为。
-     */
-    class Itos(val scrollBehavior: TopAppBarScrollBehavior) : AppTopBarState
 }
 
 /** 按当前界面模式创建对应的顶栏状态。 */
@@ -95,8 +90,11 @@ fun rememberAppTopBarState(settingsHome: Boolean = false): AppTopBarState {
             TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
         )
 
+        // Itos 引擎的页面顶栏由 ItosScreenTemplate 自己用 Kit 的 LargeTopAppBar 绘制，
+        // 模板接收 `topBar` 仅为兼容旧调用且不消费它。这里返回一个未被使用的占位状态，
+        // 仅为保持对外返回类型（非空）与 Material/COUI/Miuix 调用方兼容。
         UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-            AppTopBarState.Itos(
+            AppTopBarState.Material(
                 TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
             )
         } else {
@@ -129,27 +127,6 @@ fun AppTopBar(
 ) {
     when (state) {
         is AppTopBarState.Material -> LargeFlexibleTopAppBar(
-            modifier = modifier,
-            navigationIcon = {
-                if (onBack != null) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-                    }
-                }
-            },
-            title = { Text(title) },
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
-            windowInsets = WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-            ),
-            scrollBehavior = state.scrollBehavior,
-        )
-
-        is AppTopBarState.Itos -> LargeFlexibleTopAppBar(
             modifier = modifier,
             navigationIcon = {
                 if (onBack != null) {
@@ -268,6 +245,5 @@ fun Modifier.appTopBarNestedScroll(state: AppTopBarState): Modifier {
         // COUI 顶栏是随内容滚动折叠的大标题顶栏（TopAppBar + COUIScrollBehavior），
         // 必须把内容的嵌套滚动接到 ScrollBehavior.nestedScrollConnection 上驱动折叠与凝光。
         is AppTopBarState.Coui -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
-        is AppTopBarState.Itos -> this.nestedScroll(state.scrollBehavior.nestedScrollConnection)
     }
 }

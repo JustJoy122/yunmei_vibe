@@ -5,16 +5,16 @@
  * COUI-ItosEO 引擎下的一级「设置」页。
  *
  * 结构对齐 ItosEO `screen/settings/SettingsCoui.kt`：ManagerPageScaffold + 多个
- * **无分组标题**的 Kit Group，各自 `padding(start=16,end=16,bottom=13)`，靠 13dp 底距分段；
+ * 带分组标题的 Kit Group，各自 `padding(start=16,end=16,bottom=13)`；
  * 行内图标 24dp，行间分割线缩进 = rowPadding + iconSize + iconSpacing = 56dp。
- * 云莓的分组（个性化 / 门锁行为 / 通用 / 其他）保留为视觉上的分段，但不再绘制参考没有的组标题：
+ * 四个分组标题（个性化 / 门锁行为 / 通用 / 其他）与参考一致，文案沿用云莓现有 strings：
  *   - 个性化（两个二级页入口）
  *   - 门锁行为（解锁设置 / 口令与签到设置）
  *   - 通用（软件更新 / 关于）
  *   - 其他（发送日志 / 备份与还原）
  * 安全存储告警是云莓特有项（参考无对应项），沿用 common 的 BackupSecureStoreWarning
  * （内部 AppWarningCard → Itos 分支已改为 CouiShape(18dp) 容器 + ItosText token）。
- * 骨架交给 ItosLazyScreenTemplate（LargeTopAppBar + backdrop + 底部安全区），
+ * 骨架交给 ItosLazyScreenTemplate（顶部栏 + backdrop + 底部安全区），
  * 跳转行仍走 AppSettingRow（common 门面按 LocalCouiEngine 分派到 Itos）。
  * 发送日志面板用 ItosSendLogSheet，仍由 showBottomSheet 常驻驱动显隐与退场。
  */
@@ -75,9 +75,9 @@ fun SettingPagerItos(
         },
         extraBottomPadding = bottomInnerPadding,
     ) {
-        // 组 1：个性化（参考 SettingsCoui.kt:76-128 的无标题分组 + 13dp 底距）。
+        // 组 1：个性化。
         item(key = "settings_personal") {
-            ItosGroup {
+            ItosGroup(title = stringResource(R.string.settings_group_personal)) {
                 AppSettingRow(
                     icon = ItosIcons.Theme,
                     title = stringResource(R.string.settings_open_visual_theme),
@@ -96,7 +96,7 @@ fun SettingPagerItos(
 
         // 组 2：门锁行为。
         item(key = "settings_lock_behavior") {
-            ItosGroup {
+            ItosGroup(title = stringResource(R.string.settings_group_lock_behavior)) {
                 AppSettingRow(
                     icon = ItosIcons.Unlock,
                     title = stringResource(R.string.settings_group_unlock),
@@ -113,7 +113,7 @@ fun SettingPagerItos(
 
         // 组 3：通用（软件更新 / 关于）。
         item(key = "settings_general") {
-            ItosGroup {
+            ItosGroup(title = stringResource(R.string.settings_group_general)) {
                 AppSettingRow(
                     icon = ItosIcons.Refresh,
                     title = stringResource(R.string.settings_software_update),
@@ -139,7 +139,7 @@ fun SettingPagerItos(
 
         // 组 4：其他（发送日志 / 备份与还原）。
         item(key = "settings_other") {
-            ItosGroup {
+            ItosGroup(title = stringResource(R.string.settings_group_other)) {
                 AppSettingRow(
                     icon = ItosIcons.File,
                     title = stringResource(R.string.send_log),
@@ -160,16 +160,24 @@ fun SettingPagerItos(
 
 /**
  * 参考 ItosEO `component/coui/CouiList.kt:63-84` 的 `CouiListGroup`：
- * Kit `Group` 自带 16dp 横向外边距与 16dp 组顶距；参考页在组外统一给
+ * Kit `Group` 自带 16dp 横向外边距与组顶距（有标题用 categoryTopSpacing 12dp，
+ * 无标题用 groupSpacing 16dp）；参考页在组外统一给
  * `padding(start=16,end=16,bottom=13)` 的节奏，因此用 layout 把内置边距裁掉
  * （与参考实现同款做法，逐行等价）。
  */
 @Composable
 private fun ItosGroup(
     modifier: Modifier = Modifier,
+    title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val topSpacing = if (title != null) {
+        CouiPageDefaults.categoryTopSpacing
+    } else {
+        CouiPageDefaults.groupSpacing
+    }
     KitGroup(
+        title = title,
         modifier = modifier
             .padding(
                 start = GroupHorizontalPadding,
@@ -179,7 +187,7 @@ private fun ItosGroup(
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val margin = CouiPageDefaults.horizontalMargin.roundToPx()
-                val top = CouiPageDefaults.groupSpacing.roundToPx()
+                val top = topSpacing.roundToPx()
                 val group = measurable.measure(
                     constraints.offset(horizontal = margin * 2, vertical = top),
                 )

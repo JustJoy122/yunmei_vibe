@@ -4,21 +4,26 @@
  *
  * 开放源代码许可页（COUI-ItosEO）。
  *
- * 参考 KernelSU-ItosEO 没有对应页面，按 COUI-Kit 官方组件组合：
- * - 列表对齐 `AboutCoui.kt:98-108` 的链接列表：一个 `Group`（经 [AppCard] 门面）多行 `Item`
- *   （经 [AppSettingRow] 门面），不是每个库一张卡片；
+ * 内容与 suqi8 `LicenseCoui.kt` 等价：
+ * - 列表一库一卡：每个库一张 [AppCard]，一张卡里一行 [AppSettingRow]（库名 + 「版本号, 许可证名」），
+ *   点击打开详情弹窗；
  * - 详情弹窗走 [ItosAlertDialog]（Kit `Dialog`），正文放在 `customContent`；Kit `Dialog` 已把
- *   message 与 content 放进同一个限高滚动区（`Dialog.kt:157-165`），页面不再自套 `verticalScroll`；
- * - 许可证块用 Kit `Group` + `Item`：Group 自带 16dp 横向边距，外层补 8dp 与弹窗 24dp 内容边距对齐；
- *   链接态由 `Item` 的 `onClick` 承接，自带 `couiButtonFeedback` 按压反馈与按钮语义；
- * - 许可正文是长文、不是列表项文案，用 [ItosText] + `ItosTheme.textStyles.bodyS`（13sp/18），
- *   颜色取 `labelPrimary`（原 `labelSecondary` 灰字在长文下对比不足），字号与 Kit 弹窗 Message 一致。
+ *   message 与 content 放进同一个限高滚动区（`Dialog.kt:146-154`），页面不再自套 `verticalScroll`；
+ * - 弹窗内容顶部 24dp、横向 24dp、块间 12dp（对齐 suqi8 `LicenseCoui` 弹窗）；
+ * - 单许可证块是一张 Kit 卡片（`CouiPageDefaults.shape` + `colorScheme.card`，内边距 16dp）内放一个
+ *   Kit `Item`：名称为 `headlineXS`（20sp）的链接文字（仅名称本身可点，链接态用 `link` 色），
+ *   正文 `bodyS` + `labelSecondary`；
+ * - 卡片内边距 16dp、名称与正文之间 8dp（Kit `Item` 自带 2dp 行距 + 正文顶部 6dp）。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.license
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -28,15 +33,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
-import com.itos.coui.layout.Group as KitGroup
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Item as KitItem
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as CouiText
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.entity.License
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
@@ -45,7 +51,6 @@ import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
-import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosLazyScreenTemplate
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
@@ -55,7 +60,7 @@ import com.yunmei.vibe.ui.util.openUrlWithCustomTab
 /**
  * 开放源代码许可页（COUI-ItosEO）。
  *
- * 列表：一个卡片分组，每行一个库（标题为库名，说明为「版本号, 许可证名」），点击打开详情弹窗。
+ * 列表：一库一卡（每库一张 [AppCard]，行标题为库名，说明为「版本号, 许可证名」），点击打开详情弹窗。
  * 详情：标题为库名、摘要为许可证名列表，正文是每个许可证一个 Kit `Group`/`Item` 块，
  * 与弹窗 message 一起在 Kit `Dialog` 的限高滚动区内滚动；按钮条为主页（有网站时）+ 关闭。
  */
@@ -87,19 +92,16 @@ fun OpenSourceLicensePageItos() {
         },
     ) {
         val allLibraries = libraries?.libraries.orEmpty()
-        if (allLibraries.isNotEmpty()) {
-            // 对齐参考 AboutCoui 的链接列表：一个分组多行（行间由 AppCard/KitGroup 画 Divider），
-            // 而不是每个库各自一张卡片。
-            item(key = "libraries") {
+        allLibraries.forEach { library ->
+            // 对齐 suqi8 LicenseCoui：每个库一张 AppCard（卡片间由 Kit Group 的组顶距分隔）。
+            item(key = library.uniqueId) {
                 AppCard {
-                    allLibraries.forEach { library ->
-                        item(key = library.uniqueId) {
-                            AppSettingRow(
-                                title = library.name,
-                                summary = librarySummary(library),
-                                onClick = { selectedLibrary = library },
-                            )
-                        }
+                    item(key = library.uniqueId) {
+                        AppSettingRow(
+                            title = library.name,
+                            summary = librarySummary(library),
+                            onClick = { selectedLibrary = library },
+                        )
                     }
                 }
             }
@@ -118,9 +120,9 @@ private fun librarySummary(library: Library): String {
 /**
  * 许可证详情弹窗（COUI-ItosEO）。
  *
- * Kit `Dialog` 的 `content` 槽没有任何内边距（`ItosDialogs.kt:91-92`），且 message 与 content
- * 已由 Kit 放进同一个可滚动区并受窗口最大高度约束（`Dialog.kt:157-165`、`CouiDialogWindow.kt:240-244`）。
- * 这里只补横向 8dp（与 Kit `Group` 自带的 16dp 相加等于 24dp 内容边距）与底部 12dp。
+ * Kit `Dialog` 的 `content` 槽没有任何内边距（`ItosDialogs.kt:89-94`），且 message 与 content
+ * 已由 Kit 放进同一个可滚动区并受窗口最大高度约束（`Dialog.kt:146-154`）。
+ * 这里补顶部 24dp、横向 24dp 与底部 12dp，许可证块之间 12dp（对齐 suqi8 LicenseCoui 弹窗）。
  */
 @Composable
 private fun LicenseDetailDialogItos(
@@ -161,8 +163,10 @@ private fun LicenseDetailDialogItos(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
+                    .padding(top = 24.dp)
+                    .padding(horizontal = 24.dp)
                     .padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 library.licenses.forEach { license ->
                     LicenseCardItos(license = license, enabled = show)
@@ -173,12 +177,18 @@ private fun LicenseDetailDialogItos(
 }
 
 /**
- * 单个许可证块：Kit `Group` + `Item`。
+ * 单个许可证块：Kit 卡片容器 + Kit `Item`（对齐 suqi8 LicenseCardCoui 的「名称 + 正文」卡片）。
  *
- * 名称是 Kit `ItemTitle`（16sp/500）；有链接时用主题 `link` 色，整行点击打开链接 —— 由 `Item`
- * 自带的 `couiButtonFeedback(list = true)` 与 `Role.Button` 承接（同参考 `SegmentedListItem(onClick=...)`），
- * 不再手写 `Modifier.clickable`。无链接时 `onClick = null`，`Item` 不提供任何点击或反馈。
- * 正文是长文：`Item` 的 summary 槽放 [ItosText]（bodyS 13sp/18，`labelPrimary`）。
+ * 容器不用 Kit `Group`：`Group` 无论有没有标题都自带组顶距（无标题 16dp / 有标题 12dp），
+ * 放进弹窗会把 suqi8 的「顶部 24dp、块间 12dp」顶成「顶部 40dp、块间 28dp」。这里直接用
+ * Kit `Group` 的内部同一形状与配色（`CouiPageDefaults.shape` + `colorScheme.card`），
+ * 行内容仍由 Kit `Item` 负责。
+ *
+ * - 名称用 `headlineXS`（20sp），有链接时取主题 `link` 色，否则 `labelPrimary`；只有名称文字本身
+ *   可点击（`enabled && url != null`，占满整行宽度，与 suqi8 `fillMaxWidth().clickable` 一致），
+ *   反馈用 Kit `couiButtonFeedback` + `Role.Button`；
+ * - 正文 `bodyS`（13sp/18）+ `labelSecondary`，长文缺省时用 `no_license_text`；
+ * - 卡片内边距 16dp（suqi8 Column padding 16）；名称与正文间距 8dp（Item 自带 2dp + 正文顶部 6dp）。
  */
 @Composable
 private fun LicenseCardItos(
@@ -189,13 +199,37 @@ private fun LicenseCardItos(
     val url = license.url
     val linkColor = ItosTheme.colorScheme.link
     val primaryColor = ItosTheme.colorScheme.labelPrimary
+    val interaction = remember { MutableInteractionSource() }
+    val linkEnabled = enabled && url != null
 
-    KitGroup {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CouiPageDefaults.shape)
+            .background(ItosTheme.colorScheme.card),
+    ) {
         KitItem(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
             title = {
-                CouiText(
+                ItosText(
                     text = license.name,
-                    kind = CouiTextKind.ItemTitle,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            enabled = linkEnabled,
+                            role = Role.Button,
+                        ) {
+                            if (linkEnabled) openUrlWithCustomTab(context, url)
+                        }
+                        .couiButtonFeedback(
+                            dark = ItosTheme.isDark,
+                            interactionSource = interaction,
+                            enabled = linkEnabled,
+                        ),
+                    style = ItosTheme.textStyles.headlineXS,
                     color = if (url != null) linkColor else primaryColor,
                 )
             },
@@ -204,17 +238,11 @@ private fun LicenseCardItos(
                     text = license.licenseContent ?: stringResource(id = R.string.no_license_text),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
+                        .padding(top = 6.dp),
                     style = ItosTheme.textStyles.bodyS,
-                    color = primaryColor,
+                    color = ItosTheme.colorScheme.labelSecondary,
                 )
             },
-            onClick = if (url != null) {
-                { openUrlWithCustomTab(context, url) }
-            } else {
-                null
-            },
-            enabled = enabled,
         )
     }
 }

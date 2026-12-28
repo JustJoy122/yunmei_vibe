@@ -170,7 +170,11 @@ internal fun VisualAndThemeItos(
         }
 
         item {
-            AppCard(title = stringResource(R.string.settings_visual_theme_color)) {
+            // 全部行带行首图标：分隔线起点 56dp（16 内边距 + 24 图标 + 16 间距）。
+            AppCard(
+                title = stringResource(R.string.settings_visual_theme_color),
+                dividerStartIndent = 56.dp,
+            ) {
                 item {
                     AppDropdown(
                         icon = ItosIcons.GridView,
@@ -184,8 +188,11 @@ internal fun VisualAndThemeItos(
                         onItemSelected = actions.onSetUiModeIndex,
                     )
                 }
-                if (uiState.uiMode == UiMode.Coui.value) {
-                    item {
+                // 条件行由 AppCard 的 visible 驱动：隐藏时保留退场动画，分隔线随行一起收。
+                item(
+                    key = "coui_library",
+                    visible = uiState.uiMode == UiMode.Coui.value,
+                ) {
                         AppDropdown(
                             icon = ItosIcons.Layers,
                             title = stringResource(R.string.settings_coui_library),
@@ -201,7 +208,6 @@ internal fun VisualAndThemeItos(
                                 )
                             },
                         )
-                    }
                 }
                 item {
                     AppSettingItem(
@@ -271,12 +277,17 @@ internal fun VisualAndThemeItos(
         }
 
         item {
-            AppCard(title = stringResource(R.string.settings_visual_theme_material)) {
+            // 全部行带行首图标：分隔线起点 56dp（16 内边距 + 24 图标 + 16 间距）。
+            AppCard(
+                title = stringResource(R.string.settings_visual_theme_material),
+                dividerStartIndent = 56.dp,
+            ) {
                 item {
                     // 页面缩放：Kit Slider 拖动 + 关键点吸附；点右侧百分比打开数值输入。
                     var showScaleDialog by rememberSaveable { mutableStateOf(false) }
                     AppSlider(
-                        icon = ItosIcons.ZoomOut,
+                        // 页面缩放：ItosEO 实证语义 AspectRatio（与 ZoomOut 兼容别名同值）。
+                        icon = ItosIcons.AspectRatio,
                         title = stringResource(R.string.settings_page_scale),
                         value = uiState.pageScale,
                         valueRange = 0.8f..1.1f,
@@ -303,8 +314,8 @@ internal fun VisualAndThemeItos(
                         onCheckedChange = actions.onSetEnableBlur,
                     )
                 }
-                if (uiState.enableBlur) {
-                    item {
+                // 条件行由 AppCard 的 visible 驱动：隐藏时保留退场动画，分隔线随行一起收。
+                item(key = "blur_style", visible = uiState.enableBlur) {
                         AppDropdown(
                             icon = ItosIcons.HorizontalSplit,
                             title = stringResource(R.string.settings_blur_style),
@@ -323,7 +334,6 @@ internal fun VisualAndThemeItos(
                                 )
                             },
                         )
-                    }
                 }
                 item {
                     AppSettingItem(
@@ -334,11 +344,12 @@ internal fun VisualAndThemeItos(
                         onCheckedChange = actions.onSetEnableFloatingBottomBar,
                     )
                 }
-                // 条件行在页面侧按条件注册 item，避免 AppCard 对不可见项仍画分隔线。
-                if (uiState.enableFloatingBottomBar &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                // 条件行由 AppCard 的 visible 驱动：隐藏时保留退场动画，分隔线随行一起收。
+                item(
+                    key = "glass",
+                    visible = uiState.enableFloatingBottomBar &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                 ) {
-                    item {
                         AppSettingItem(
                             icon = ItosIcons.ScreenCapture,
                             title = stringResource(R.string.settings_enable_glass),
@@ -346,7 +357,6 @@ internal fun VisualAndThemeItos(
                             checked = uiState.enableFloatingBottomBarBlur,
                             onCheckedChange = actions.onSetEnableFloatingBottomBarBlur,
                         )
-                    }
                 }
             }
         }

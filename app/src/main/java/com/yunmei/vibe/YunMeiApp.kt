@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import com.itos.coui.material3.CouiMaterial3Style
+import com.itos.coui.theme.Coui
 import com.yunmei.vibe.core.di.AppContainer
 import com.yunmei.vibe.data.local.DemoDataCleaner
 import com.yunmei.vibe.data.preferences.SettingsPrefs
@@ -31,6 +33,10 @@ class YunMeiApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // COUI-Kit 全局样式：与 COUI-Kit demo 的 DemoApplication 一致，在任何 Kit 组件/主题
+        // 被组合之前初始化。CouiMaterial3Style 让未显式传主题的 Kit 组件（对话框、菜单、弹窗等）
+        // 从宿主 MaterialTheme 派生官方颜色与字阶（ItosTemplateTheme 里是 MaterialExpressiveTheme）。
+        Coui.initialize(defaultStyle = CouiMaterial3Style())
         installCrashHandler()
         app = this
         // FastBle 初始化已下沉到 UnlockManager（首次真正用到蓝牙时才 init），避免拖慢冷启动。

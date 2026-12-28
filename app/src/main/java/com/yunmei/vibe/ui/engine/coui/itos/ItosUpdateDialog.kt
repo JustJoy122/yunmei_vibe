@@ -8,6 +8,7 @@
  */
 package com.yunmei.vibe.ui.engine.coui.itos
 
+import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,11 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,6 +24,7 @@ import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.Dialog as CouiDialog
 import com.itos.coui.menu.rememberCouiWindowBackdrop
+import com.itos.coui.progressbar.ProgressBar as KitProgressBar
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
@@ -35,7 +32,6 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.dialog.updatePrimaryLabel
 import com.yunmei.vibe.ui.util.LatestVersionInfo
 import com.yunmei.vibe.ui.util.UpdateDownloadState
-import kotlinx.coroutines.delay
 
 /**
  * Itos 引擎的更新弹窗：使用 COUI-Kit 的 [CouiDialog]，语义与 Material/Miuix/suqi8 三版一致
@@ -55,20 +51,9 @@ fun ItosUpdateDialog(
     show: Boolean = true,
     onDismissFinished: (() -> Unit)? = null,
 ) {
-    // Keep the Kit dialog in composition while it plays its exit animation; report back
-    // after the library's 150–250 ms exit window so the caller can release the snapshot.
-    // wasShown 守卫：只有「本节点曾真正显示过、随后被置为 false」才补发 onDismissFinished；
-    // 首次组合 show 就是 false（或从未打开）时不回调，避免挂载即误触发。
-    var wasShown by remember { mutableStateOf(show) }
-    LaunchedEffect(show) {
-        if (show) {
-            wasShown = true
-        } else if (wasShown) {
-            wasShown = false
-            delay(250)
-            onDismissFinished?.invoke()
-        }
-    }
+    // Kit Dialog 自己保留退场窗口；关闭后由统一实现补发 onDismissFinished，
+    // 调用方等到它之后再释放视觉快照（与其它 Itos 弹窗共用，避免多处维护同一份延时）。
+    KitDismissFinishedEffect(show = show, onFinished = onDismissFinished)
     val busy = state is UpdateDownloadState.Downloading || state is UpdateDownloadState.Verifying
     val dark = CouiTheme.isDark
     val backdrop = rememberCouiWindowBackdrop()
@@ -138,14 +123,23 @@ private fun UpdateProgressItos(
                     color = scheme.labelSecondary,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                // Kit 17.0.2-alpha2 只有媒体进度条 ProgressBar（@RequiresApi(33)、带拖动/跟手光），
-                // 没有被动的确定进度条组件；这一处保留 M3 LinearProgressIndicator，颜色走主题色板。
-                LinearProgressIndicator(
-                    progress = { state.percent / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = scheme.primary,
-                    trackColor = scheme.outlineVariant,
-                )
+                // Kit 17.0.2-alpha2 的 ProgressBar 是媒体进度条：playing = false 且不传 onSeek 时
+                // 就是被动的确定进度条（与 SoftwareUpdateItos.DownloadProgressItos 同口径）。
+                // 它是 @RequiresApi(33)，minSdk 31 → API 31–32 继续回退 M3 LinearProgressIndicator。
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    KitProgressBar(
+                        modifier = Modifier.fillMaxWidth(),
+                        progress = state.percent / 100f,
+                        playing = false,
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        progress = { state.percent / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = scheme.primary,
+                        trackColor = scheme.outlineVariant,
+                    )
+                }
             }
         }
 

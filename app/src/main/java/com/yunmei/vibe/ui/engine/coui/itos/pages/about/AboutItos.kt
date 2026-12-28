@@ -5,16 +5,15 @@
  * COUI-ItosEO 引擎下的「关于」页。
  *
  * 业务状态/回调与 *Coui 版共用同一份 AboutUiState / AboutScreenActions。
- * 结构对齐 ItosEO `AboutCoui.kt`：
- *   - 顶部是云莓品牌 Hero（参考无对应项，按 ItosEO 卡面/字阶/颜色 token 重写，
- *     不再写死 White / 0xD9FFFFFF / 70.56sp / 16sp / RoundedCornerShape(24.dp)）；
- *   - Hero 之后是**一个**无标题的 Kit Group，三行纯文本链接（开源许可 / 服务协议 /
- *     隐私政策）：Kit `Item(title = ItemTitle)`，无图标、无摘要、无箭头（参考 AboutCoui
- *     的 `SegmentedListItem(headlineContent = Text(fullText))`）；
+ * 内容与 suqi8 `AboutCoui.kt` 等价：
+ *   - 顶部是云莓品牌 Hero（240dp 高 / 24dp 圆角，violet → primary → cyan 渐变）；
+ *   - Hero 之后是两张带标题的 AppCard：
+ *       「开源与许可」一行（开放源代码许可，Info 图标，摘要「第三方开源库与许可证信息」）；
+ *       「官方服务条款」两行（服务协议 File 图标 / 隐私政策 Lock 图标，摘要「前往云莓智能官方查看」）；
  *   - 备案号文案保留为页脚。
  *
  * 页面骨架由 ItosScreenTemplate 提供（LargeTopAppBar + backdrop + 底部安全区），
- * 正文用 COUI `couiVerticalScroll`，组间距/左右边距按参考 `padding(start=16,end=16,bottom=13)`。
+ * 正文用 COUI `couiVerticalScroll`，卡片间距/左右边距由 AppCard（Kit Group）负责。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.about
@@ -22,7 +21,6 @@ package com.yunmei.vibe.ui.engine.coui.itos.pages.about
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,22 +33,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
-import com.itos.coui.layout.CouiPageDefaults
-import com.itos.coui.layout.Divider as KitDivider
-import com.itos.coui.layout.Group as KitGroup
-import com.itos.coui.layout.Item as KitItem
+import androidx.compose.ui.unit.sp
 import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.shape.CouiShape
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as KitText
 import com.yunmei.vibe.R
+import com.yunmei.vibe.ui.component.common.AppCard
+import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButtonDefaults
+import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import com.yunmei.vibe.ui.engine.coui.itos.ItosScreenTemplate
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTextButton
@@ -59,18 +54,16 @@ import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.screen.about.AboutScreenActions
 import com.yunmei.vibe.ui.screen.about.AboutUiState
 
-// ColorOS 17 Settings「关于设备」OTA 卡尺寸（官方 AboutPage.kt:73-81）：240dp 高、24dp 圆角；
-// 文字顶端 66dp、构建号与 40dp 胶囊按钮间距 32dp。参考没有渐变 Hero（云莓品牌区块，保留），
-// 颜色 / 行高 / 字号一律取 ItosTheme token（见 AboutHero）。
+// 官方 AboutPage / suqi8 AboutCoui 的品牌 Hero 尺寸：240dp 高、24dp 圆角；
+// 文字顶端 66dp、构建号与 40dp 胶囊按钮间距 32dp。
 private val HeroHeight = 240.dp
 private val HeroCornerRadius = 24.dp
 private val HeroLogoTop = 66.dp
 private val HeroButtonGap = 32.dp
 
-// 参考 AboutCoui.kt:98-108 的链接组：SegmentedColumn(padding(start=16,end=16,bottom=13))，
-// 无分组标题、无图标、无摘要、无箭头。分割线用 Kit `Divider` 默认缩进（rowPadding 16dp）。
-private val GroupHorizontalPadding = 16.dp
-private val GroupBottomSpacing = 13.dp
+// suqi8 AboutCoui 的字标行盒补偿：displayM 为 36sp，但官方 52sp 字标行高 70.56sp，
+// 不补偿会让版本号与按钮整体上移约 20dp。
+private val HeroWordmarkLineHeight = 70.56.sp
 
 @Composable
 fun AboutScreenItos(
@@ -93,27 +86,34 @@ fun AboutScreenItos(
                 onViewSource = actions.onOpenSource,
             )
 
-            ItosGroup(
-                modifier = Modifier.padding(
-                    start = GroupHorizontalPadding,
-                    end = GroupHorizontalPadding,
-                    bottom = GroupBottomSpacing,
-                ),
-            ) {
-                ItosLinkRow(
-                    text = stringResource(R.string.about_open_source_license),
-                    onClick = actions.onOpenLicense,
-                )
-                KitDivider()
-                ItosLinkRow(
-                    text = stringResource(R.string.about_service_agreement),
-                    onClick = actions.onOpenServiceAgreement,
-                )
-                KitDivider()
-                ItosLinkRow(
-                    text = stringResource(R.string.about_privacy_policy),
-                    onClick = actions.onOpenPrivacyPolicy,
-                )
+            AppCard(title = stringResource(R.string.about_group_open_source)) {
+                item(key = "license") {
+                    AppSettingRow(
+                        icon = ItosIcons.Info,
+                        title = stringResource(R.string.about_open_source_license),
+                        summary = stringResource(R.string.about_open_source_license_summary),
+                        onClick = actions.onOpenLicense,
+                    )
+                }
+            }
+
+            AppCard(title = stringResource(R.string.about_group_official_terms)) {
+                item(key = "service_agreement") {
+                    AppSettingRow(
+                        icon = ItosIcons.File,
+                        title = stringResource(R.string.about_service_agreement),
+                        summary = stringResource(R.string.about_service_agreement_summary),
+                        onClick = actions.onOpenServiceAgreement,
+                    )
+                }
+                item(key = "privacy_policy") {
+                    AppSettingRow(
+                        icon = ItosIcons.Lock,
+                        title = stringResource(R.string.about_privacy_policy),
+                        summary = stringResource(R.string.about_privacy_policy_summary),
+                        onClick = actions.onOpenPrivacyPolicy,
+                    )
+                }
             }
 
             ItosText(
@@ -135,45 +135,6 @@ fun AboutItos(
     actions: AboutScreenActions,
 ) = AboutScreenItos(state, actions)
 
-/**
- * 参考 ItosEO `component/coui/CouiList.kt:63-84` 的 `CouiListGroup`：
- * Kit `Group` 自带 16dp 横向外边距与 16dp 组顶距；参考页面在组外统一给
- * `padding(start=16,end=16,bottom=13)` 的节奏，因此这里用 layout 把内置边距裁掉
- * （与参考实现同款做法，逐行等价）。
- */
-@Composable
-private fun ItosGroup(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    KitGroup(
-        modifier = modifier.layout { measurable, constraints ->
-            val margin = CouiPageDefaults.horizontalMargin.roundToPx()
-            val top = CouiPageDefaults.groupSpacing.roundToPx()
-            val group = measurable.measure(
-                constraints.offset(horizontal = margin * 2, vertical = top),
-            )
-            layout(group.width - margin * 2, group.height - top) {
-                group.placeRelative(-margin, -top)
-            }
-        },
-        content = content,
-    )
-}
-
-/** 参考 AboutCoui 的纯文本链接行：`SegmentedListItem(headlineContent = { Text(fullText) })`。 */
-@Composable
-private fun ItosLinkRow(
-    text: String,
-    onClick: () -> Unit,
-) {
-    KitItem(
-        modifier = Modifier.fillMaxWidth(),
-        title = { KitText(text = text, kind = CouiTextKind.ItemTitle) },
-        onClick = onClick,
-    )
-}
-
 @Composable
 private fun AboutHero(
     appName: String,
@@ -182,13 +143,8 @@ private fun AboutHero(
 ) {
     val scheme = ItosTheme.colorScheme
     val textStyles = ItosTheme.textStyles
-    val onHero = scheme.onPrimary
-    // 渐变底仍用云莓 violet→primary→cyan；暗色与页面背景混合 0.55，避免高饱和块刺眼。
-    val gradientColors = if (ItosTheme.isDark) {
-        listOf(scheme.violet, scheme.primary, scheme.cyan).map { lerp(it, scheme.background, 0.55f) }
-    } else {
-        listOf(scheme.violet, scheme.primary, scheme.cyan)
-    }
+    // 官方 AboutCoui 的渐变：violet → primary → cyan，暗色不做与背景的混合。
+    val gradientColors = listOf(scheme.violet, scheme.primary, scheme.cyan)
 
     Box(
         modifier = Modifier
@@ -205,13 +161,13 @@ private fun AboutHero(
                 ),
             ),
     ) {
-        // 左上柔光：白色高光属于装饰，用 onPrimary 派生透明度，跟随主题。
+        // 左上柔光：官方固定白色高光（Color.White 28%，radius 900），不跟随主题色。
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(onHero.copy(alpha = 0.28f), androidx.compose.ui.graphics.Color.Transparent),
+                        colors = listOf(Color.White.copy(alpha = 0.28f), Color.Transparent),
                         center = Offset(0f, 0f),
                         radius = 900f,
                     ),
@@ -223,17 +179,20 @@ private fun AboutHero(
                 .padding(top = HeroLogoTop - 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // 官方在彩色渐变上的文字固定白色（HeroTextColor），不随主题 onPrimary 变化。
             ItosText(
                 text = appName,
-                color = onHero,
+                color = Color.White,
                 style = textStyles.displayM,
-                lineHeight = textStyles.displayM.lineHeight,
+                lineHeight = HeroWordmarkLineHeight,
                 textAlign = TextAlign.Center,
             )
+            // 官方：16sp Medium、#D9FFFFFF（白色 85%）。
             ItosText(
                 text = versionInfo.orEmpty(),
-                color = onHero.copy(alpha = 0.85f),
+                color = Color.White.copy(alpha = 0.85f),
                 style = textStyles.bodyL,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             )
             ItosTextButton(
@@ -242,7 +201,7 @@ private fun AboutHero(
                 modifier = Modifier.padding(top = HeroButtonGap - 12.dp),
                 minHeight = 40.dp,
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                colors = ItosButtonDefaults.textButtonColorsTransparent(textColor = onHero),
+                colors = ItosButtonDefaults.textButtonColorsTransparent(textColor = Color.White),
                 textStyle = textStyles.buttonM,
             )
         }

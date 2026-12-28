@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.itos.coui.scroll.couiVerticalScroll
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppCard
@@ -77,7 +77,9 @@ fun LoginScreenItos(
             ) {
                 ItosButton(
                     onClick = actions.onLogin,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
                     enabled = !state.loading,
                     colors = ItosButtonDefaults.buttonColorsPrimary(),
                 ) {
@@ -96,9 +98,12 @@ fun LoginScreenItos(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .couiVerticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current),
         ) {
+            // 对齐 suqi8 LoginCoui：正文首行之前空 8dp。
+            Spacer(modifier = Modifier.height(8.dp))
+
             state.message?.let { message ->
                 AppWarningCard(
                     message = message,
@@ -176,8 +181,8 @@ fun LoginScreenItos(
             AppCard {
                 item {
                     AppSettingItem(
-                        // 核心 ItosIcons 暂无 Visibility 语义，用已映射的 Unlock（可见/解锁）承接。
-                        icon = ItosIcons.Unlock,
+                        // 显示密码用 Visibility 语义（与 suqi8 MiuixIcons.Show 对应）。
+                        icon = ItosIcons.Visibility,
                         title = stringResource(R.string.login_show_password),
                         checked = state.showPassword,
                         onCheckedChange = actions.onToggleShowPassword,

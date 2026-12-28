@@ -9,15 +9,17 @@
  *
  * 参考 ItosEO 没有对应页面（云莓特有），按参考页面的通用规则组合：
  *   - ItosScreenTemplate 提供 LargeTopAppBar + backdrop + 底部安全区，正文用 COUI `couiVerticalScroll`；
- *   - 三组（操作 / 分享 / 信息）都是**无分组标题**的 Kit Group，左右 16dp、底距 13dp，
- *     组与组之间同为 13dp 节奏（对齐参考 `SettingsCoui.kt:76-128` 的分段写法）；
+ *   - 三组（操作 / 分享 / 信息）都是**带分组标题**的 Kit Group（`title` 传给 KitGroup，标题文案取
+ *     `lock_detail_actions_group` / `lock_detail_share_group` / `lock_detail_info_group`，
+ *     与 suqi8 `LockDetailCoui.kt` 的分组标题一一对应），左右 16dp、底距 13dp，
+ *     组与组之间同为 13dp 节奏；
  *   - 开关行、跳转行、信息行、危险行一律 Kit `Item`：标题 ItemTitle / 摘要 ItemSummary / 图标 24dp；
  *   - 有图标行的分割线从图标右侧文字列起（56dp = rowPadding 16 + iconSize 24 + iconSpacing 16，
  *     对齐参考 `SettingsCoui.kt:46-47`）；无图标的纯文本信息行用默认 16dp；
  *   - 删除行是 Kit Item 红字 + 红图标，**没有**参考不存在的右箭头；
  *   - 信息行按参考 `HomeCoui.kt:364-398` InfoCardItem 的“标题上、值下”两行式；
- *   - 二维码弹窗容器走 Kit 对话框（ItosAlertDialog）；两个动作里“分享”是唯一主按钮，
- *     “复制链接”是次按钮（对齐 `SingleSelectDialogCoui.kt:42-51` 的单主按钮层级）。
+ *   - 二维码弹窗容器走 Kit 对话框（ItosAlertDialog）；动作顺序与主次对齐 suqi8
+ *     `LockDetailCoui.kt` 的 QrDialog：左（dismiss）= 分享 Secondary，右（confirm）= 复制链接 Primary。
  * 业务字段、文案、回调与其它引擎保持一致。
  */
 
@@ -46,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.icon.Icon as KitIcon
 import com.itos.coui.layout.CouiPageDefaults
@@ -120,7 +123,7 @@ internal fun LockDetailScreenItos(
             verticalArrangement = Arrangement.spacedBy(ContentGap),
         ) {
             // 第一组「操作」：设为默认 / AES 密钥 / 删除。
-            ItosGroup {
+            ItosGroup(title = stringResource(R.string.lock_detail_actions_group)) {
                 AppSettingItem(
                     icon = ItosIcons.Favorites,
                     title = stringResource(R.string.locks_set_default),
@@ -151,7 +154,7 @@ internal fun LockDetailScreenItos(
             }
 
             // 第二组「分享」：分享 / 复制链接 / 生成二维码。
-            ItosGroup {
+            ItosGroup(title = stringResource(R.string.lock_detail_share_group)) {
                 AppSettingRow(
                     icon = ItosIcons.Share,
                     title = stringResource(R.string.lock_detail_share),
@@ -217,7 +220,7 @@ internal fun LockDetailScreenItos(
                 }
             }
             if (infoRows.isNotEmpty()) {
-                ItosGroup {
+                ItosGroup(title = stringResource(R.string.lock_detail_info_group)) {
                     infoRows.forEachIndexed { index, row ->
                         if (index > 0) {
                             KitDivider()
@@ -299,11 +302,13 @@ private fun ItosDestructiveRow(
  * 参考 ItosEO `component/coui/CouiList.kt:63-84` 的 `CouiListGroup`：
  * Kit `Group` 自带 16dp 横向外边距与 16dp 组顶距；参考页在组外统一给
  * `padding(start=16,end=16,bottom=13)` 的节奏，因此用 layout 把内置边距裁掉
- * （与参考实现同款做法，逐行等价）。
+ * （与参考实现同款做法，逐行等价）。[title] 原样传给 KitGroup：有标题时 Kit 的顶部留白
+ * 由 `groupSpacing`(16dp) 换成 `categoryTopSpacing`(12dp)，裁剪量随之取对应值。
  */
 @Composable
 private fun ItosGroup(
     modifier: Modifier = Modifier,
+    title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     KitGroup(
@@ -316,7 +321,11 @@ private fun ItosGroup(
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val margin = CouiPageDefaults.horizontalMargin.roundToPx()
-                val top = CouiPageDefaults.groupSpacing.roundToPx()
+                val top = (if (title.isNullOrEmpty()) {
+                    CouiPageDefaults.groupSpacing
+                } else {
+                    CouiPageDefaults.categoryTopSpacing
+                }).roundToPx()
                 val group = measurable.measure(
                     constraints.offset(horizontal = margin * 2, vertical = top),
                 )
@@ -324,15 +333,15 @@ private fun ItosGroup(
                     group.placeRelative(-margin, -top)
                 }
             },
+        title = title,
         content = content,
     )
 }
 
 /**
  * 二维码弹窗：容器走 Kit 对话框（ItosAlertDialog），内容为云莓设计的 220dp 二维码 + 提示。
- * 动作层级按参考 `SingleSelectDialogCoui.kt:42-51` 的单主按钮：确认位（右）= 分享（主按钮），
- * 取消位（左）= 复制链接（次按钮）；ItosAlertDialog 两枚动作时 `actions[0]` 为 dismiss、
- * `actions[1]` 为 confirm。
+ * 动作顺序与主次对齐 suqi8 `LockDetailCoui.kt` 的 QrDialog：ItosAlertDialog 两枚动作时
+ * `actions[0]` 为 dismiss（左）= 系统分享 Secondary，`actions[1]` 为 confirm（右）= 复制链接 Primary。
  */
 @Composable
 private fun QrDialogItos(
@@ -353,16 +362,6 @@ private fun QrDialogItos(
         onDismissRequest = { if (show) onToggle() },
         actions = listOf(
             CouiDialogAction(
-                text = stringResource(R.string.lock_detail_copy_link),
-                onClick = {
-                    if (show) {
-                        onCopyLink()
-                        onToggle()
-                    }
-                },
-                enabled = show,
-            ),
-            CouiDialogAction(
                 text = stringResource(R.string.lock_detail_share),
                 onClick = {
                     if (show) {
@@ -371,6 +370,18 @@ private fun QrDialogItos(
                     }
                 },
                 enabled = show,
+                style = CouiButtonStyle.Secondary,
+            ),
+            CouiDialogAction(
+                text = stringResource(R.string.lock_detail_copy_link),
+                onClick = {
+                    if (show) {
+                        onCopyLink()
+                        onToggle()
+                    }
+                },
+                enabled = show,
+                style = CouiButtonStyle.Primary,
             ),
         ),
         customContent = {

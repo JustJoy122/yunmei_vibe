@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -90,11 +91,12 @@ private fun CouiNavigationCapsule(
     selectedIndex: Int,
     onSelection: (Int) -> Unit,
 ) {
+    val mainState = LocalMainPagerState.current
     val items = BottomBarDestination.entries.map { destination ->
         CouiNavigationItem(
             title = stringResource(destination.label),
-            icon = destination.unselectedIcon,
-            selectedIcon = destination.selectedIcon,
+            icon = bottomBarIcon(destination, selected = false),
+            selectedIcon = bottomBarIcon(destination, selected = true),
         )
     }
     CouiNavigationBar(
@@ -104,9 +106,26 @@ private fun CouiNavigationCapsule(
         items = items,
         selectedIndex = selectedIndex,
         showLabels = true,
+        // 参考 BottomBarCoui.kt:261-275：把 pager 交给 Kit，拖动胶囊时与页面联动预览。
+        pagerState = mainState.pagerState,
         onSelection = onSelection,
     )
 }
+
+/**
+ * 底栏图标统一走 [ItosIcons]（见 handoff/itos-round2/icon-map.md N1–N3），
+ * 不直接使用 Miuix 的 `BottomBarDestination.selectedIcon/unselectedIcon`。
+ */
+@Composable
+private fun bottomBarIcon(destination: BottomBarDestination, selected: Boolean): ImageVector =
+    when (destination) {
+                // 复用 ItosEO 的 manager_coui_home(_outline) 矢量资源。
+                BottomBarDestination.Home -> ItosIcons.Home
+        // N2：未选 Filled.Lock，选中 SquareLock（ItosIcons.LockSelected，由 core 补入）。
+        BottomBarDestination.Locks -> if (selected) ItosIcons.LockSelected else ItosIcons.Lock
+        // N3：未选 Outlined.Setting，选中 Filled.Setting。
+        BottomBarDestination.Settings -> if (selected) ItosIcons.SettingsFill else ItosIcons.Settings
+    }
 
 /**
  * 参考 BottomBarCoui.kt:184-235 的 API<34 回退：不依赖 Kit 的 34 级材质管线，
@@ -148,7 +167,7 @@ private fun ItosBottomNavigationFallback(modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ItosIcon(
-                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                    imageVector = bottomBarIcon(destination, selected),
                     contentDescription = null,
                     tint = foreground,
                 )

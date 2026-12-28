@@ -8,7 +8,8 @@
  * 所以这里也不提供「按锁筛选」。
  *
  * 结构：数据来源提示条 → 上传开关卡 → 记录列表。骨架走 ItosLazyScreenTemplate，
- * 每条记录一个 Full 型 AppCard，卡内走 Kit `Item`（楼栋房号 ItemTitle，姓名/时间 ItemSummary）。
+ * 每条记录一个 Full 型 AppCard，卡内走 Kit `Item`（楼栋房号 ItemTitle，姓名 ItemSummary，
+ * 时间 bodyXS + labelTertiary，对齐 suqi8 `UnlockRecordsCoui.kt` 的字阶层级）。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.unlockrecords
@@ -101,7 +102,7 @@ internal fun UnlockRecordsItos(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 48.dp),
-                    style = ItosTheme.textStyles.bodyS,
+                    style = ItosTheme.textStyles.bodyM,
                     color = ItosTheme.colorScheme.labelSecondary,
                     textAlign = TextAlign.Center,
                 )
@@ -121,7 +122,9 @@ internal fun UnlockRecordsItos(
 }
 
 /**
- * 单条记录：楼栋房号是主标题（ItemTitle 16sp/500），姓名与时间在副行（ItemSummary 13sp/400）。
+ * 单条记录：楼栋房号是主标题（ItemTitle），姓名在副行（ItemSummary 13sp），
+ * 时间再降一级（bodyXS 12sp + labelTertiary）——与 suqi8 `UnlockRecordsCoui.kt` 的
+ * `bodyL / bodyS / bodyXS + labelTertiary` 层级一致。
  *
  * 一条一卡（而不是整段一张大卡）是为了让长列表滚动时有明确的分隔感，
  * 与卡片「一卡一组」的用法保持一致；行内边距走 Kit Item 默认（左右 16、上下 10）。
@@ -151,10 +154,10 @@ private fun ItosRecordCard(record: UnlockRecordItem) {
                             kind = CouiTextKind.ItemSummary,
                             color = colorScheme.labelSecondary,
                         )
-                        KitText(
+                        ItosText(
                             text = record.lockTime,
-                            kind = CouiTextKind.ItemSummary,
-                            color = colorScheme.labelSecondary,
+                            style = ItosTheme.textStyles.bodyXS,
+                            color = colorScheme.labelTertiary,
                         )
                     }
                 },

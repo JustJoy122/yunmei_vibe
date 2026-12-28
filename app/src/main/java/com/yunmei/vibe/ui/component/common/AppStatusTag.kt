@@ -17,10 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
-import com.yunmei.vibe.ui.engine.CouiEngine
-import com.yunmei.vibe.ui.engine.LocalCouiEngine
-import com.yunmei.vibe.ui.engine.coui.itos.ItosText
-import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import androidx.compose.material3.Text as MaterialText
 
@@ -42,11 +38,9 @@ fun AppStatusTag(
     modifier: Modifier = Modifier,
 ) {
     when (LocalUiMode.current) {
-        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-            AppStatusTagItos(label, backgroundColor, contentColor, modifier)
-        } else {
-            AppStatusTagCoui(label, backgroundColor, contentColor, modifier)
-        }
+        // 当前唯一调用方 HomeMaterial 只在 Material 下渲染，COUI/Itos 分支为兼容保留；
+        // Itos 没有自己的状态徽标实现，与 COUI 共用同一份。
+        UiMode.Coui -> AppStatusTagCoui(label, backgroundColor, contentColor, modifier)
         UiMode.Material -> AppStatusTagMaterial(label, backgroundColor, contentColor, modifier)
         else -> AppStatusTagMiuix(label, backgroundColor, contentColor, modifier)
     }
@@ -116,31 +110,6 @@ private fun AppStatusTagCoui(
         CouiText(
             text = label,
             style = COUITheme.textStyles.caption,
-            color = contentColor,
-            maxLines = 1,
-        )
-    }
-}
-
-/**
- * Itos 引擎：同构的小圆角标签，文字改用 [ItosText] 的 Itos 字阶（caption：12sp / 16sp / 0.4sp）。
- */
-@Composable
-private fun AppStatusTagItos(
-    label: String,
-    backgroundColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(backgroundColor)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    ) {
-        ItosText(
-            text = label,
-            style = ItosTheme.textStyles.caption,
             color = contentColor,
             maxLines = 1,
         )

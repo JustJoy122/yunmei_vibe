@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,10 +43,10 @@ import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
 import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
+import com.yunmei.vibe.ui.engine.coui.itos.KitDismissFinishedEffect
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
-import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
@@ -128,18 +127,8 @@ fun SteppedWarningDialog(
             }
             val displayConfirmText = if (step > 0) confirmText else lastConfirmText.value
             val displayDismissText = if (step > 0) dismissText else lastDismissText.value
-            // COUI-Kit Dialog 没有退场完成回调：show 由 true 变 false 后等它自己的退场窗口
-            // （最长 250 ms）再补发一次 onDismissFinished，供「退场后再落盘 / 再注销」的调用方继续。
-            var itosWasShown by remember { mutableStateOf(show) }
-            LaunchedEffect(show) {
-                if (show) {
-                    itosWasShown = true
-                } else if (itosWasShown) {
-                    itosWasShown = false
-                    delay(ITOS_DIALOG_EXIT_MS)
-                    onDismissFinished?.invoke()
-                }
-            }
+            // 退场完成回调统一走 ItosDialogs 的共用实现（Kit 弹窗没有退场完成回调）。
+            KitDismissFinishedEffect(show, onDismissFinished)
             ItosAlertDialog(
                 show = show,
                 title = null,
@@ -359,8 +348,6 @@ data class WarningStepText(
 /** 一级 → 下一级的过渡时长。 */
 internal const val STEP_TRANSITION_MS = 180
 
-/** COUI-Kit Dialog 的最长退场窗口（毫秒）：之后才补发 onDismissFinished。 */
-private const val ITOS_DIALOG_EXIT_MS = 250L
 
 /** Itos 版标题 + 正文：标题 headlineS、正文 bodyS，强警告级正文用 error 色。 */
 @Composable

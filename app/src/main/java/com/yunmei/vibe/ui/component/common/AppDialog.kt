@@ -3,14 +3,13 @@ package com.yunmei.vibe.ui.component.common
 import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
-import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
 import com.itos.coui.dialog.CouiDialogAction
-import com.itos.coui.dialog.CouiDialogActionColors
 import com.itos.coui.dialog.CouiDialogDefaults
-import com.itos.coui.dialog.CouiDialogPlacement
-import com.itos.coui.dialog.Dialog as KitDialog
-import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.theme.CouiTheme
+import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
+import com.yunmei.vibe.ui.engine.coui.itos.KitDismissFinishedEffect
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -28,15 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as MaterialText
 import androidx.compose.material3.TextButton as MaterialTextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -51,7 +45,6 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
-import kotlinx.coroutines.delay
 
 
 /**
@@ -100,19 +93,9 @@ private fun AppConfirmDialogKit(
     showDialog: MutableState<Boolean>,
     onDismissFinished: (() -> Unit)? = null,
 ) {
-    // Kit Dialog 没有退场完成回调；关闭后等它自己的 250 ms 退场窗口过去，再补发一次
-    // onDismissFinished，供 ConfirmDialogHandleImpl 与「退场后再执行」的调用方继续。
-    // 只在真正关过一次之后才回调，避免首帧误触发。
-    var kitDialogWasShown by remember { mutableStateOf(false) }
-    LaunchedEffect(showDialog.value) {
-        if (showDialog.value) {
-            kitDialogWasShown = true
-        } else if (kitDialogWasShown) {
-            kitDialogWasShown = false
-            delay(250)
-            onDismissFinished?.invoke()
-        }
-    }
+    // Kit 弹窗没有退场完成回调：关闭后等退场窗口过去再补发一次 onDismissFinished，
+    // 与 ItosUpdateDialog / SteppedWarningDialog / BackupRestoreSection 共用同一实现。
+    KitDismissFinishedEffect(show = showDialog.value, onFinished = onDismissFinished)
     val cancelText = visuals.dismiss ?: stringResource(id = android.R.string.cancel)
     val confirmText = visuals.confirm ?: stringResource(id = android.R.string.ok)
     val onCancel: () -> Unit = {
@@ -127,58 +110,39 @@ private fun AppConfirmDialogKit(
             showDialog.value = false
         }
     }
-    val dark = CouiTheme.isDark
-    // 参考 DialogCoui.kt：材质只在窗口有 backdrop 源且 Kit 判定支持时启用，不再手写 SDK 版本判断。
-    val backdrop = rememberCouiWindowBackdrop()
-    val material = if (backdrop != null && CouiDialogDefaults.isMaterialSupported()) {
-        CouiDialogDefaults.material(dark)
-    } else {
-        null
-    }
-    val confirmBase = CouiDialogAction(
-        text = confirmText,
-        onClick = onConfirm,
-        enabled = showDialog.value,
-        style = if (visuals.destructive) CouiButtonStyle.Secondary else CouiButtonStyle.Primary,
-    )
-    val confirmAction = if (visuals.destructive) {
-        confirmBase.copy(colors = itosDestructiveActionColors(dark, material != null))
-    } else {
-        confirmBase
-    }
-    KitDialog(
-        visible = showDialog.value,
-        onDismissRequest = onCancel,
+    val content = visuals.content
+    // Markdown/HTML 不进纯文本摘要槽，改走 content 槽渲染（与 Material/Miuix 的内容处理对齐）。
+    val richText = !content.isNullOrEmpty() && (visuals.isMarkdown || visuals.isHtml)
+    ItosAlertDialog(
+        show = showDialog.value,
         title = visuals.title,
-        message = plainTextForCoui(visuals.content, visuals.isMarkdown, visuals.isHtml),
-        actionRows = listOf(
-            listOf(
-                CouiDialogAction(text = cancelText, onClick = onCancel, enabled = showDialog.value),
-                confirmAction,
-            )
+        summary = if (richText) null else content,
+        onDismissRequest = onCancel,
+        actions = listOf(
+            CouiDialogAction(text = cancelText, onClick = onCancel, enabled = showDialog.value),
+            CouiDialogAction(text = confirmText, onClick = onConfirm, enabled = showDialog.value),
         ),
-        placement = CouiDialogPlacement.Center,
-        dark = dark,
-        material = material,
-        backdrop = backdrop,
+        destructive = visuals.destructive,
+        customContent = if (richText) {
+            {
+                // Kit Dialog 的 content 槽在滚动 Column 内、没有水平内边距：补上正文的左右内边距
+                // 与底部间距（CouiDialogDefaults.contentPadding / messageBottom）。
+                // 不再套 MarkdownContent：它内部固定 verticalScroll，嵌在外层滚动里会拿到无限高度约束。
+                val dark = CouiTheme.isDark
+                CouiText(
+                    text = content.orEmpty(),
+                    kind = CouiTextKind.ItemSummary,
+                    color = CouiDialogDefaults.colors(dark).message,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = CouiDialogDefaults.contentPadding)
+                        .padding(bottom = CouiDialogDefaults.messageBottom),
+                )
+            }
+        } else {
+            null
+        },
     )
-}
-
-/**
- * 参考 KernelSU-ItosEO `DialogCoui.kt:54-64`：破坏性确认按钮的 Kit 配色。
- * 材质打开且宿主给了 themeTint 时用中性表面色，否则跟随 Kit 的 material 判定。
- */
-@Composable
-private fun itosDestructiveActionColors(dark: Boolean, material: Boolean): CouiDialogActionColors {
-    val colors = CouiDialogDefaults.colors(dark)
-    val tint = CouiTheme.materialTintFor(dark)
-    val neutral = if (dark) Color(0x1AFFFFFF) else Color(0x14000000)
-    val surface = when {
-        !material || (tint.isSpecified && tint.alpha > 0f) -> neutral
-        dark -> Color(0x33FFFFFF)
-        else -> Color(0xA6FFFFFF)
-    }
-    return CouiDialogActionColors(surface, colors.destructive, neutral, colors.disabledAction)
 }
 
 @Composable

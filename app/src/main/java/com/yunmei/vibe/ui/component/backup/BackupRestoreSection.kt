@@ -7,16 +7,19 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Download
 import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
@@ -27,7 +30,6 @@ import androidx.compose.material.icons.twotone.Save
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,9 +40,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -56,8 +61,14 @@ import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
 import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
+import com.yunmei.vibe.ui.engine.coui.itos.KitDismissFinishedEffect
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.icon.Icon as KitIcon
+import com.itos.coui.textfield.CouiTextFieldDefaults
+import com.itos.coui.textfield.TextField as KitTextField
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppActionSheet
@@ -66,7 +77,6 @@ import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.AppWarningCard
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextField
@@ -458,11 +468,12 @@ private fun runBackup(
 }
 
 /**
- * Itos 口令输入弹窗：ItosAlertDialog + M3 OutlinedTextField（ItosTemplateTheme 已用 Itos 色板包裹
- * MaterialTheme），按钮条由 COUI-Kit Dialog 提供，不使用 suqi8 CouiInputDialog。
+ * Itos 口令输入弹窗：外壳用 ItosAlertDialog（Kit Dialog 按钮条），输入框与可见性切换全部用
+ * COUI-Kit 控件（Kit `TextField` + `couiButtonFeedback` + Kit `Icon`），不再内嵌 Material
+ * OutlinedTextField；不使用 suqi8 CouiInputDialog。
  *
- * 常驻组合、show 驱动显隐；show 由 true→false 后等 COUI-Kit Dialog 退场窗口（250ms）再补发 onDismissFinished，
- * 与 suqi8 分支语义对齐：备份确认后直接执行；还原确认后等口令弹窗退场完成再弹覆盖确认。
+ * 常驻组合、show 驱动显隐；退场完成回调统一走 KitDismissFinishedEffect（等 COUI-Kit Dialog
+ * 退场窗口过去再补发），与 suqi8 分支语义对齐：备份确认后直接执行；还原确认后等口令弹窗退场完成再弹覆盖确认。
  */
 @Composable
 private fun ItosPasswordDialog(
@@ -476,17 +487,14 @@ private fun ItosPasswordDialog(
     onDismiss: () -> Unit,
     onDismissFinished: (() -> Unit)? = null,
 ) {
+    val dark = ItosTheme.isDark
+    val textFieldColors = CouiTextFieldDefaults.colors(dark)
     var passwordVisible by remember { mutableStateOf(false) }
-    var wasShown by remember { mutableStateOf(show) }
+    // 常驻挂载时 passwordVisible 不会自己重置：每次重新打开都回到掩码态，避免上次的明文状态带过来。
     LaunchedEffect(show) {
-        if (show) {
-            wasShown = true
-        } else if (wasShown) {
-            wasShown = false
-            delay(ITOS_INPUT_EXIT_MS)
-            onDismissFinished?.invoke()
-        }
+        if (show) passwordVisible = false
     }
+    KitDismissFinishedEffect(show, onDismissFinished)
     ItosAlertDialog(
         show = show,
         title = title,
@@ -510,32 +518,61 @@ private fun ItosPasswordDialog(
                     .fillMaxWidth()
                     .padding(horizontal = ItosDialogDefaults.insideMargin.width),
             ) {
-                OutlinedTextField(
+                KitTextField(
+                    modifier = Modifier.fillMaxWidth(),
                     value = value,
                     onValueChange = onValueChange,
-                    modifier = Modifier.fillMaxWidth(),
                     enabled = show,
-                    singleLine = true,
-                    label = { Text(label) },
+                    minLines = 1,
+                    maxLines = 1,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = if (passwordVisible) {
                         VisualTransformation.None
                     } else {
                         PasswordVisualTransformation()
                     },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        IconButton(
-                            enabled = show,
-                            onClick = { passwordVisible = !passwordVisible },
+                    dark = dark,
+                    colors = textFieldColors,
+                    // M3 的浮动 label 在 Kit 里对应静态顶部小标题 title。
+                    title = label,
+                    trailing = {
+                        // 可见性切换：照官方 Kit DemoTextField.PasswordVisibilityButton 写法
+                        //（24×44 命中区 + 24dp 圆形按压反馈 + 20dp 图标）。
+                        val interactionSource = remember { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .size(width = 24.dp, height = 44.dp)
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    enabled = show,
+                                    role = Role.Button,
+                                    onClick = { passwordVisible = !passwordVisible },
+                                ),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = if (passwordVisible) {
-                                    Icons.Rounded.VisibilityOff
-                                } else {
-                                    Icons.Rounded.Visibility
-                                },
-                                contentDescription = null,
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .couiButtonFeedback(
+                                        dark = dark,
+                                        interactionSource = interactionSource,
+                                        enabled = show,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                KitIcon(
+                                    modifier = Modifier.size(20.dp),
+                                    imageVector = if (passwordVisible) {
+                                        ItosIcons.VisibilityOff
+                                    } else {
+                                        ItosIcons.Visibility
+                                    },
+                                    contentDescription = null,
+                                    tint = textFieldColors.placeholder,
+                                )
+                            }
                         }
                     },
                 )
@@ -543,9 +580,6 @@ private fun ItosPasswordDialog(
         },
     )
 }
-
-/** COUI-Kit Dialog 的最长退场窗口（250ms）。 */
-private const val ITOS_INPUT_EXIT_MS = 250L
 
 /** 全量还原：解密 + 校验通过后覆盖写入（失败不触碰现有数据）。 */
 private fun runRestore(

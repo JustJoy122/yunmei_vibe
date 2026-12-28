@@ -408,16 +408,21 @@ private fun ItosUnlockIdle(
     }
 }
 
-/** 自绘进度环：没有现成的环形进度，用 Canvas 画轨道 + 弧，颜色全取主题。 */
+/**
+ * 自绘进度环：没有现成的环形进度，用 Canvas 画轨道 + 弧。
+ * 轨道色对齐 suqi8 `HomeCoui.kt` 的 `sliderBackground`：浅色为 12% onSurface、深色为 20% onSurface
+ * （等价于 suqi8 的 0x1F000000 / 0x33FFFFFF）；进度弧取主题 primary。
+ */
 @Composable
 private fun ItosProgressRing(progress: Float) {
     val scheme = ItosTheme.colorScheme
+    val trackColor = scheme.onSurface.copy(alpha = if (scheme.isDark) 0.20f else 0.12f)
     Canvas(modifier = Modifier.size(124.dp)) {
         val stroke = 8.dp.toPx()
         val inset = stroke / 2f
         val arcSize = Size(size.width - stroke, size.height - stroke)
         drawArc(
-            color = scheme.outlineVariant,
+            color = trackColor,
             startAngle = 0f,
             sweepAngle = 360f,
             useCenter = false,

@@ -14,6 +14,7 @@ package com.yunmei.vibe.ui.engine.coui.itos.pages.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,21 +24,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.itos.coui.layout.Divider as KitDivider
-import com.itos.coui.layout.Group as KitGroup
+import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.layout.Item as KitItem
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as KitText
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.local.StoredUser
 import com.yunmei.vibe.ui.component.WarningLevel
@@ -76,7 +72,7 @@ fun ProfileScreenItos(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .couiVerticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current),
         ) {
             Spacer(modifier = Modifier.height(16.dp))
@@ -143,6 +139,7 @@ private fun ItosProfileIdentity(
             // 视觉仍是 24dp 圆形角标；触控区走 ItosIconButton 的 48dp 最小尺寸与按压反馈。
             ItosIconButton(
                 onClick = onEditAvatar,
+                filled = false,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .offset(x = 14.dp, y = 14.dp),
@@ -167,8 +164,7 @@ private fun ItosProfileIdentity(
         ItosText(
             text = name.ifBlank { stringResource(R.string.profile_account_entry) },
             modifier = Modifier.fillMaxWidth(),
-            style = ItosTheme.textStyles.headlineM,
-            fontWeight = FontWeight.Medium,
+            style = ItosTheme.textStyles.headlineS,
             textAlign = TextAlign.Center,
         )
     }
@@ -177,8 +173,9 @@ private fun ItosProfileIdentity(
 /**
  * 一行「标签 + 值」的只读信息行，值空时由调用方过滤。
  *
- * 官方 Kit `Item`：标签放 `ItemSummary`（13sp/400 次要色）在上，值放 `ItemTitle`
- * （16sp/500 主色）在下——参考页没有「标签 + 值」行，这里按 Kit 两级字阶组合。
+ * 对齐 suqi8 `ProfileCoui` 的「标签 + 值」行：标签 bodyS（13sp/18）次要色在上，
+ * 值 bodyM（16sp/24）主色在下（Kit `Item` 自带 2dp 行距即官方 top 2dp），
+ * 行内边距 horizontal 16 / vertical 12。
  * 可选 [onClick] 走整行点击态与 Kit 反馈，不加箭头。
  */
 @Composable
@@ -190,17 +187,18 @@ private fun ItosInfoRow(
     val colorScheme = ItosTheme.colorScheme
     KitItem(
         modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         title = {
-            KitText(
+            ItosText(
                 text = label,
-                kind = CouiTextKind.ItemSummary,
+                style = ItosTheme.textStyles.bodyS,
                 color = colorScheme.labelSecondary,
             )
         },
         summary = {
-            KitText(
+            ItosText(
                 text = value,
-                kind = CouiTextKind.ItemTitle,
+                style = ItosTheme.textStyles.bodyM,
                 color = colorScheme.labelPrimary,
             )
         },
@@ -271,7 +269,7 @@ private fun ItosAccountRow(
         summary = if (isCurrent) stringResource(R.string.profile_current_account) else null,
         modifier = Modifier.fillMaxWidth(),
         endActions = {
-            ItosIconButton(onClick = { actions.onRemoveAccount(account) }) {
+            ItosIconButton(onClick = { actions.onRemoveAccount(account) }, filled = false) {
                 ItosIcon(
                     imageVector = ItosIcons.Delete,
                     contentDescription = stringResource(R.string.profile_remove_account),
@@ -285,20 +283,26 @@ private fun ItosAccountRow(
 @Composable
 private fun ItosSecurityGroup(state: ProfileUiState, actions: ProfileActions) {
     // 带 24dp 前置图标的行，分隔线按参考 SettingsCoui 缩进 16 + 24 + 16 = 56dp。
-    KitGroup(title = stringResource(R.string.profile_group_security)) {
-        AppSettingRow(
-            title = stringResource(R.string.profile_reset_password),
-            summary = stringResource(R.string.profile_reset_password_summary),
-            icon = ItosIcons.Lock,
-            onClick = actions.onResetPassword,
-        )
-        KitDivider(startIndent = 56.dp, endIndent = 16.dp)
-        AppSettingRow(
-            title = stringResource(R.string.profile_destroy_account),
-            summary = stringResource(R.string.profile_destroy_account_summary),
-            icon = ItosIcons.Delete,
-            enabled = !state.destroying,
-            onClick = actions.onDestroyAccount,
-        )
+    AppCard(
+        title = stringResource(R.string.profile_group_security),
+        dividerStartIndent = 56.dp,
+    ) {
+        item {
+            AppSettingRow(
+                title = stringResource(R.string.profile_reset_password),
+                summary = stringResource(R.string.profile_reset_password_summary),
+                icon = ItosIcons.Lock,
+                onClick = actions.onResetPassword,
+            )
+        }
+        item {
+            AppSettingRow(
+                title = stringResource(R.string.profile_destroy_account),
+                summary = stringResource(R.string.profile_destroy_account_summary),
+                icon = ItosIcons.Delete,
+                enabled = !state.destroying,
+                onClick = actions.onDestroyAccount,
+            )
+        }
     }
 }

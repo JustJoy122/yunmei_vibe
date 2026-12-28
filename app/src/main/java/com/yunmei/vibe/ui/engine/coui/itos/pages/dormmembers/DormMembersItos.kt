@@ -8,14 +8,19 @@
 package com.yunmei.vibe.ui.engine.coui.itos.pages.dormmembers
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as MaterialText
@@ -31,14 +36,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.shape.CouiShape
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as KitText
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.DormMember
 import com.yunmei.vibe.ui.component.ActionMenuItem
@@ -50,10 +54,11 @@ import com.yunmei.vibe.ui.engine.coui.itos.ItosActionSheet
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButtonDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosCircularProgressIndicator
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
-import com.yunmei.vibe.ui.engine.coui.itos.ItosLazyScreenTemplate
+import com.yunmei.vibe.ui.engine.coui.itos.ItosScreenTemplate
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTextButton
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
+import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.screen.dormmembers.CenterHint
 import com.yunmei.vibe.ui.screen.dormmembers.DormMembersUiState
 import com.yunmei.vibe.ui.screen.dormmembers.MemberAvatar
@@ -63,10 +68,14 @@ import com.yunmei.vibe.ui.screen.dormmembers.validityText
 /**
  * 群组成员页（Itos 分支）。
  *
- * 骨架走 [ItosLazyScreenTemplate]（顶栏折叠 + 列表内边距都由模板负责）；
+ * 骨架走 [ItosScreenTemplate]（顶栏折叠由模板负责）：Loading / Error 直接摆在正文里，
+ * 只有 Success 才建 LazyColumn（内边距用模板的 [LocalItosPageContentPadding]），
+ * 与 suqi8 `DormMembersCoui` 的状态分支结构一致；
  * 单条记录 = 一张卡（只有一个 item，卡片组会自动判成 Full，四周圆角），
- * 卡内一行走 Kit `Item`：头像进 icon 槽（44dp），姓名是 ItemTitle，
- * 位置 / 有效期 / 学历是 ItemSummary 副行；有手机号时整行可点开操作面板。
+ * 卡内对齐 suqi8 `DormMembersCoui.MemberCardCoui`：
+ * Row(padding 16dp, Top)：头像 44dp + 间距 14dp + Column(spacedBy 4dp)：
+ * 标题 Row（姓名 bodyL + " · " bodyM + 手机号 bodyM 次要色带下划线 + 管理员/已停用标签）可点击，
+ * 位置 / 有效期 / 学历为 bodyS 次要色。
  */
 @Composable
 fun DormMembersItos(
@@ -83,7 +92,7 @@ fun DormMembersItos(
         if (menuMember != null) lastMenuMember.value = menuMember
     }
 
-    ItosLazyScreenTemplate(
+    ItosScreenTemplate(
         title = stringResource(R.string.dorm_members),
         onBack = onBack,
         // 弹窗必须组合在模板内部的 overlay 槽里：底部面板往最近的宿主注册，
@@ -117,32 +126,37 @@ fun DormMembersItos(
         },
     ) {
         when (state) {
-            DormMembersUiState.Loading -> item(key = "loading") {
-                CenterHint(Modifier.fillMaxWidth().padding(48.dp)) {
-                    ItosCircularProgressIndicator()
+            DormMembersUiState.Loading -> CenterHint(Modifier.fillMaxWidth().padding(48.dp)) {
+                ItosCircularProgressIndicator()
+            }
+
+            is DormMembersUiState.Error -> CenterHint(Modifier.fillMaxWidth().padding(48.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ItosText(
+                        text = state.message,
+                        style = ItosTheme.textStyles.bodyM,
+                        color = colorScheme.labelSecondary,
+                    )
+                    // 对齐 suqi8 DormMembersCoui 的重试：bodyM、主题 primary、40dp 触控，
+                    // 官方的透明点击文字；这里用 ItosTextButton（透明样式）+ 8dp 内边距 +
+                    // Kit 按压反馈，不手写 clickable，文字对齐/最小宽度由 Kit 按钮负责。
+                    ItosTextButton(
+                        text = stringResource(R.string.dorm_members_retry),
+                        onClick = onRetry,
+                        minHeight = 40.dp,
+                        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        colors = ItosButtonDefaults.textButtonColorsTransparent(
+                            textColor = colorScheme.primary,
+                        ),
+                        textStyle = ItosTheme.textStyles.bodyM,
+                    )
                 }
             }
 
-            is DormMembersUiState.Error -> item(key = "error") {
-                CenterHint(Modifier.fillMaxWidth().padding(48.dp)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        ItosText(
-                            text = state.message,
-                            style = ItosTheme.textStyles.bodyM,
-                            color = colorScheme.labelSecondary,
-                        )
-                        // 重试走官方透明文字按钮：40dp 触控 + Kit 按压反馈（不手写 clickable）。
-                        ItosTextButton(
-                            text = stringResource(R.string.dorm_members_retry),
-                            onClick = onRetry,
-                            minHeight = ItosButtonDefaults.MinHeight,
-                            textStyle = ItosTheme.textStyles.buttonL,
-                        )
-                    }
-                }
-            }
-
-            is DormMembersUiState.Success -> {
+            is DormMembersUiState.Success -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = LocalItosPageContentPadding.current,
+            ) {
                 if (state.stale) {
                     item(key = "stale") {
                         ItosText(
@@ -171,45 +185,67 @@ fun DormMembersItos(
 private fun MemberCardItos(member: DormMember, onClick: () -> Unit) {
     val colorScheme = ItosTheme.colorScheme
     val phone = member.userTel
+    val interaction = remember { MutableInteractionSource() }
 
     AppCard {
         item {
-            KitItem(
-                modifier = Modifier.fillMaxWidth(),
-                icon = {
-                    MemberAvatar(
-                        member = member,
-                        size = 44.dp,
-                        containerColor = colorScheme.primary,
-                        contentColor = colorScheme.onPrimary,
-                    )
-                },
-                iconSize = 44.dp,
-                title = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                MemberAvatar(
+                    member = member,
+                    size = 44.dp,
+                    containerColor = colorScheme.primary,
+                    contentColor = colorScheme.onPrimary,
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (phone.isBlank()) {
+                                    Modifier
+                                } else {
+                                    Modifier
+                                        .clickable(
+                                            interactionSource = interaction,
+                                            indication = null,
+                                            onClick = onClick,
+                                            role = Role.Button,
+                                        )
+                                        .couiButtonFeedback(
+                                            dark = ItosTheme.isDark,
+                                            interactionSource = interaction,
+                                            enabled = true,
+                                        )
+                                }
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        KitText(
+                        ItosText(
                             text = member.displayName,
-                            modifier = Modifier.weight(1f, fill = false),
-                            kind = CouiTextKind.ItemTitle,
+                            style = ItosTheme.textStyles.bodyL,
                             color = colorScheme.labelPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         if (phone.isNotBlank()) {
-                            // 分隔符与号码分开渲染：下划线只属于号码本身；号码用强调色提示可点。
-                            KitText(
+                            // 分隔符与号码分开渲染：下划线只属于号码本身；颜色与 suqi8 一致为次要色。
+                            ItosText(
                                 text = " · ",
-                                kind = CouiTextKind.ItemSummary,
+                                style = ItosTheme.textStyles.bodyM,
                                 color = colorScheme.labelSecondary,
                                 maxLines = 1,
                             )
                             ItosText(
                                 text = phone,
-                                style = ItosTheme.textStyles.bodyS,
-                                color = colorScheme.primary,
+                                style = ItosTheme.textStyles.bodyM,
+                                color = colorScheme.labelSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textDecoration = TextDecoration.Underline,
@@ -232,33 +268,27 @@ private fun MemberCardItos(member: DormMember, onClick: () -> Unit) {
                             )
                         }
                     }
-                },
-                summary = {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        KitText(
-                            text = stringResource(R.string.dorm_members_location) + "：" +
-                                member.location.ifBlank { stringResource(R.string.lock_label_unknown) },
-                            kind = CouiTextKind.ItemSummary,
+                    ItosText(
+                        text = stringResource(R.string.dorm_members_location) + "：" +
+                            member.location.ifBlank { stringResource(R.string.lock_label_unknown) },
+                        style = ItosTheme.textStyles.bodyS,
+                        color = colorScheme.labelSecondary,
+                    )
+                    ItosText(
+                        text = stringResource(R.string.dorm_members_valid) + "：" + validityText(member),
+                        style = ItosTheme.textStyles.bodyS,
+                        color = colorScheme.labelSecondary,
+                    )
+                    val education = educationText(member)
+                    if (education.isNotBlank()) {
+                        ItosText(
+                            text = education,
+                            style = ItosTheme.textStyles.bodyS,
                             color = colorScheme.labelSecondary,
                         )
-                        KitText(
-                            text = stringResource(R.string.dorm_members_valid) + "：" +
-                                validityText(member),
-                            kind = CouiTextKind.ItemSummary,
-                            color = colorScheme.labelSecondary,
-                        )
-                        val education = educationText(member)
-                        if (education.isNotBlank()) {
-                            KitText(
-                                text = education,
-                                kind = CouiTextKind.ItemSummary,
-                                color = colorScheme.labelSecondary,
-                            )
-                        }
                     }
-                },
-                onClick = if (phone.isNotBlank()) onClick else null,
-            )
+                }
+            }
         }
     }
 }
@@ -291,7 +321,7 @@ private fun MemberTagItos(text: String, containerColor: Color, contentColor: Col
 private fun EmptyHint() {
     ItosText(
         text = stringResource(R.string.dorm_members_empty),
-        style = ItosTheme.textStyles.bodyS,
+        style = ItosTheme.textStyles.bodyM,
         color = ItosTheme.colorScheme.labelSecondary,
     )
 }

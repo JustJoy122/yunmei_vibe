@@ -9,10 +9,8 @@
 package com.yunmei.vibe.ui.component.common
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,8 +30,8 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
-import com.itos.coui.R as CouiR
 import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.Menu as KitMenu
 import com.itos.coui.menu.couiMenuAnchor
@@ -91,7 +88,6 @@ fun AppDropdown(
                 },
                 trailing = {
                     Row(
-                        modifier = Modifier.fillMaxWidth(0.42f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         KitText(
@@ -101,10 +97,10 @@ fun AppDropdown(
                             textAlign = TextAlign.End,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
                         )
                         KitIcon(
-                            painter = painterResource(CouiR.drawable.coui_pop_up_next),
+                            // 官方下拉尾箭头为 CouiIcons.Filled.Popup（coui_pop_up_next 同源），经 ItosIcons 统一入口。
+                            imageVector = ItosIcons.Popup,
                             contentDescription = null,
                             modifier = Modifier.padding(start = 4.dp),
                             tint = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
@@ -118,7 +114,6 @@ fun AppDropdown(
                 enabled = enabled,
             )
             KitMenu(
-                modifier = Modifier.widthIn(min = 192.dp),
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
                 items = items.mapIndexed { index, text ->

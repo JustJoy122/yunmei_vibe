@@ -24,13 +24,14 @@ import com.yunmei.vibe.ui.engine.coui.itos.ItosActionSheet
  * Miuix 用 [ActionMenuDialog]（OverlayDialog），COUI 用 [CouiActionSheet]
  * （OverlayBottomSheet + 材质模糊，对齐官方 Demo）。
  *
- * Material 面板本身不显示标题与摘要；`title` 与 `summary` 只用于 Miuix / COUI。
+ * Material 面板本身不显示标题与摘要；`title` 与 `summary` 用于 Miuix / COUI / Itos。
  *
  * @param show 是否展示（Material 的面板不进组合时不渲染）
  * @param title 面板标题
  * @param items 条目（图标 + 文案 + 点击）
  * @param onDismissRequest 关闭回调
- * @param summary 可选的摘要行（仅 Miuix 使用）
+ * @param summary 可选的摘要行（Miuix 走 ActionMenuDialog，Itos 走 ItosActionSheet；
+ *   suqi8 COUI 的原生面板没有摘要槽，沿用原行为忽略）
  */
 @Composable
 fun AppActionSheet(
@@ -48,6 +49,7 @@ fun AppActionSheet(
             items = items,
             onDismiss = onDismissRequest,
             title = title.ifBlank { null },
+            summary = summary,
         )
         return
     }

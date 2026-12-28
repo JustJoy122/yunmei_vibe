@@ -9,12 +9,24 @@
 package com.yunmei.vibe.ui.component.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.ActionMenuItem
 import com.yunmei.vibe.ui.component.coui.CouiActionSheet
 import com.yunmei.vibe.ui.component.material.ActionMenuBottomSheet
 import com.yunmei.vibe.ui.component.miuix.ActionMenuDialog
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.icon.Icon as KitIcon
+import com.itos.coui.sheet.BottomSheet as KitBottomSheet
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 
 /**
  * 统一动作面板：Material 用 [ActionMenuBottomSheet]（ModalBottomSheet），
@@ -37,6 +49,35 @@ fun AppActionSheet(
     onDismissRequest: () -> Unit,
     summary: String? = null,
 ) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+        val visible = remember { mutableStateOf(show) }
+        SideEffect { visible.value = show }
+        KitBottomSheet(
+            visible = visible,
+            onDismissRequest = onDismissRequest,
+            titleContent = if (title.isNotBlank()) {
+                { KitText(text = title, kind = CouiTextKind.SheetTitle) }
+            } else null,
+        ) {
+            items.forEach { item ->
+                KitItem(
+                    title = { KitText(text = item.label, kind = CouiTextKind.ItemTitle) },
+                    icon = {
+                        KitIcon(
+                            imageVector = item.icon,
+                            contentDescription = null,
+                            modifier = androidx.compose.ui.Modifier.size(24.dp),
+                        )
+                    },
+                    onClick = {
+                        visible.value = false
+                        item.onClick()
+                    },
+                )
+            }
+        }
+        return
+    }
     when (LocalUiMode.current) {
         UiMode.Miuix -> ActionMenuDialog(
             show = show,

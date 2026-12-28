@@ -12,6 +12,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.settings.UnlockSettingsItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.viewmodel.SettingsViewModel
 
@@ -50,7 +53,11 @@ fun UnlockSettingsScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> UnlockSettingsMiuix(state, actions)
-        UiMode.Coui -> UnlockSettingsCoui(state, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            UnlockSettingsItos(state, actions)
+        } else {
+            UnlockSettingsCoui(state, actions)
+        }
         else -> UnlockSettingsMaterial(state, actions)
     }
 

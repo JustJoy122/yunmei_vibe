@@ -25,7 +25,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
+import com.itos.coui.icon.Icon as KitIcon
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.ArrowPreference as CouiArrowPreference
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -46,6 +52,33 @@ fun AppSettingRow(
     summary: String? = null,
     enabled: Boolean = true,
 ) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+        KitItem(
+            modifier = modifier,
+            title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
+            summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
+            icon = icon?.let {
+                {
+                    KitIcon(
+                        imageVector = it,
+                        contentDescription = title,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            },
+            trailing = {
+                KitIcon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            onClick = onClick,
+            enabled = enabled,
+        )
+        return
+    }
     when (LocalUiMode.current) {
         UiMode.Material -> SegmentedListItem(
             onClick = onClick,

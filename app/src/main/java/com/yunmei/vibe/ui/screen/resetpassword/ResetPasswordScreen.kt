@@ -9,6 +9,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.resetpassword.ResetPasswordItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 
 /**
@@ -44,7 +47,11 @@ fun ResetPasswordScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Material -> ResetPasswordMaterial(state, actions)
-        UiMode.Coui -> ResetPasswordCoui(state, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            ResetPasswordItos(state, actions)
+        } else {
+            ResetPasswordCoui(state, actions)
+        }
         else -> ResetPasswordMiuix(state, actions)
     }
 }

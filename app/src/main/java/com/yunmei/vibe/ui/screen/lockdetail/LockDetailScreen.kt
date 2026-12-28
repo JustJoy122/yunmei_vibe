@@ -96,6 +96,9 @@ import com.yunmei.vibe.ui.component.coui.CouiInputDialog
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.lockdetail.LockDetailScreenItos
 import com.yunmei.vibe.ui.component.dialog.ConfirmResult
 import com.yunmei.vibe.ui.component.dialog.rememberConfirmDialog
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
@@ -199,7 +202,11 @@ fun LockDetailScreen(label: String) {
 
     when (uiMode) {
         UiMode.Miuix -> LockDetailScreenMiuix(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
-        UiMode.Coui -> LockDetailScreenCoui(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            LockDetailScreenItos(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
+        } else {
+            LockDetailScreenCoui(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
+        }
         else -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
     }
 
@@ -913,7 +920,17 @@ internal fun AesKeyDialog(
             },
         )
 
-        UiMode.Coui -> {
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            ItosAesKeyInputDialog(
+                show = show,
+                value = value,
+                onValueChange = { value = it },
+                title = title,
+                hint = hint,
+                onDismiss = onDismiss,
+                onConfirm = { onConfirm(value.trim()) },
+            )
+        } else {
             // 统一走 [CouiInputDialog]（官方 OverlayInputDialog 封装）：材质、模糊、描边、
             // 圆角、边距与按钮条全部来自中间件，不再单独拼装模糊底色与按钮条。
             CouiInputDialog(
@@ -959,4 +976,42 @@ internal fun AesKeyDialog(
             },
         )
     }
+}
+
+/**
+ * COUI Itos 的 AES 密钥输入弹窗：不依赖 suqi8 的 OverlayInputDialog，直接用 M3 AlertDialog +
+ * OutlinedTextField，跟随 Itos 主题（MaterialTheme）。由 [AesKeyDialog] 的 `show` 驱动显隐，
+ * 关闭动画由 M3 自己处理。
+ */
+@Composable
+private fun ItosAesKeyInputDialog(
+    show: Boolean,
+    value: String,
+    onValueChange: (String) -> Unit,
+    title: String,
+    hint: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    if (!show) return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    label = { Text(hint) },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }

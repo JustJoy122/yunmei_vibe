@@ -9,6 +9,9 @@ import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.about.AboutScreenItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Route
 import com.yunmei.vibe.ui.util.openUrlWithCustomTab
@@ -53,7 +56,11 @@ fun AboutScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> AboutScreenMiuix(state, actions)
-        UiMode.Coui -> AboutScreenCoui(state, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            AboutScreenItos(state, actions)
+        } else {
+            AboutScreenCoui(state, actions)
+        }
         else -> AboutScreenMaterial(state, actions)
     }
 }

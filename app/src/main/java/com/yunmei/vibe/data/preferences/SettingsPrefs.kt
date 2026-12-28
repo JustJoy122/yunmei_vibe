@@ -18,6 +18,8 @@ object SettingsPrefs {
     private const val FILE_NAME = "settings"
 
     const val UI_MODE = "ui_mode"
+    /** COUI 实现引擎：`suqi8`（默认）或 `itos`；旧的 `coui_kit` 读取时归一为 `suqi8`。仅 COUI 主题使用。 */
+    const val COUI_LIBRARY = "coui_library"
     const val CHECK_UPDATE = "check_update"
     const val COLOR_MODE = "color_mode"
     const val AMOLED = "amoled"

@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 /**
@@ -18,8 +20,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  * `surfaceContainerHigh`）不要往这里加，加了就是在掩盖真实差异。
  */
 @Composable
-fun appOnBackground(): Color = when (LocalUiMode.current) {
-    UiMode.Material -> MaterialTheme.colorScheme.onBackground
+fun appOnBackground(): Color = when {
+    LocalUiMode.current == UiMode.Material -> MaterialTheme.colorScheme.onBackground
+    // Itos 引擎由 ItosTemplateTheme 接管 MaterialTheme 色板，前景色取 MaterialTheme。
+    LocalUiMode.current == UiMode.Coui && LocalCouiEngine.current == CouiEngine.CouiItos ->
+        MaterialTheme.colorScheme.onBackground
     else -> colorScheme.onBackground
 }
 

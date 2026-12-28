@@ -3,7 +3,6 @@ package com.yunmei.vibe
 import android.annotation.SuppressLint
 import android.app.Application
 import android.content.pm.ApplicationInfo
-import android.os.Build
 import android.util.Log
 import com.yunmei.vibe.core.di.AppContainer
 import com.yunmei.vibe.data.preferences.SettingsPrefs
@@ -83,11 +82,9 @@ class YunMeiApp : Application() {
     @SuppressLint("NewApi")
     fun enableOnBackInvokedCallback(enable: Boolean) {
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                HiddenApiBypass.addHiddenApiExemptions(
-                    "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback"
-                )
-            }
+            HiddenApiBypass.addHiddenApiExemptions(
+                "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback"
+            )
             val method = ApplicationInfo::class.java.getDeclaredMethod(
                 "setEnableOnBackInvokedCallback",
                 Boolean::class.javaPrimitiveType

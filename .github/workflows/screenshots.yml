@@ -10,7 +10,8 @@ name: 自动截图
 #       * gh CLI：gh workflow run screenshots.yml --ref <branch> -f ref=<branch>；
 #       * ref=feat/coui-suqi8 等远程分支：构建该分支，截图提交回该分支，不会推到 main；
 #       * 被构建的代码若已包含 COUI（UiMode.Coui），测试额外产出
-#         coui_{light,dark}_{home,locks,settings,about}.png 共 8 张，缺任何一张即判失败。
+#         coui_{light,dark}_{home,locks,settings,about}.png 与
+#         coui_itos_{light,dark}_{home,locks,settings,about}.png 共 16 张，缺任何一张即判失败。
 #    注意：GitHub 只执行「Use workflow from」所选分支上的工作流文件；不会使用 inputs.ref 所在分支的工作流定义。
 on:
   workflow_dispatch:
@@ -35,7 +36,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ANDROID_PLATFORM: "platforms;android-37.0"
+  ANDROID_PLATFORM: "platforms;android-37.1"
   ANDROID_BUILD_TOOLS: "build-tools;36.0.0"
   # GitHub Packages 存取凭据（settings.gradle.kts 里读 GITHUB_ACTOR / GITHUB_TOKEN）
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -180,6 +181,11 @@ jobs:
             # 冷启模拟器偶尔会弹 Pixel Launcher 无响应（系统后台 ANR），盖住底栏导致截图测试找不到标签。
             # 隐藏系统错误对话框，避免系统 Launcher 的 ANR 覆盖被测应用；应用自身崩溃仍会让测试失败。
             adb shell settings put global hide_error_dialogs 1
+            # 设置只压住之后出现的系统错误框；冷启时已经弹出的 Pixel Launcher ANR 仍会盖住底栏，先关掉并等启动器恢复。
+            adb shell input keyevent KEYCODE_BACK
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            adb shell input keyevent KEYCODE_HOME
+            adb shell sleep 5
             adb logcat -c
             adb shell am instrument -w -e class com.yunmei.vibe.ScreenshotTest com.yunmei.vibe.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee instrumentation.log || echo "am instrument 非零退出（细节见 instrumentation.log）"
             adb logcat -d -s ScreenshotTest | tail -100

@@ -1,7 +1,8 @@
 [versions]
 coui = "2.3.0"
+couiKit = "17.0.2-alpha2"
 agp = "9.5.0"
-kotlin = "2.4.10"
+kotlin = "2.4.20"
 coreKtx = "1.20.0"
 lifecycle = "2.11.1"
 activityCompose = "1.13.1"
@@ -32,6 +33,7 @@ coui-ui = { module = "io.github.suqi8.coui.kmp:coui-ui", version.ref = "coui" }
 coui-icons = { module = "io.github.suqi8.coui.kmp:coui-icons", version.ref = "coui" }
 coui-blur = { module = "io.github.suqi8.coui.kmp:coui-blur", version.ref = "coui" }
 coui-preference = { module = "io.github.suqi8.coui.kmp:coui-preference", version.ref = "coui" }
+coui-kit = { module = "com.github.itoseo.coui-kit:coui", version.ref = "couiKit" }
 # 小米超级岛参数库（Maven Central 已发布 1.4）。
 focus-api = { module = "com.xzakota.hyper.notification:focus-api", version.ref = "focusApi" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

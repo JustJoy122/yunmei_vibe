@@ -27,6 +27,9 @@ import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Album
 import io.github.suqi8.coui.kmp.icon.extended.Photos
@@ -123,13 +126,14 @@ fun ScanAddLockMenu(
     // 图标按主题分派（与项目其他双主题组件同一做法）：
     // Material 走 InstallerX 的 AppIcons 体系（TwoTone），Miuix 保持原有的 Rounded 图标。
     val uiMode = LocalUiMode.current
+    val couiItos = LocalCouiEngine.current == CouiEngine.CouiItos
 
     val items = listOf(
         ActionMenuItem(
             when (uiMode) {
                     UiMode.Material -> Icons.TwoTone.PhotoCamera
                     UiMode.Miuix -> Icons.Rounded.PhotoCamera
-                    UiMode.Coui -> COUIIcons.Photos
+                    UiMode.Coui -> if (couiItos) ItosIcons.Photos else COUIIcons.Photos
                 },
             cameraLabel,
         ) {
@@ -140,7 +144,7 @@ fun ScanAddLockMenu(
             when (uiMode) {
                     UiMode.Material -> Icons.TwoTone.PhotoLibrary
                     UiMode.Miuix -> Icons.Rounded.PhotoLibrary
-                    UiMode.Coui -> COUIIcons.Album
+                    UiMode.Coui -> if (couiItos) ItosIcons.Album else COUIIcons.Album
                 },
             galleryLabel,
         ) {

@@ -27,6 +27,8 @@ import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Album
 import io.github.suqi8.coui.kmp.icon.extended.Photos
@@ -130,7 +132,11 @@ fun AppAvatarPickerMenu(
             when (uiMode) {
                     UiMode.Material -> Icons.TwoTone.PhotoCamera
                     UiMode.Miuix -> Icons.Rounded.PhotoCamera
-                    UiMode.Coui -> COUIIcons.Photos
+                    UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+                        Icons.Rounded.PhotoCamera
+                    } else {
+                        COUIIcons.Photos
+                    }
                 },
             cameraLabel,
         ) {
@@ -141,7 +147,11 @@ fun AppAvatarPickerMenu(
             when (uiMode) {
                     UiMode.Material -> Icons.TwoTone.PhotoLibrary
                     UiMode.Miuix -> Icons.Rounded.PhotoLibrary
-                    UiMode.Coui -> COUIIcons.Album
+                    UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+                        Icons.Rounded.PhotoLibrary
+                    } else {
+                        COUIIcons.Album
+                    }
                 },
             galleryLabel,
         ) {

@@ -14,6 +14,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.YunMeiApp
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.settings.InteractionAndGesturesItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.PendingRouteHolder
 import com.yunmei.vibe.ui.navigation.Route
@@ -85,7 +88,11 @@ fun InteractionAndGesturesScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> InteractionAndGesturesMiuix(state, actions)
-        UiMode.Coui -> InteractionAndGesturesCoui(state, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            InteractionAndGesturesItos(state, actions)
+        } else {
+            InteractionAndGesturesCoui(state, actions)
+        }
         else -> InteractionAndGesturesMaterial(state, actions)
     }
 }

@@ -12,6 +12,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.settings.SettingPagerItos
 import com.yunmei.vibe.ui.navigation.Navigator
 import com.yunmei.vibe.ui.navigation.Route
 import com.yunmei.vibe.ui.viewmodel.SettingsViewModel
@@ -68,7 +71,11 @@ fun SettingPager(
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> SettingPagerMiuix(state, actions, bottomInnerPadding)
-        UiMode.Coui -> SettingPagerCoui(state, actions, bottomInnerPadding)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            SettingPagerItos(state, actions, bottomInnerPadding)
+        } else {
+            SettingPagerCoui(state, actions, bottomInnerPadding)
+        }
         else -> SettingPagerMaterial(state, actions, bottomInnerPadding)
     }
 }

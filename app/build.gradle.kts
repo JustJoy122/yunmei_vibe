@@ -34,11 +34,11 @@ val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
 android {
     namespace = "com.yunmei.vibe"
     compileSdk = 37
-    compileSdkMinor = 0
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.yunmei.vibe"
-        minSdk = 26
+        minSdk = 31
         targetSdk = 37
         versionCode = 34
         versionName = "0.5.1"
@@ -142,6 +142,7 @@ dependencies {
     implementation(libs.coui.icons)
     implementation(libs.coui.preference)
     implementation(libs.coui.blur)
+    implementation(libs.coui.kit)
     // Custom Tabs：服务协议 / 隐私政策页面
     implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime.ktx)

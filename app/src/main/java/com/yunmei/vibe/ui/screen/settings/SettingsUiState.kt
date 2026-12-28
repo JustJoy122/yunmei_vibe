@@ -12,6 +12,8 @@ import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackExitDirection
 @Immutable
 data class SettingsUiState(
     val uiMode: String = UiMode.DEFAULT_VALUE,
+    /** COUI 实现引擎：`suqi8`（默认）或 `itos`；旧的 `coui_kit` 读取时归一为 `suqi8`。仅 COUI 主题使用。 */
+    val couiLibrary: String = com.yunmei.vibe.ui.CouiLibrary.DEFAULT_VALUE,
     val themeMode: Int = 0,
     val miuixMonet: Boolean = false,
     val amoled: Boolean = false,

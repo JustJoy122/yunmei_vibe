@@ -8,17 +8,24 @@
 
 package com.yunmei.vibe.ui.component.common
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
@@ -27,6 +34,7 @@ import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.material.SegmentedDropdownItem
+import com.itos.coui.R as CouiR
 import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.Menu as KitMenu
 import com.itos.coui.menu.couiMenuAnchor
@@ -62,51 +70,66 @@ fun AppDropdown(
     enabled: Boolean = true,
 ) {
     if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+        val haptic = LocalHapticFeedback.current
         var expanded by remember { mutableStateOf(false) }
+        val hasItems = items.isNotEmpty()
+        val safeIndex = if (hasItems) selectedIndex.coerceIn(0, items.lastIndex) else -1
         val anchor = rememberCouiMenuAnchor()
         androidx.compose.foundation.layout.Box(modifier = modifier) {
-            androidx.compose.foundation.layout.Box(modifier = Modifier.couiMenuAnchor(anchor)) {
-                KitItem(
-                    title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
-                    summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
-                    icon = icon?.let {
-                        {
-                            KitIcon(
-                                imageVector = it,
-                                contentDescription = title,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
-                    },
-                    trailing = {
-                        androidx.compose.foundation.layout.Row {
-                            KitText(
-                                text = items.getOrElse(selectedIndex) { "" },
-                                kind = CouiTextKind.ItemValue,
-                                color = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 16.dp),
-                            )
-                            KitIcon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    onClick = { if (enabled) anchor.open { expanded = true } },
-                    enabled = enabled,
-                )
-            }
+            KitItem(
+                modifier = Modifier.couiMenuAnchor(anchor),
+                title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
+                summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
+                icon = icon?.let {
+                    {
+                        KitIcon(
+                            imageVector = it,
+                            contentDescription = title,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                },
+                trailing = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(0.42f),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        KitText(
+                            text = items.getOrNull(safeIndex).orEmpty(),
+                            kind = CouiTextKind.ItemValue,
+                            color = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        KitIcon(
+                            painter = painterResource(CouiR.drawable.coui_pop_up_next),
+                            contentDescription = null,
+                            modifier = Modifier.padding(start = 4.dp),
+                            tint = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    if (hasItems) anchor.open { expanded = true }
+                },
+                enabled = enabled,
+            )
             KitMenu(
+                modifier = Modifier.widthIn(min = 192.dp),
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
                 items = items.mapIndexed { index, text ->
-                    CouiMenuItem(value = index, text = text, selected = index == selectedIndex)
+                    CouiMenuItem(value = index, text = text, selected = index == safeIndex)
                 },
                 onItemClick = { item ->
+                    if (item.value in items.indices) {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        onItemSelected(item.value)
+                    }
                     expanded = false
-                    onItemSelected(item.value)
                 },
                 showSelectionCheckmark = true,
                 anchor = anchor,

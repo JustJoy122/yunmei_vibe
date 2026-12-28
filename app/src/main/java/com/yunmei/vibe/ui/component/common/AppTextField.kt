@@ -1,11 +1,11 @@
 package com.yunmei.vibe.ui.component.common
 
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.VisualTransformation
+import com.itos.coui.textfield.TextField as KitTextField
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedTextField
@@ -76,19 +76,21 @@ fun AppTextField(
         )
 
         else -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-            // Itos 引擎：Material3 OutlinedTextField，色板由 ItosTemplateTheme 的 MaterialTheme 提供。
-            OutlinedTextField(
+            // Itos 引擎：Kit 官方 TextField（标题在左/上、下划线提示，材质与配色来自 CouiTheme）。
+            // Kit TextField 没有 isError 参数（只有错误计数用色），保留参数兼容调用方，错误态由
+            // 调用方在文案/外部提示里表达（登记为 Kit 缺口）。
+            KitTextField(
                 value = value,
                 onValueChange = onValueChange,
                 modifier = modifier,
-                label = if (label.isEmpty()) null else { { Text(label) } },
-                placeholder = if (placeholder.isEmpty()) null else { { Text(placeholder) } },
                 enabled = enabled,
                 readOnly = readOnly,
-                isError = isError,
-                singleLine = singleLine,
+                minLines = 1,
+                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
                 keyboardOptions = keyboardOptions,
                 visualTransformation = visualTransformation,
+                title = label.ifEmpty { null },
+                placeholder = placeholder.ifEmpty { null },
             )
         } else {
             CouiTextField(

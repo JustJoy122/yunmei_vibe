@@ -10,22 +10,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,15 +24,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.layout.Divider as CouiDivider
+import com.itos.coui.layout.Group as CouiGroup
+import com.itos.coui.layout.Item as CouiItem
+import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.sheet.BottomSheet as KitBottomSheet
+import com.itos.coui.sheet.CouiSheetButton
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
 import com.yunmei.vibe.BuildConfig
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.ActionMenuItem
@@ -61,11 +59,13 @@ private tailrec fun Context.findActivityOrNull(): ComponentActivity? = when (thi
 /**
  * Itos 底部动作面板：图标 + 文案 + 点击的条目列表，挂在页面 `overlayContent` 槽里常驻组合。
  *
- * 走 COUI-Kit 的 [KitBottomSheet]：`show` 变 false 时由 Kit 播退场动画，所以调用方不能
- * 提前 `if (show)` 卸载。退场期间 `show` 已为 false，条目点击与 `onDismiss` 都被门控，
- * 避免旧闭包重复触发（重复拨号、重复分享等）。
+ * 走 COUI-Kit 的 [KitBottomSheet]：按 ItosEO `MultiSelectDialogCoui` 的写法，标题用
+ * `CouiTextKind.SheetTitle`，左侧是官方 `CouiSheetButton`「关闭」，内容为 `CouiGroup`
+ * + `CouiItem` + `CouiDivider`，行反馈用 `couiButtonFeedback(list = true)`。
+ * `show` 变 false 时由 Kit 播退场动画，所以调用方不能提前 `if (show)` 卸载；退场期间
+ * `show` 已为 false，条目点击与 `onDismiss` 都被门控，避免旧闭包重复触发（重复拨号、重复分享等）。
  *
- * @param title 面板标题；为 null 时只画拖拽手柄
+ * @param title 面板标题；为 null 时不显示标题（关闭按钮仍在）
  * @param items 与 Material/Miuix 共用的动作模型
  */
 @Composable
@@ -76,75 +76,64 @@ fun ItosActionSheet(
     title: String? = null,
 ) {
     val scheme = ItosTheme.colorScheme
+    val dark = CouiTheme.isDark
     // Kit 的 BottomSheet 用 MutableState<Boolean> 驱动显隐；把外部 show 同步进去。
     val visible = remember { mutableStateOf(show) }
     LaunchedEffect(show) { visible.value = show }
     val interactive = rememberUpdatedState(show)
+    val scroll = rememberScrollState()
 
     KitBottomSheet(
         visible = visible,
         onDismissRequest = { if (interactive.value) onDismiss() },
-        showDragHandle = true,
+        nestedScrollEnabled = true,
         scrollableContent = false,
         titleContent = title?.let { text ->
-            {
-                ItosText(
-                    text = text,
-                    style = ItosTheme.textStyles.bodyM,
-                    color = scheme.labelSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            { CouiText(text = text, kind = CouiTextKind.SheetTitle) }
         },
+        leadingButton = CouiSheetButton(
+            onClick = { if (interactive.value) onDismiss() },
+            label = stringResource(R.string.close),
+            enabled = visible.value,
+        ),
     ) {
-        Column(
+        CouiGroup(
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f, fill = false)
+                .couiVerticalScroll(scroll, enabled = interactive.value)
                 .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = 12.dp),
+                .padding(bottom = 24.dp),
         ) {
-            ItosCard(
-                modifier = Modifier.fillMaxWidth(),
-                colors = ItosCardDefaults.defaultColors(containerColor = scheme.container),
-                insideMargin = PaddingValues(0.dp),
-            ) {
-                items.forEachIndexed { index, item ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            thickness = 0.5.dp,
-                            color = scheme.divider,
+            items.forEachIndexed { index, item ->
+                if (index > 0) CouiDivider()
+                val interaction = remember { MutableInteractionSource() }
+                CouiItem(
+                    modifier = Modifier
+                        .couiButtonFeedback(
+                            dark = dark,
+                            interactionSource = interaction,
+                            enabled = interactive.value,
+                            list = true,
                         )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .clickable { if (interactive.value) item.onClick() }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            enabled = interactive.value,
+                            role = Role.Button,
+                        ) { item.onClick() },
+                    icon = {
                         ItosIcon(
                             imageVector = item.icon,
                             contentDescription = null,
                             tint = scheme.labelPrimary,
                             modifier = Modifier.size(24.dp),
                         )
-                        Spacer(Modifier.width(16.dp))
-                        ItosText(
-                            text = item.label,
-                            style = ItosTheme.textStyles.bodyL,
-                            color = scheme.labelPrimary,
-                        )
-                    }
-                }
+                    },
+                    title = { CouiText(text = item.label, kind = CouiTextKind.ItemTitle) },
+                    enabled = interactive.value,
+                )
             }
-            Spacer(
-                modifier = Modifier.windowInsetsBottomHeight(
-                    WindowInsets.navigationBars.union(WindowInsets.captionBar),
-                ),
-            )
         }
     }
 }

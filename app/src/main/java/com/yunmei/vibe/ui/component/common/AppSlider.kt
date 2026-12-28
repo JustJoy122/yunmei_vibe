@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon as MaterialIcon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider as MaterialSlider
-import androidx.compose.material3.Text as MaterialText
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -25,13 +22,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.slider.Slider as KitSlider
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
+import com.yunmei.vibe.ui.engine.coui.itos.ItosText
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.SliderPreference as CouiSliderPreference
 import top.yukonga.miuix.kmp.basic.Icon
@@ -97,6 +101,10 @@ fun AppSlider(
                 summary = summary,
                 steps = steps,
                 enabled = enabled,
+                onClickValue = onClickValue,
+                holdDownState = holdDownState,
+                keyPoints = keyPoints,
+                magnetThreshold = magnetThreshold,
             )
         } else {
             // 拖动期间只改本地值，松手才回调，避免每一帧都写偏好 + 整屏重组。
@@ -178,8 +186,14 @@ fun AppSlider(
 }
 
 /**
- * Itos 引擎的滑块行：用 Material3 的 [MaterialSlider]（颜色来自 ItosTemplateTheme 提供的
- * MaterialTheme 色板），标题/数值/摘要排成一行放在滑轨上方。
+ * Itos 引擎的滑块行：滑轨改用 Kit 官方 `com.itos.coui.slider.Slider`（走 [ItosTheme] 的
+ * accent/controlAccent 配色与跟手材质），标题/摘要/数值用 [ItosText]，图标用 [ItosIcon]。
+ *
+ * Kit `Slider` 公开签名没有 Miuix/suqi8 的 `keyPoints` / `magnetThreshold` / `holdDownState`：
+ * - `keyPoints` + `magnetThreshold`：在 [KitSlider] 的 onValueChange 里按相同语义本地吸附
+ *   （距任一 keyPoint 不超过阈值就落到该点），不改变松手回调；
+ * - `holdDownState`：Kit 没有「按住展开数值输入」状态，仅保留参数以兼容调用方（登记为 Kit 缺口）；
+ * - `onClickValue`：挂在右侧数值文本上（胶囊点击区），点击仍可打开数值输入。
  */
 @Composable
 private fun AppSliderItos(
@@ -193,7 +207,12 @@ private fun AppSliderItos(
     summary: String?,
     steps: Int,
     enabled: Boolean,
+    onClickValue: (() -> Unit)?,
+    holdDownState: Boolean,
+    keyPoints: List<Float>,
+    magnetThreshold: Float,
 ) {
+    val scheme = ItosTheme.colorScheme
     var sliderValue by remember(value) {
         mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
     }
@@ -207,36 +226,51 @@ private fun AppSliderItos(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
-                    MaterialIcon(
+                    ItosIcon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                        tint = scheme.onSurfaceVariant,
                     )
                 }
                 Column(modifier = Modifier.padding(start = if (icon != null) 8.dp else 0.dp)) {
-                    MaterialText(
+                    ItosText(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = ItosTheme.textStyles.bodyL,
+                        color = scheme.onSurface,
                     )
                     if (summary != null) {
-                        MaterialText(
+                        ItosText(
                             text = summary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = ItosTheme.textStyles.bodyS,
+                            color = scheme.onSurfaceVariant,
                         )
                     }
                 }
             }
-            MaterialText(
+            ItosText(
                 text = valueText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = ItosTheme.textStyles.bodyM,
+                color = scheme.onSurfaceVariant,
+                modifier = if (onClickValue != null) {
+                    Modifier
+                        .clip(CouiCapsuleShape)
+                        .clickable(enabled = enabled, role = Role.Button, onClick = onClickValue)
+                } else {
+                    Modifier
+                },
             )
         }
-        MaterialSlider(
+        KitSlider(
             value = sliderValue,
-            onValueChange = { sliderValue = it },
+            onValueChange = { raw ->
+                val snapped = if (keyPoints.isEmpty() || magnetThreshold <= 0f) {
+                    raw
+                } else {
+                    keyPoints.firstOrNull { kotlin.math.abs(it - raw) <= magnetThreshold } ?: raw
+                }
+                sliderValue = snapped.coerceIn(valueRange.start, valueRange.endInclusive)
+            },
             onValueChangeFinished = { onValueChangeFinished(sliderValue) },
             valueRange = valueRange,
             steps = steps,

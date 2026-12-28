@@ -1,36 +1,43 @@
-// Copyright 2026, YunmeiVibe contributors
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * 云莓氛围 (YunmeiVibe)
+ * Copyright (C) 2026 JustJoy
+ *
+ * 本文件属于 Itos（COUI-Kit）引擎的弹窗实现。
+ * 参考 KernelSU-ItosEO 的 `DialogCoui.kt` / `DownloadDialogCoui.kt`：
+ * 材质一律走 `rememberCouiWindowBackdrop()` + `CouiDialogDefaults.isMaterialSupported()`，
+ * 不再按 `Build.VERSION.SDK_INT >= 33` 自行判断（Kit 自己会在低版本回退纯色面板）。
+ */
 package com.yunmei.vibe.ui.engine.coui.itos
 
-import android.os.Build
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogActionColors
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.Dialog as CouiDialog
 import com.itos.coui.dialog.LoadingDialog as CouiLoadingDialog
+import com.itos.coui.layout.Divider as KitDivider
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.menu.rememberCouiWindowBackdrop
+import com.itos.coui.radiobutton.RadioButton as CouiRadioButton
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
 import com.yunmei.vibe.R
 
@@ -61,13 +68,32 @@ object ItosDialogDefaults {
 }
 
 /**
+ * 破坏性确认按钮配色，逐行对照参考 `DialogCoui.kt:54-64`：
+ * 表面色按材质/染色情况取中性灰，文字取 `colors.destructive`。
+ */
+@Composable
+private fun destructiveConfirmColors(dark: Boolean, material: Boolean): CouiDialogActionColors {
+    val colors = CouiDialogDefaults.colors(dark)
+    val tint = CouiTheme.materialTintFor(dark)
+    val neutral = if (dark) Color(0x1AFFFFFF) else Color(0x14000000)
+    val surface = when {
+        !material || (tint.isSpecified && tint.alpha > 0f) -> neutral
+        dark -> Color(0x33FFFFFF)
+        else -> Color(0xA6FFFFFF)
+    }
+    return CouiDialogActionColors(surface, colors.destructive, neutral, colors.disabledAction)
+}
+
+/**
  * Itos 普通弹窗：直接用 COUI-Kit 的 [CouiDialog]，由它绘制轮廓、材质与按钮条。
  *
  * - 每个 [CouiDialogAction] 占一行；两枚时左取消右确认、横排，与 Kit 默认规范一致。
  * - [customContent] 是 Kit 的 `content` 槽，没有横向内边距，调用方需自行补
  *   `ItosDialogDefaults.insideMargin.width`，与标题/正文左缘对齐。
  * - [show] 透传给 `visible`：关闭后 Kit 保留自己的退场窗口，调用方不要立即移除节点。
- * - API 33+ 使用 Kit 材质；API 31–32 自动回退为 Kit 轮廓与语义色面板。
+ * - [destructive] 为 true 时，确认按钮（两枚时的最后一枚 / 多枚时带 Primary 样式的动作）
+ *   改用参考的破坏性配色（`destructive` 文字 + 中性表面），用于删除、清空等确认。
+ * - 材质：仅当窗口里有 `LocalCouiMenuBackdrop` 且 Kit 判定支持时启用并传入 backdrop。
  */
 @Composable
 fun ItosAlertDialog(
@@ -76,48 +102,66 @@ fun ItosAlertDialog(
     summary: String? = null,
     onDismissRequest: (() -> Unit)? = null,
     actions: List<CouiDialogAction>,
+    destructive: Boolean = false,
     customContent: (@Composable () -> Unit)? = null,
 ) {
     require(actions.isNotEmpty()) { "ItosAlertDialog needs at least one action" }
     val dark = CouiTheme.isDark
-    val material = if (Build.VERSION.SDK_INT >= 33) {
+    val backdrop = rememberCouiWindowBackdrop()
+    val material = if (backdrop != null && CouiDialogDefaults.isMaterialSupported()) {
         CouiDialogDefaults.material(dark)
     } else {
         null
+    }
+    val destructiveColors = if (destructive) destructiveConfirmColors(dark, material != null) else null
+    val styled = if (destructiveColors == null) {
+        actions
+    } else {
+        actions.mapIndexed { index, action ->
+            val isConfirm = when {
+                actions.size == 1 -> true
+                actions.size == 2 -> index == 1
+                else -> action.style == CouiButtonStyle.Primary
+            }
+            if (isConfirm) action.copy(colors = destructiveColors) else action
+        }
     }
     val content: @Composable ColumnScope.() -> Unit = {
         customContent?.invoke()
     }
     val dismiss = { if (show) onDismissRequest?.invoke() }
-    when (actions.size) {
+    when (styled.size) {
         1 -> CouiDialog(
             onDismissRequest = dismiss,
-            confirmAction = actions[0],
+            confirmAction = styled[0],
             dark = dark,
             title = title,
             message = summary,
             material = material,
+            backdrop = backdrop,
             visible = show,
             content = content,
         )
         2 -> CouiDialog(
             onDismissRequest = dismiss,
-            confirmAction = actions[1],
-            dismissAction = actions[0],
+            confirmAction = styled[1],
+            dismissAction = styled[0],
             dark = dark,
             title = title,
             message = summary,
             material = material,
+            backdrop = backdrop,
             visible = show,
             content = content,
         )
         else -> CouiDialog(
             onDismissRequest = dismiss,
-            actionRows = actions.map { listOf(it) },
+            actionRows = styled.map { listOf(it) },
             dark = dark,
             title = title,
             message = summary,
             material = material,
+            backdrop = backdrop,
             visible = show,
             content = content,
         )
@@ -132,12 +176,14 @@ fun ItosLoadingDialog(
     onDismissRequest: (() -> Unit)? = null,
 ) {
     val dark = CouiTheme.isDark
+    val backdrop = rememberCouiWindowBackdrop()
     CouiLoadingDialog(
         visible = show,
         message = message ?: stringResource(R.string.processing),
         onDismissRequest = onDismissRequest,
         dark = dark,
-        material = if (Build.VERSION.SDK_INT >= 33) {
+        backdrop = backdrop,
+        material = if (backdrop != null && CouiDialogDefaults.isMaterialSupported()) {
             CouiDialogDefaults.material(dark)
         } else {
             null
@@ -159,8 +205,12 @@ data class ItosListDialogItem(
 )
 
 /**
- * Itos 列表选择弹窗。同样由 COUI-Kit 绘制外壳与材质；点击可用行只回调 [onItemClick]，
- * 是否收起由调用方决定。底部提供关闭按钮，便于不熟悉系统返回手势的用户退出。
+ * Itos 列表弹窗：Kit `Dialog` 外壳 + 官方 `Item` / `Divider` / `RadioButton` 行。
+ *
+ * 参考 `SingleChoiceDialog.kt:66-135` 的列表布局（行高、24dp 内容边距、单选指示器），
+ * 但保留云莓现有条目模型（可选 summary、禁用项、选中色），因此用官方组件组合等价实现，
+ * 而不是直接套 `SingleChoiceDialog`（它不支持 summary 且会丢掉"刷新测速"这类非选择动作）。
+ * 点击可用行只回调 [onItemClick]，是否收起由调用方决定；底部提供关闭按钮。
  */
 @Composable
 fun ItosListDialog(
@@ -172,7 +222,8 @@ fun ItosListDialog(
 ) {
     val scheme = ItosTheme.colorScheme
     val dark = CouiTheme.isDark
-    val material = if (Build.VERSION.SDK_INT >= 33) {
+    val backdrop = rememberCouiWindowBackdrop()
+    val material = if (backdrop != null && CouiDialogDefaults.isMaterialSupported()) {
         CouiDialogDefaults.material(dark)
     } else {
         null
@@ -190,6 +241,7 @@ fun ItosListDialog(
         dark = dark,
         title = title.takeIf { it.isNotEmpty() },
         material = material,
+        backdrop = backdrop,
         visible = show,
     ) {
         Column(
@@ -204,44 +256,48 @@ fun ItosListDialog(
                     selected -> item.textColor
                     else -> scheme.labelPrimary
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 56.dp)
-                        .clickable(enabled = item.enabled) {
-                            if (show) onItemClick(index)
-                        }
-                        .padding(horizontal = ItosDialogDefaults.insideMargin.width, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        ItosText(
+                val rowEnabled = item.enabled && show
+                KitItem(
+                    title = {
+                        CouiText(
                             text = item.text,
-                            style = ItosTheme.textStyles.bodyL,
+                            kind = CouiTextKind.ItemTitle,
                             color = textColor,
                         )
-                        if (item.summary != null) {
-                            ItosText(
-                                text = item.summary,
-                                style = ItosTheme.textStyles.bodyS,
+                    },
+                    summary = item.summary?.let { summary ->
+                        {
+                            CouiText(
+                                text = summary,
+                                kind = CouiTextKind.ItemSummary,
                                 color = if (item.enabled) scheme.labelSecondary else scheme.labelTertiary,
-                                modifier = Modifier.padding(top = 2.dp),
                             )
                         }
-                    }
-                    if (selected) {
-                        ItosIcon(
-                            imageVector = ItosIcons.Ok,
-                            contentDescription = null,
-                            tint = item.textColor,
-                            modifier = Modifier
-                                .padding(start = 12.dp)
-                                .size(24.dp),
-                        )
-                    }
+                    },
+                    trailing = {
+                        if (selected) {
+                            CouiRadioButton(
+                                selected = true,
+                                enabled = item.enabled,
+                            )
+                        }
+                    },
+                    onClick = if (rowEnabled) {
+                        { onItemClick(index) }
+                    } else {
+                        null
+                    },
+                    enabled = rowEnabled,
+                    dark = dark,
+                    contentPadding = PaddingValues(
+                        horizontal = CouiDialogDefaults.contentPadding,
+                        vertical = 8.dp,
+                    ),
+                )
+                if (index != items.lastIndex) {
+                    KitDivider()
                 }
             }
-            Spacer(Modifier.height(12.dp))
         }
     }
 }

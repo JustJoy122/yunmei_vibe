@@ -19,6 +19,8 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosText
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import androidx.compose.material3.Text as MaterialText
 
@@ -121,8 +123,7 @@ private fun AppStatusTagCoui(
 }
 
 /**
- * Itos 引擎：与 suqi8 版同构的小圆角标签，文字用 MaterialTheme 的标签字阶
- * （ItosTemplateTheme 已把 MaterialTheme 色板/字阶切到 Itos 主题）。
+ * Itos 引擎：同构的小圆角标签，文字改用 [ItosText] 的 Itos 字阶（caption：12sp / 16sp / 0.4sp）。
  */
 @Composable
 private fun AppStatusTagItos(
@@ -137,9 +138,9 @@ private fun AppStatusTagItos(
             .background(backgroundColor)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        MaterialText(
+        ItosText(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = ItosTheme.textStyles.caption,
             color = contentColor,
             maxLines = 1,
         )

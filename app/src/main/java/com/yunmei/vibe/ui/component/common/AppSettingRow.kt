@@ -27,6 +27,7 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.itos.coui.icon.Icon as KitIcon
 import com.itos.coui.layout.Item as KitItem
@@ -68,7 +69,8 @@ fun AppSettingRow(
             },
             trailing = {
                 KitIcon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    // 统一走 ItosIcons 图标入口（官方 CouiIcons 制品未引入，见 ItosIcons.kt 说明）。
+                    imageVector = ItosIcons.ChevronForward,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = com.itos.coui.theme.CouiTheme.colorScheme.onSurfaceVariant,

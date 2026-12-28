@@ -3,23 +3,33 @@
 package com.yunmei.vibe.ui.engine.coui.itos
 
 import android.app.Activity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsControllerCompat
+import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.menu.ProvideCouiMenuBackdrop
 import com.itos.coui.theme.CouiColorScheme
+import com.itos.coui.theme.CouiPresets
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.CouiTypography
 import com.yunmei.vibe.ui.theme.AppSettings
@@ -28,9 +38,9 @@ import com.yunmei.vibe.ui.theme.rememberAppThemeColors
 /**
  * Semantic tokens consumed by the Itos page layer.
  *
- * Kit exposes the core ColorOS roles (accent/surface/container/outline). Error,
- * warning and secondary roles are derived from the Material scheme that backs
- * both themes, so no RGB literals live here.
+ * Kit exposes the core ColorOS roles (accent/surface/container/outline). Error and
+ * warning roles follow the COUI-Kit role mapping in [toItosMaterialScheme], so the
+ * destructive color comes from [CouiDialogDefaults.colors] instead of Monet's error.
  */
 @Immutable
 data class ItosColorScheme(
@@ -92,10 +102,36 @@ object ItosTheme {
         @Composable get() = rememberItosTextStyles()
 }
 
+/**
+ * 参考 KernelSU-ItosEO `Theme/CouiTheme.kt:36-42`：Material 形状角色按 COUI 的
+ * 8 / 12 / 14 / 18 / 28dp 圆角档位提供，供仍读取 MaterialTheme.shapes 的组件使用。
+ */
+private val ItosShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
+/**
+ * 参考 KernelSU-ItosEO `theme/Type.kt:9-17`：只覆盖 bodyLarge 一档，其余沿用 M3 默认。
+ * Itos 自己的字阶见 [rememberItosTextStyles]，不再从 MaterialTheme.typography 派生。
+ */
+private val ItosTypography = Typography(
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.5.sp,
+    ),
+)
+
 @Composable
 fun rememberItosColorScheme(): ItosColorScheme {
     val kit = CouiTheme.colorScheme
-    val material = MaterialTheme.colorScheme
+    val material = androidx.compose.material3.MaterialTheme.colorScheme
     val dark = CouiTheme.isDark
     return remember(kit, material, dark) { buildItosColorScheme(kit, material, dark) }
 }
@@ -134,27 +170,37 @@ private fun buildItosColorScheme(
     backgroundWithCard = kit.background,
 )
 
+/**
+ * Itos 字阶：显式定义字号/行高/字重，不读取 MaterialTheme.typography 的派生值。
+ * bodyLarge 取参考 `theme/Type.kt` 的 16sp / 24sp / 0.5sp；列表行标题/摘要使用
+ * COUI 语义字阶（ItemTitle 16sp Medium、ItemSummary 13sp）由 Kit `Item` 自己渲染。
+ */
 @Composable
 fun rememberItosTextStyles(): ItosTextStyles {
-    val typography = MaterialTheme.typography
-    return remember(typography) {
+    val styles = remember {
         ItosTextStyles(
-            displayM = typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.SemiBold),
-            headlineM = typography.headlineMedium,
-            headlineS = typography.headlineSmall,
-            headlineXS = typography.titleLarge,
-            bodyL = typography.bodyLarge,
-            bodyM = typography.bodyMedium,
-            bodyS = typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
-            bodyXS = typography.bodySmall,
-            caption = typography.labelSmall,
-            buttonL = typography.labelLarge,
-            buttonM = typography.labelMedium,
-            buttonS = typography.labelSmall,
+            displayM = TextStyle(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.SemiBold),
+            headlineM = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
+            headlineS = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight(550)),
+            headlineXS = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium),
+            bodyL = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp, fontWeight = FontWeight.Normal),
+            bodyM = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal),
+            bodyS = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
+            bodyXS = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal),
+            caption = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp, fontWeight = FontWeight.Normal),
+            buttonL = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+            buttonM = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+            buttonS = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
         )
     }
+    return styles
 }
 
+/**
+ * 把云莓的取色结果（[appSettings] -> Monet Material scheme）映射为 Kit 的
+ * [CouiColorScheme]。accent 取云莓自己的 primary，背景/表面/容器沿用 Material 的
+ * surface 角色，因此仍跟随 AppSettings 的明暗、种子色、配色风格与 AMOLED 开关。
+ */
 private fun ColorScheme.toItosCouiColorScheme(): CouiColorScheme = CouiColorScheme(
     accent = primary,
     onAccent = onPrimary,
@@ -172,9 +218,50 @@ private fun ColorScheme.toItosCouiColorScheme(): CouiColorScheme = CouiColorSche
 )
 
 /**
- * ItosCOUI theme: Material color calculation (shared source of truth) -> Kit
- * theme -> window backdrop source. Deliberately never nests suqi8 or Miuix
- * theme providers; Kit presenters use the backdrop exposed here.
+ * 参考 KernelSU-ItosEO `theme/CouiTheme.kt:115-179` 的 `withCouiSurfaces`：
+ * 把云莓算出的 Material scheme 再按 COUI 角色重映射一遍。error 取 COUI 的 destructive，
+ * surface 系列映射到 Kit 的 card/container/surface，surfaceTint 置透明。
+ */
+private fun ColorScheme.toItosMaterialScheme(dark: Boolean): ColorScheme {
+    val card = surfaceContainerLow.compositeOver(background)
+    val errorColor = CouiDialogDefaults.colors(dark).destructive
+    val inverse = if (dark) CouiPresets.Light else CouiPresets.Dark
+    return copy(
+        primaryContainer = primary.copy(alpha = 0.12f).compositeOver(card),
+        onPrimaryContainer = onSurface,
+        secondaryContainer = surfaceContainerHigh,
+        onSecondaryContainer = onSurface,
+        tertiaryContainer = primary.copy(alpha = 0.12f).compositeOver(card),
+        onTertiaryContainer = onSurface,
+        background = background,
+        onBackground = onSurface,
+        surface = surface,
+        onSurface = onSurface,
+        surfaceVariant = surfaceContainerHigh,
+        onSurfaceVariant = onSurfaceVariant,
+        surfaceTint = Color.Transparent,
+        inverseSurface = inverse.surface,
+        inverseOnSurface = inverse.onSurface,
+        error = errorColor,
+        onError = Color.White,
+        errorContainer = errorColor.copy(alpha = 0.12f).compositeOver(card),
+        onErrorContainer = errorColor,
+        outline = onSurfaceVariant,
+        outlineVariant = outlineVariant,
+        surfaceDim = background,
+        surfaceBright = card,
+        surfaceContainerLowest = background,
+        surfaceContainerLow = card,
+        surfaceContainer = card,
+        surfaceContainerHigh = surface,
+        surfaceContainerHighest = surfaceContainerHigh,
+    )
+}
+
+/**
+ * ItosCOUI theme: 云莓 AppSettings 取色 -> [CouiColorScheme] -> COUI 角色重映射后的
+ * MaterialExpressiveTheme（expressive 动效 + COUI 形状档位 + 参考 Typography）+
+ * Kit CouiTheme + 窗口 backdrop 源。不嵌套 suqi8 / Miuix 主题。
  */
 @Composable
 fun ItosTemplateTheme(
@@ -183,28 +270,52 @@ fun ItosTemplateTheme(
 ) {
     val context = LocalContext.current
     val themeColors = rememberAppThemeColors(appSettings)
-    val scheme = themeColors.colorScheme
+    val baseScheme = themeColors.colorScheme
     val darkTheme = themeColors.darkTheme
-    val couiColors = remember(scheme) { scheme.toItosCouiColorScheme() }
-    val couiTypography = remember { CouiTypography() }
+    val couiColors = remember(baseScheme) { baseScheme.toItosCouiColorScheme() }
+    val materialScheme = remember(baseScheme, darkTheme) { baseScheme.toItosMaterialScheme(darkTheme) }
+    val textStyles = rememberItosTextStyles()
+    // 参考 CouiMaterial3Style.themeDefaults：Kit 的 body/label/menuItem 与对话框字体族都从宿主字阶派生。
+    val couiTypography = remember {
+        CouiTypography(
+            body = textStyles.bodyM,
+            label = textStyles.bodyXS,
+            menuItem = textStyles.buttonM,
+            chipLabelFontFamily = FontFamily.Default,
+            dialogTitleFontFamily = FontFamily.Default,
+            dialogMessageFontFamily = FontFamily.Default,
+            dialogButtonFontFamily = FontFamily.Default,
+            dialogInputFontFamily = FontFamily.Default,
+            dialogCounterFontFamily = FontFamily.Default,
+        )
+    }
 
-    ProvideCouiMenuBackdrop { backdropModifier ->
-        MaterialTheme(colorScheme = scheme) {
-            CouiTheme(
-                darkTheme = darkTheme,
-                colorScheme = couiColors,
-                typography = couiTypography,
+    MaterialExpressiveTheme(
+        colorScheme = materialScheme,
+        motionScheme = MotionScheme.expressive(),
+        shapes = ItosShapes,
+        typography = ItosTypography,
+    ) {
+        ProvideCouiMenuBackdrop { backdropModifier ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(backdropModifier)
+                    .background(materialScheme.background),
             ) {
-                Box(modifier = Modifier.fillMaxSize().then(backdropModifier)) {
-                    LaunchedEffect(darkTheme) {
-                        val window = (context as? Activity)?.window ?: return@LaunchedEffect
-                        WindowInsetsControllerCompat(window, window.decorView).apply {
-                            isAppearanceLightStatusBars = !darkTheme
-                            isAppearanceLightNavigationBars = !darkTheme
-                        }
+                LaunchedEffect(darkTheme) {
+                    val window = (context as? Activity)?.window ?: return@LaunchedEffect
+                    WindowInsetsControllerCompat(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !darkTheme
+                        isAppearanceLightNavigationBars = !darkTheme
                     }
-                    content()
                 }
+                CouiTheme(
+                    darkTheme = darkTheme,
+                    colorScheme = couiColors,
+                    typography = couiTypography,
+                    content = content,
+                )
             }
         }
     }

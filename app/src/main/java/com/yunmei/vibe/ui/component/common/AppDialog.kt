@@ -1,14 +1,15 @@
 package com.yunmei.vibe.ui.component.common
 
-import android.os.Build
 import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogActionColors
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiDialogPlacement
 import com.itos.coui.dialog.Dialog as KitDialog
+import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.theme.CouiTheme
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
@@ -35,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -125,6 +127,25 @@ private fun AppConfirmDialogKit(
             showDialog.value = false
         }
     }
+    val dark = CouiTheme.isDark
+    // 参考 DialogCoui.kt：材质只在窗口有 backdrop 源且 Kit 判定支持时启用，不再手写 SDK 版本判断。
+    val backdrop = rememberCouiWindowBackdrop()
+    val material = if (backdrop != null && CouiDialogDefaults.isMaterialSupported()) {
+        CouiDialogDefaults.material(dark)
+    } else {
+        null
+    }
+    val confirmBase = CouiDialogAction(
+        text = confirmText,
+        onClick = onConfirm,
+        enabled = showDialog.value,
+        style = if (visuals.destructive) CouiButtonStyle.Secondary else CouiButtonStyle.Primary,
+    )
+    val confirmAction = if (visuals.destructive) {
+        confirmBase.copy(colors = itosDestructiveActionColors(dark, material != null))
+    } else {
+        confirmBase
+    }
     KitDialog(
         visible = showDialog.value,
         onDismissRequest = onCancel,
@@ -133,22 +154,31 @@ private fun AppConfirmDialogKit(
         actionRows = listOf(
             listOf(
                 CouiDialogAction(text = cancelText, onClick = onCancel, enabled = showDialog.value),
-                CouiDialogAction(
-                    text = confirmText,
-                    onClick = onConfirm,
-                    enabled = showDialog.value,
-                    style = if (visuals.destructive) CouiButtonStyle.Secondary else CouiButtonStyle.Primary,
-                ),
+                confirmAction,
             )
         ),
         placement = CouiDialogPlacement.Center,
-        dark = CouiTheme.isDark,
-        material = if (Build.VERSION.SDK_INT >= 33) {
-            CouiDialogDefaults.material(CouiTheme.isDark)
-        } else {
-            null
-        },
+        dark = dark,
+        material = material,
+        backdrop = backdrop,
     )
+}
+
+/**
+ * 参考 KernelSU-ItosEO `DialogCoui.kt:54-64`：破坏性确认按钮的 Kit 配色。
+ * 材质打开且宿主给了 themeTint 时用中性表面色，否则跟随 Kit 的 material 判定。
+ */
+@Composable
+private fun itosDestructiveActionColors(dark: Boolean, material: Boolean): CouiDialogActionColors {
+    val colors = CouiDialogDefaults.colors(dark)
+    val tint = CouiTheme.materialTintFor(dark)
+    val neutral = if (dark) Color(0x1AFFFFFF) else Color(0x14000000)
+    val surface = when {
+        !material || (tint.isSpecified && tint.alpha > 0f) -> neutral
+        dark -> Color(0x33FFFFFF)
+        else -> Color(0xA6FFFFFF)
+    }
+    return CouiDialogActionColors(surface, colors.destructive, neutral, colors.disabledAction)
 }
 
 @Composable

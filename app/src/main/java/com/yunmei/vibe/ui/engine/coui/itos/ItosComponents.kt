@@ -4,6 +4,7 @@ package com.yunmei.vibe.ui.engine.coui.itos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -16,26 +17,28 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -47,12 +50,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.painter.Painter
 import com.itos.coui.button.Button as KitButton
 import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.effect.CouiFloatingRenderer
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icon.Icon as KitIcon
+import com.itos.coui.layout.Item as KitItem
 import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 import com.itos.coui.textfield.UnderlinedTextField as KitUnderlinedTextField
+import com.itos.coui.topappbar.TopAppBarButton as KitTopAppBarButton
 
 /**
  * Itos 适配层的圆角档位。与 [ItosTheme] 同属一层，页面可直接传给 `RoundedCornerShape(...)`。
@@ -84,6 +92,11 @@ internal fun ProvideItosContentColor(color: Color, content: @Composable () -> Un
 /**
  * Itos 文字。`style` 决定字体层级（字号/字重/行高），`color` 不传时：
  * 在按钮等内容色宿主里继承宿主内容色，否则取主题 labelPrimary。
+ *
+ * 渲染走 foundation 的 BasicText（与 Kit `Text` 同一底层）。Kit `Text` 只接受 9 个
+ * 固定 [CouiTextKind]、不支持页面现有的 fontSize/lineHeight/letterSpacing 覆盖，因此
+ * 通用 `ItosText` 保留 TextStyle 入口；字阶来自 [ItosTheme.textStyles]（显式定义，
+ * 不再从 MaterialTheme.typography 派生）。标准列表项文案改用 Kit `Text(kind=...)`。
  */
 @Composable
 fun ItosText(
@@ -116,18 +129,17 @@ fun ItosText(
         textDecoration = textDecoration ?: style.textDecoration,
         letterSpacing = if (letterSpacing != TextUnit.Unspecified) letterSpacing else style.letterSpacing,
         lineHeight = if (lineHeight != TextUnit.Unspecified) lineHeight else style.lineHeight,
+        textAlign = textAlign ?: style.textAlign,
     )
-    Text(
+    BasicText(
         text = text,
         modifier = modifier,
-        color = Color.Unspecified,
-        textAlign = textAlign,
+        style = merged,
+        onTextLayout = onTextLayout,
         overflow = overflow,
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
-        onTextLayout = onTextLayout,
-        style = merged,
     )
 }
 
@@ -173,7 +185,11 @@ fun ItosIcon(
     )
 }
 
-/** 顶部栏/卡片行尾使用的无底色图标按钮。点击区不小于 40dp，内容 24dp 左右由调用方给。 */
+/**
+ * 顶栏/行尾使用的无底色图标按钮。参考 ItosEO `component/coui/TopBarBackButton.kt:50-107`
+ * 的 `ManagerTopBarButton`：API 34+ 用官方 `TopAppBarButton`（COUI 材质/按压/轮廓光），
+ * 低版本回退为 48dp 触控区 + 40dp 圆形容器 + `couiButtonFeedback` 列表按压反馈。
+ */
 @Composable
 fun ItosIconButton(
     onClick: () -> Unit,
@@ -181,17 +197,49 @@ fun ItosIconButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val scheme = ItosTheme.colorScheme
+    val contentColor = if (enabled) scheme.labelPrimary else scheme.labelTertiary
+    if (android.os.Build.VERSION.SDK_INT >= 34) {
+        val renderer = remember { runCatching { CouiFloatingRenderer.standalone() }.getOrNull() }
+        if (renderer != null) {
+            KitTopAppBarButton(
+                modifier = modifier,
+                onClick = onClick,
+                enabled = enabled,
+                renderer = renderer,
+            ) {
+                ProvideItosContentColor(contentColor, content)
+            }
+            return
+        }
+    }
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        ProvideItosContentColor(
-            if (enabled) ItosTheme.colorScheme.labelPrimary else ItosTheme.colorScheme.labelTertiary,
-            content,
-        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(scheme.container)
+                .couiButtonFeedback(
+                    dark = ItosTheme.isDark,
+                    interactionSource = interaction,
+                    enabled = enabled,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            ProvideItosContentColor(contentColor, content)
+        }
     }
 }
 
@@ -331,33 +379,37 @@ object ItosCardDefaults {
 }
 
 /**
- * Itos 卡片：圆角容器 + 内边距，内容放在 [ColumnScope]。
- * 默认取主题 card 底色；与 COUI-Kit 的 Group 使用同一圆角权重。
+ * Itos 卡片：参考 ItosEO `component/coui/TonalCard.kt` 的 `TonalCard`，由 Material3
+ * `Card` 提供官方材质（色调面/阴影/轮廓），圆角取 COUI 的 18dp 档位。
  */
 @Composable
 fun ItosCard(
     modifier: Modifier = Modifier,
     colors: ItosCardColors = ItosCardDefaults.defaultColors(),
-    shape: Shape = CouiShape(ItosRoundCorner.XL, 3f),
+    shape: Shape = ItosCardShape,
     insideMargin: PaddingValues = PaddingValues(0.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(colors.containerColor)
-            .padding(insideMargin),
+    Card(
+        modifier = modifier,
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = colors.containerColor,
+            contentColor = colors.contentColor,
+        ),
     ) {
-        ProvideItosContentColor(colors.contentColor) {
-            content()
+        Column(modifier = Modifier.padding(insideMargin)) {
+            ProvideItosContentColor(colors.contentColor) {
+                content()
+            }
         }
     }
 }
 
 /**
  * Itos 基础可点击容器。宿主（AppCard / Kit Group）已经画了卡片底色，这里只负责
- * 行内边距、可点击范围与点击反馈，不重复铺底色。
- * 放在列表行里时传给 [insideMargin] 的行内边距由调用方决定。
+ * 行内边距、可点击范围与官方列表按压反馈（`couiButtonFeedback(list = true)`），
+ * 不重复铺底色。放在列表行里时传给 [insideMargin] 的行内边距由调用方决定。
  */
 @Composable
 fun ItosBasicComponent(
@@ -368,8 +420,23 @@ fun ItosBasicComponent(
     shape: Shape = RoundedCornerShape(ItosRoundCorner.M),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     val clickableModifier = if (enabled && onClick != null) {
-        Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick)
+        Modifier
+            .clip(shape)
+            .couiButtonFeedback(
+                dark = ItosTheme.isDark,
+                interactionSource = interaction,
+                enabled = enabled,
+                list = true,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
     } else {
         Modifier
     }
@@ -419,7 +486,9 @@ fun ItosInputPreference(
 }
 
 /**
- * 勾选型偏好行：标题（可带摘要）+ 尾部选中标记 + 可选的额外操作槽。
+ * 勾选型偏好行：参考 ItosEO `component/coui/CouiList.kt` 的 `CouiListItem`，行本体交给
+ * Kit `Item`（48dp 最小行高、16dp 行内边距、ItemTitle/ItemSummary 语义字阶、点击反馈与
+ * 无障碍语义），标题（可带摘要）+ 尾部选中标记 + 可选的额外操作槽。
  * `onClick` 为 null 时整行不可点（例如当前账号）。
  */
 @Composable
@@ -432,51 +501,49 @@ fun ItosMarkPreference(
     endActions: @Composable RowScope.() -> Unit = {},
 ) {
     val scheme = ItosTheme.colorScheme
-    val styles = ItosTheme.textStyles
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = 52.dp)
-            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            ItosText(
+    KitItem(
+        modifier = modifier,
+        title = {
+            KitText(
                 text = title,
-                style = styles.bodyL,
+                kind = CouiTextKind.ItemTitle,
                 color = scheme.labelPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!summary.isNullOrEmpty()) {
-                ItosText(
-                    text = summary,
-                    style = styles.bodyS,
+        },
+        summary = summary?.takeIf { it.isNotEmpty() }?.let { text ->
+            {
+                KitText(
+                    text = text,
+                    kind = CouiTextKind.ItemSummary,
                     color = scheme.labelSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
-        }
-        if (checked) {
-            ItosIcon(
-                imageVector = ItosIcons.Ok,
-                contentDescription = null,
-                tint = scheme.primary,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(20.dp),
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, content = endActions)
-    }
+        },
+        trailing = {
+            if (checked) {
+                ItosIcon(
+                    imageVector = ItosIcons.Ok,
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(20.dp),
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, content = endActions)
+        },
+        onClick = onClick,
+    )
 }
 
 /**
- * 状态行：单行时「标题在左 + 取值的 status 在右（单行省略）」；
- * 传入 [bottomAction] 时标题在上，取值由该槽自行承载（可换行），槽内自带左右内边距。
+ * 状态行：参考 ItosEO `CouiListItem`，单行时「标题在左 + 取值（ItemValue 14sp）在右、
+ * 单行省略」；传入 [bottomAction] 时标题行仍走 Kit `Item`，取值由该槽自行承载（可换行），
+ * 槽内自带左右内边距。
  */
 @Composable
 fun ItosStatusPreference(
@@ -487,41 +554,41 @@ fun ItosStatusPreference(
     onClick: (() -> Unit)? = null,
 ) {
     val scheme = ItosTheme.colorScheme
-    val styles = ItosTheme.textStyles
-    val rowModifier = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(rowModifier)
-            .padding(vertical = 10.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ItosText(
-                text = title,
-                style = styles.bodyM,
-                color = scheme.labelPrimary,
-                modifier = Modifier.weight(1f),
+    val titleSlot: @Composable () -> Unit = {
+        KitText(
+            text = title,
+            kind = CouiTextKind.ItemTitle,
+            color = scheme.labelPrimary,
+        )
+    }
+    val trailingSlot: @Composable () -> Unit = {
+        if (status.isNotEmpty()) {
+            KitText(
+                text = status,
+                kind = CouiTextKind.ItemValue,
+                color = scheme.labelSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.padding(start = 12.dp),
             )
-            if (status.isNotEmpty()) {
-                ItosText(
-                    text = status,
-                    style = styles.bodyM,
-                    color = scheme.labelSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier
-                        .padding(start = 12.dp)
-                        .weight(1f, fill = false),
-                )
-            }
         }
-        if (bottomAction != null) {
+    }
+    if (bottomAction == null) {
+        KitItem(
+            modifier = modifier,
+            title = titleSlot,
+            trailing = trailingSlot,
+            onClick = onClick,
+        )
+    } else {
+        Column(modifier = modifier.fillMaxWidth()) {
+            KitItem(
+                modifier = Modifier.fillMaxWidth(),
+                title = titleSlot,
+                trailing = trailingSlot,
+                onClick = onClick,
+            )
             Box(modifier = Modifier.padding(top = 2.dp)) {
                 bottomAction()
             }
@@ -622,6 +689,10 @@ fun ItosCompleteState(
     }
 }
 
+/**
+ * 圆形进度。Kit 2.3.0 没有圆形 indeterminate 进度组件（只有线形/滑块 ProgressBar），
+ * 保留 Material3 `CircularProgressIndicator` 并登记为缺口。
+ */
 @Composable
 fun ItosCircularProgressIndicator(
     modifier: Modifier = Modifier,
@@ -635,10 +706,13 @@ fun ItosCircularProgressIndicator(
     )
 }
 
-/** 「线框主页」图标，供主题预览底部的图标行使用。 */
+/** 适配层的卡面形状：参考 ItosEO `TonalCard.kt` 的 `CouiShape(18.dp)`。 */
+val ItosCardShape: Shape
+    get() = CouiShape(18.dp)
+
+/**
+ * 兼容页面（VisualAndThemeItos 等）仍在引用的底栏 Home 线框图标。
+ * 官方 `CouiIcons` 位于独立制品 `com.github.itoseo.coui-kit:coui-icons`，当前未引入，保留 M3 图标。
+ */
 val ItosLineHome: ImageVector
     get() = Icons.Outlined.Home
-
-/** 适配层的卡面形状（供需要显式指定形状的调用方复用）。 */
-val ItosCardShape: Shape
-    get() = CouiShape(ItosRoundCorner.XL, 3f)

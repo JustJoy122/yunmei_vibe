@@ -6,21 +6,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.shape.CouiShape
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.material.TonalCard
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosText
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import com.yunmei.vibe.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -63,7 +71,10 @@ fun AppWarningCard(
     }
 }
 
-/** Itos 引擎：Material3 Card + Itos 色板（errorContainer / tertiaryContainer）。 */
+/**
+ * Itos 引擎：Kit 没有独立 TonalCard，按同风格用 Kit `CouiShape`（18dp 大圆角，参考
+ * ItosEO TonalCard.kt）+ 语义容器色自绘；正文用 [ItosText]，可点时接 `couiButtonFeedback`。
+ */
 @Composable
 private fun AppWarningCardItos(
     message: String,
@@ -75,13 +86,27 @@ private fun AppWarningCardItos(
 ) {
     val containerColor = color ?: level.materialContainerColor()
     val contentColor = level.materialContentColor()
-    androidx.compose.material3.Card(
-        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-        ),
+    val dark = ItosTheme.isDark
+    val interaction = remember { MutableInteractionSource() }
+    val shape = CouiShape(18.dp)
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier
+            .clip(shape)
+            .background(containerColor)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .couiButtonFeedback(dark = dark, interactionSource = interaction)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onClick,
+                        )
+                } else {
+                    Modifier
+                }
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -90,9 +115,9 @@ private fun AppWarningCardItos(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            ItosText(
                 text = message,
-                style = MaterialTheme.typography.bodyMedium,
+                style = ItosTheme.textStyles.bodyM,
                 color = contentColor,
                 modifier = Modifier.weight(1f),
             )

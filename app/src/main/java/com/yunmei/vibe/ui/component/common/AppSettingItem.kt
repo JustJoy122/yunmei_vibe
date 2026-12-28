@@ -56,7 +56,8 @@ fun AppSettingItem(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-        val context = androidx.compose.ui.platform.LocalContext.current
+        // Kit Switch 自带触感（hapticFeedbackEnabled），行点击不再额外调用 AppHaptics，
+        // 否则一次点击会震两下（与 suqi8 分支的注释约定一致）。
         KitItem(
             modifier = modifier,
             title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
@@ -78,10 +79,7 @@ fun AppSettingItem(
                     hapticFeedbackEnabled = hapticScene != null,
                 )
             },
-            onClick = {
-                if (hapticScene != null) AppHaptics.perform(context, hapticScene)
-                onCheckedChange(!checked)
-            },
+            onClick = { onCheckedChange(!checked) },
             enabled = enabled,
         )
         return

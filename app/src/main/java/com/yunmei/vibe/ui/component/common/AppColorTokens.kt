@@ -3,6 +3,7 @@ package com.yunmei.vibe.ui.component.common
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.itos.coui.theme.CouiTheme
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
@@ -22,9 +23,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 @Composable
 fun appOnBackground(): Color = when {
     LocalUiMode.current == UiMode.Material -> MaterialTheme.colorScheme.onBackground
-    // Itos 引擎由 ItosTemplateTheme 接管 MaterialTheme 色板，前景色取 MaterialTheme。
+    // Itos 引擎：前景色直接取 Kit 方案的 onSurface（ItosTemplateTheme 以云莓取色写入 CouiTheme）。
     LocalUiMode.current == UiMode.Coui && LocalCouiEngine.current == CouiEngine.CouiItos ->
-        MaterialTheme.colorScheme.onBackground
+        CouiTheme.colorScheme.onSurface
     else -> colorScheme.onBackground
 }
 

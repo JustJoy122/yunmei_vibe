@@ -1,16 +1,19 @@
-// Copyright 2026, YunmeiVibe contributors
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * 云莓氛围 (YunmeiVibe)
+ * Copyright (C) 2026 JustJoy
+ *
+ * Itos 引擎的更新弹窗。参考 KernelSU-ItosEO 的 `DownloadDialogCoui.kt:41-64`：
+ * `rememberCouiWindowBackdrop()` + `CouiDialogDefaults.isMaterialSupported()` 决定材质，
+ * 内容槽按 `CouiDialogDefaults.contentPadding` 对齐标题左缘，文案用 Kit `Text`。
+ */
 package com.yunmei.vibe.ui.engine.coui.itos
 
-import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -20,20 +23,23 @@ import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.Dialog as CouiDialog
+import com.itos.coui.menu.rememberCouiWindowBackdrop
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
-import kotlinx.coroutines.delay
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.dialog.updatePrimaryLabel
 import com.yunmei.vibe.ui.util.LatestVersionInfo
 import com.yunmei.vibe.ui.util.UpdateDownloadState
+import kotlinx.coroutines.delay
 
 /**
  * Itos 引擎的更新弹窗：使用 COUI-Kit 的 [CouiDialog]，语义与 Material/Miuix/suqi8 三版一致
- * （下载进度、稍后、跳过此版本、下载并安装）。API 33+ 带 Kit 材质，API 31–32 使用 Kit
- * 轮廓与语义色回退。
+ * （下载进度、稍后、跳过此版本、下载并安装）。材质与参考 DownloadDialogCoui 一致：
+ * 窗口有 backdrop 且 Kit 判定支持（API 33+）时启用 blur 材质并传 backdrop，否则 Kit 纯色面板。
  *
  * [show] / [onDismissFinished] 与 suqi8 的 OverlayDialog 版保持同签名，供调用方常驻挂载；
- * Kit Dialog 自己保留退场窗口，调用方等到 [onDismissFinished] 后再清理视觉快照。
+ * Kit Dialog 自己保留退场窗口（150–250ms），调用方等到 [onDismissFinished] 后再清理视觉快照。
  */
 @Composable
 fun ItosUpdateDialog(
@@ -54,6 +60,13 @@ fun ItosUpdateDialog(
         }
     }
     val busy = state is UpdateDownloadState.Downloading || state is UpdateDownloadState.Verifying
+    val dark = CouiTheme.isDark
+    val backdrop = rememberCouiWindowBackdrop()
+    val material = if (backdrop != null && CouiDialogDefaults.isMaterialSupported()) {
+        CouiDialogDefaults.material(dark)
+    } else {
+        null
+    }
     CouiDialog(
         onDismissRequest = { if (!busy) onLater() },
         title = stringResource(R.string.update_available_title),
@@ -82,16 +95,20 @@ fun ItosUpdateDialog(
                 )
             ),
         ),
-        dark = CouiTheme.isDark,
-        material = if (Build.VERSION.SDK_INT >= 33) {
-            CouiDialogDefaults.material(CouiTheme.isDark)
-        } else {
-            null
-        },
+        dark = dark,
+        material = material,
+        backdrop = backdrop,
         visible = show,
     ) {
         if (state !is UpdateDownloadState.Idle) {
-            UpdateProgressItos(state = state, modifier = Modifier.padding(top = 12.dp))
+            UpdateProgressItos(
+                state = state,
+                modifier = Modifier.padding(
+                    start = CouiDialogDefaults.contentPadding,
+                    end = CouiDialogDefaults.contentPadding,
+                    top = 12.dp,
+                ),
+            )
         }
     }
 }
@@ -101,34 +118,39 @@ private fun UpdateProgressItos(
     state: UpdateDownloadState,
     modifier: Modifier = Modifier,
 ) {
+    val scheme = ItosTheme.colorScheme
     when (state) {
         is UpdateDownloadState.Downloading -> {
             Column(modifier = modifier) {
-                Text(
+                CouiText(
                     text = stringResource(R.string.update_downloading, state.percent),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    kind = CouiTextKind.ItemSummary,
+                    color = scheme.labelSecondary,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+                // Kit 17.0.2-alpha2 只有媒体进度条 ProgressBar（@RequiresApi(33)、带拖动/跟手光），
+                // 没有被动的确定进度条组件；这一处保留 M3 LinearProgressIndicator，颜色走主题色板。
                 LinearProgressIndicator(
                     progress = { state.percent / 100f },
                     modifier = Modifier.fillMaxWidth(),
+                    color = scheme.primary,
+                    trackColor = scheme.outlineVariant,
                 )
             }
         }
 
-        UpdateDownloadState.Verifying -> Text(
+        UpdateDownloadState.Verifying -> CouiText(
             text = stringResource(R.string.update_verifying),
             modifier = modifier,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            kind = CouiTextKind.ItemSummary,
+            color = scheme.labelSecondary,
         )
 
-        is UpdateDownloadState.Failed -> Text(
+        is UpdateDownloadState.Failed -> CouiText(
             text = stringResource(R.string.update_verify_failed, state.message),
             modifier = modifier,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
+            kind = CouiTextKind.ItemSummary,
+            color = scheme.error,
         )
 
         else -> Unit

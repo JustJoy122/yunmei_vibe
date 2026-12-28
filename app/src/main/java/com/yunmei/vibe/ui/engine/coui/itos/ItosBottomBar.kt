@@ -171,11 +171,9 @@ private fun ItosBottomNavigationFallback(modifier: Modifier = Modifier) {
 }
 
 /**
- * 底栏图标成对映射（选中/未选中）。ItosEO 的官方 `CouiIcons` 位于独立制品
- * `com.github.itoseo.coui-kit:coui-icons`，云莓当前只依赖 Kit 主制品（`libs.coui.icons`
- * 是 suqi8 的 `io.github.suqi8.coui.kmp:coui-icons`，没有 `CouiIcons`），本任务又禁止改
- * `app/build.gradle.kts`，因此三个入口暂时统一沿用参考 `NavigationRailCoui.kt` 的
- * Material Filled/Outlined 成对写法，登记为依赖缺口；引入官方图标制品后只需替换本映射。
+ * 底栏图标成对映射（选中/未选中）。COUI-Kit 的 `CouiIcons` 位于独立可选制品 `coui-icons`；
+ * 云莓当前只依赖 Kit 主制品，三个入口沿用 ItosEO 参考 `NavigationRailCoui.kt` 的
+ * Material Filled/Outlined 成对写法。引入官方图标制品后只需替换本映射。
  */
 private val BottomBarDestination.selectedIcon: ImageVector
     @Composable get() = when (this) {

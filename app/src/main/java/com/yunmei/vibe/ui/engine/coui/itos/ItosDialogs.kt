@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -90,6 +88,10 @@ private fun destructiveConfirmColors(dark: Boolean, material: Boolean): CouiDial
  * - 每个 [CouiDialogAction] 占一行；两枚时左取消右确认、横排，与 Kit 默认规范一致。
  * - [customContent] 是 Kit 的 `content` 槽，没有横向内边距，调用方需自行补
  *   `ItosDialogDefaults.insideMargin.width`，与标题/正文左缘对齐。
+ *   该槽已被 Kit 放在它自己的垂直滚动容器里（`Dialog.kt` 里的
+ *   `Column(Modifier.weight(1f, fill = false).verticalScroll(...))`），所以自定义内容
+ *   只能是普通 Column 内容，不能再套 `verticalScroll` / `LazyColumn` 等垂直滚动容器，
+ *   否则内层拿到的是无限最大高度约束，布局时直接抛 IllegalArgumentException。
  * - [show] 透传给 `visible`：关闭后 Kit 保留自己的退场窗口，调用方不要立即移除节点。
  * - [destructive] 为 true 时，确认按钮（两枚时的最后一枚 / 多枚时带 Primary 样式的动作）
  *   改用参考的破坏性配色（`destructive` 文字 + 中性表面），用于删除、清空等确认。
@@ -246,8 +248,7 @@ fun ItosListDialog(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth(),
         ) {
             items.forEachIndexed { index, item ->
                 val selected = item.textColor != Color.Unspecified

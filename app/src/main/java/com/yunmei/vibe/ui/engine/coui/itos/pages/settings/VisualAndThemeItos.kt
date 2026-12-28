@@ -9,13 +9,13 @@
  *  - 开关、下拉、滑块走 AppSettingItem / AppDropdown / AppSlider（common 门面按引擎分派）；
  *  - 预览卡与取色色板复用 VisualAndThemeMaterial 里已验证的推导逻辑（internal），
  *    避免多份 material-kolor 计算各写一遍、色板与实际主题对不上；
- *  - Itos 没有 Segmented / Tab 组件，深色模式三档用三个 ItosButton 自绘分段。
+ *  - 深色模式三档用 Kit 官方 SegmentedControl（参考 ModuleRepoCoui.kt:528-546），
+ *    不再自拼按钮；页面缩放滑块走 AppSlider 的 Kit Slider 分支，点数值可输入百分比。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.settings
 
 import android.os.Build
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -36,19 +36,26 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.segmentbutton.SegmentedControl
 import com.yunmei.vibe.R
-import com.yunmei.vibe.core.AppHaptics
-import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.CouiLibrary
 import com.yunmei.vibe.ui.UiMode
@@ -57,10 +64,11 @@ import com.yunmei.vibe.ui.component.common.AppDropdown
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSlider
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
-import com.yunmei.vibe.ui.engine.coui.itos.ItosButton
-import com.yunmei.vibe.ui.engine.coui.itos.ItosButtonDefaults
+import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
+import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
+import com.yunmei.vibe.ui.engine.coui.itos.ItosInputPreference
 import com.yunmei.vibe.ui.engine.coui.itos.ItosLazyScreenTemplate
 import com.yunmei.vibe.ui.engine.coui.itos.ItosLineHome
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
@@ -86,7 +94,6 @@ internal fun VisualAndThemeItos(
     val currentKeyColor = uiState.keyColor
     val colorStyle = state.currentPaletteStyle.toMiuixCouiSupportedOrDefault()
     val colorSpec = state.currentColorSpec.toMiuixCouiSupportedOrDefault()
-    val context = LocalContext.current
 
     val isDark = currentColorMode.isDark ||
         currentColorMode.isSystem && isSystemInDarkTheme()
@@ -137,51 +144,29 @@ internal fun VisualAndThemeItos(
         }
 
         item {
-            // 深色模式三档：Itos 没有 Segmented / Tab，用三个等宽 ItosButton 模拟分段按钮，
-            // 圆角与字阶都用 Itos 自己的默认值（Button 的 CornerRadius 来自 ItosButtonDefaults）。
-            Column(
+            // 深色模式三档：Kit 官方 SegmentedControl（胶囊指示器、拖动选择、自带触感）。
+            val options = listOf(
+                ColorMode.SYSTEM to stringResource(R.string.settings_theme_mode_system),
+                ColorMode.LIGHT to stringResource(R.string.settings_theme_mode_light),
+                ColorMode.DARK to stringResource(R.string.settings_theme_mode_dark),
+            )
+            // Monet 开启时内部模式是 3/4/5，归一化后再比较，保证选中态正确。
+            val baseColorMode = if (currentColorMode.isMonet) {
+                ColorMode.fromValue(currentColorMode.toNonMonetMode())
+            } else {
+                currentColorMode
+            }
+            SegmentedControl(
+                labels = options.map { it.second },
+                selectedIndex = options.indexOfFirst { it.first == baseColorMode }.coerceAtLeast(0),
+                onSelected = { index ->
+                    val mode = options[index].first
+                    if (mode != baseColorMode) actions.onSetColorMode(mode)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 0.dp)
-                    .padding(bottom = 16.dp),
-            ) {
-                val options = listOf(
-                    ColorMode.SYSTEM to stringResource(R.string.settings_theme_mode_system),
-                    ColorMode.LIGHT to stringResource(R.string.settings_theme_mode_light),
-                    ColorMode.DARK to stringResource(R.string.settings_theme_mode_dark),
-                )
-                // Monet 开启时内部模式是 3/4/5，归一化后再比较，保证选中态正确。
-                val baseColorMode = if (currentColorMode.isMonet) {
-                    ColorMode.fromValue(currentColorMode.toNonMonetMode())
-                } else {
-                    currentColorMode
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    options.forEach { (mode, label) ->
-                        val selected = baseColorMode == mode
-                        ItosButton(
-                            onClick = {
-                                if (!selected) {
-                                    AppHaptics.perform(context, HapticType.TAP)
-                                    actions.onSetColorMode(mode)
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = if (selected) {
-                                ItosButtonDefaults.buttonColorsPrimary()
-                            } else {
-                                ItosButtonDefaults.buttonColors()
-                            },
-                        ) {
-                            ItosText(text = label, style = ItosTheme.textStyles.buttonM)
-                        }
-                    }
-                }
-            }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
 
         item {
@@ -288,17 +273,25 @@ internal fun VisualAndThemeItos(
         item {
             AppCard(title = stringResource(R.string.settings_visual_theme_material)) {
                 item {
-                    // 页面缩放：AppSlider 的 Itos 分支没有数值输入弹窗，
-                    // 这里只保留拖动 + 当前百分比显示。
+                    // 页面缩放：Kit Slider 拖动 + 关键点吸附；点右侧百分比打开数值输入。
+                    var showScaleDialog by rememberSaveable { mutableStateOf(false) }
                     AppSlider(
                         icon = ItosIcons.ZoomOut,
                         title = stringResource(R.string.settings_page_scale),
                         value = uiState.pageScale,
                         valueRange = 0.8f..1.1f,
                         valueText = "${(uiState.pageScale * 100).roundToInt()}%",
+                        onClickValue = { showScaleDialog = true },
+                        holdDownState = showScaleDialog,
                         keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
                         magnetThreshold = 0.01f,
                         onValueChangeFinished = { actions.onSetPageScale(it) },
+                    )
+                    PercentDialogItos(
+                        show = showScaleDialog,
+                        onDismissRequest = { showScaleDialog = false },
+                        volumeState = { uiState.pageScale },
+                        onVolumeChange = { actions.onSetPageScale(it) },
                     )
                 }
                 item {
@@ -310,8 +303,8 @@ internal fun VisualAndThemeItos(
                         onCheckedChange = actions.onSetEnableBlur,
                     )
                 }
-                item {
-                    AnimatedVisibility(visible = uiState.enableBlur) {
+                if (uiState.enableBlur) {
+                    item {
                         AppDropdown(
                             icon = ItosIcons.HorizontalSplit,
                             title = stringResource(R.string.settings_blur_style),
@@ -341,11 +334,11 @@ internal fun VisualAndThemeItos(
                         onCheckedChange = actions.onSetEnableFloatingBottomBar,
                     )
                 }
-                item {
-                    AnimatedVisibility(
-                        visible = uiState.enableFloatingBottomBar &&
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                    ) {
+                // 条件行在页面侧按条件注册 item，避免 AppCard 对不可见项仍画分隔线。
+                if (uiState.enableFloatingBottomBar &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ) {
+                    item {
                         AppSettingItem(
                             icon = ItosIcons.ScreenCapture,
                             title = stringResource(R.string.settings_enable_glass),
@@ -357,8 +350,6 @@ internal fun VisualAndThemeItos(
                 }
             }
         }
-
-        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
@@ -429,4 +420,75 @@ private fun CouiThemePreview() {
             }
         }
     }
+}
+
+/**
+ * 百分比数值输入弹窗（Itos 版）：Kit Dialog + Kit UnderlinedTextField。
+ * 交互逻辑与 Material / Miuix 版的缩放弹窗一致：只接受数字、空串暂存，
+ * 确定时 `coerceIn(minPercent, maxPercent)` 回写，取消不写，每次打开按当前值重置。
+ * 同包设置页共用：页面缩放（80–110）与触感强度（0–100）。
+ */
+@Composable
+internal fun PercentDialogItos(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    volumeState: () -> Float,
+    onVolumeChange: (Float) -> Unit,
+    title: String = stringResource(R.string.settings_page_scale),
+    minPercent: Int = 80,
+    maxPercent: Int = 110,
+) {
+    if (!show) return
+    var text by remember(show) { mutableStateOf((volumeState() * 100).roundToInt().toString()) }
+    ItosAlertDialog(
+        show = show,
+        title = title,
+        onDismissRequest = onDismissRequest,
+        actions = listOf(
+            CouiDialogAction(
+                text = stringResource(android.R.string.cancel),
+                onClick = onDismissRequest,
+                enabled = show,
+            ),
+            CouiDialogAction(
+                text = stringResource(android.R.string.ok),
+                style = CouiButtonStyle.Primary,
+                enabled = show,
+                onClick = {
+                    val parsed = text.toIntOrNull()
+                    val clamped = parsed?.coerceIn(minPercent, maxPercent)
+                        ?: (volumeState() * 100).roundToInt()
+                    onVolumeChange(clamped / 100f)
+                    onDismissRequest()
+                },
+            ),
+        ),
+        customContent = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ItosDialogDefaults.insideMargin.width),
+            ) {
+                ItosText(
+                    text = "$minPercent% - $maxPercent%",
+                    style = ItosTheme.textStyles.bodyS,
+                    color = ItosTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                ItosInputPreference(
+                    value = text,
+                    onValueChange = { newValue ->
+                        if (newValue.isEmpty()) {
+                            text = ""
+                        } else if (newValue.all { it.isDigit() }) {
+                            text = newValue
+                        }
+                    },
+                    title = title,
+                    showClearButton = false,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
+        },
+    )
 }

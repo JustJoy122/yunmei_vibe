@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -69,9 +68,13 @@ val TopBarGap = 8.dp
  *
  * @param topBar 兼容旧调用（页面用 `rememberAppTopBarState()` 传入）。Itos 顶栏由模板自己用
  *   Kit `LargeTopAppBar` + `exitUntilCollapsedScrollBehavior` 驱动，不再消费 M3 顶栏状态。
- * @param bottomBar 底部操作区；模板负责铺页面底色与 navigationBarsPadding。
+ * @param bottomBar 底部操作区；模板负责铺页面底色与 navigationBarsPadding，
+ *   并把它接进页面正文的 backdrop（顶栏/底栏里的图标按钮都能采样到正文材质）。
  * @param overlayContent 页面内浮层（如加载遮罩）；popup/dialog 窗口不在此处。
  * @param messageHostEnabled 为 false 时本页不挂消息宿主（由全局宿主或其它页承担）。
+ *   为 true 时宿主挂在 Scaffold 的 `snackbarHost` 槽（参考 ExpressiveScaffold 的接法）：
+ *   有底栏时 M3 把消息摆在底栏之上；无底栏时 `contentWindowInsets` 不含底部，
+ *   这里补 `navigationBarsPadding()` 避免消息落进手势导航条区域。
  */
 @Composable
 fun ItosScreenTemplate(
@@ -171,15 +174,24 @@ private fun ItosPageScaffold(
                 )
             }
         },
+        snackbarHost = {
+            if (messageHostEnabled && !LocalGlobalMessageHostProvided.current) {
+                ItosMessageHost(
+                    modifier = if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier
+                )
+            }
+        },
         bottomBar = {
             if (bottomBar != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(scheme.backgroundWithCard)
-                        .navigationBarsPadding()
-                ) {
-                    bottomBar()
+                ProvideCouiBackdrop(bodyBackdrop) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(scheme.backgroundWithCard)
+                            .navigationBarsPadding()
+                    ) {
+                        bottomBar()
+                    }
                 }
             }
         },
@@ -198,7 +210,7 @@ private fun ItosPageScaffold(
                     content(contentPadding, Modifier.fillMaxSize())
                 }
             }
-            ItosOverlayLayer(overlayContent, messageHostEnabled)
+            ProvideCouiBackdrop(bodyBackdrop) { overlayContent() }
         }
     }
 }
@@ -212,26 +224,30 @@ private fun ItosLargeTopAppBar(
     backdrop: CouiBackdrop,
     insets: WindowInsets,
 ) {
-    CouiLargeTopAppBar(
-        title = { ItosTopBarTitle(title) },
-        navigationIcon = {
-            if (onBack != null) {
-                ItosIconButton(onClick = onBack) {
-                    ItosIcon(
-                        imageVector = ItosIcons.Basic.ArrowBack,
-                        contentDescription = null,
-                        tint = ItosTheme.colorScheme.labelPrimary,
-                        modifier = Modifier.size(24.dp),
-                    )
+    // 与参考 ManagerTopAppBar / LocalManagerCouiToolbar 一致：只有真正位于顶栏里的
+    // 图标按钮才走 Kit TopAppBarButton（API 34+ 材质），正文里的同名按钮回退为自绘圆形反馈。
+    CompositionLocalProvider(LocalItosTopBar provides true) {
+        CouiLargeTopAppBar(
+            title = { ItosTopBarTitle(title) },
+            navigationIcon = {
+                if (onBack != null) {
+                    ItosIconButton(onClick = onBack) {
+                        ItosIcon(
+                            imageVector = ItosIcons.Basic.ArrowBack,
+                            contentDescription = null,
+                            tint = ItosTheme.colorScheme.labelPrimary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
-            }
-        },
-        actions = actions,
-        scrollBehavior = scrollBehavior,
-        dark = ItosTheme.isDark,
-        windowInsets = insets,
-        backdrop = backdrop,
-    )
+            },
+            actions = actions,
+            scrollBehavior = scrollBehavior,
+            dark = ItosTheme.isDark,
+            windowInsets = insets,
+            backdrop = backdrop,
+        )
+    }
 }
 
 /**
@@ -246,19 +262,6 @@ private fun ItosTopBarTitle(title: String) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-}
-
-@Composable
-private fun ItosOverlayLayer(
-    overlayContent: @Composable () -> Unit,
-    messageHostEnabled: Boolean,
-) {
-    Box(Modifier.fillMaxSize()) {
-        overlayContent()
-        if (messageHostEnabled && !LocalGlobalMessageHostProvided.current) {
-            ItosMessageHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-        }
-    }
 }
 
 /**

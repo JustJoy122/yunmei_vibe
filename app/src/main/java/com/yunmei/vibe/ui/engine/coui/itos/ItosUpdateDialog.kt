@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,8 +57,14 @@ fun ItosUpdateDialog(
 ) {
     // Keep the Kit dialog in composition while it plays its exit animation; report back
     // after the library's 150–250 ms exit window so the caller can release the snapshot.
+    // wasShown 守卫：只有「本节点曾真正显示过、随后被置为 false」才补发 onDismissFinished；
+    // 首次组合 show 就是 false（或从未打开）时不回调，避免挂载即误触发。
+    var wasShown by remember { mutableStateOf(show) }
     LaunchedEffect(show) {
-        if (!show) {
+        if (show) {
+            wasShown = true
+        } else if (wasShown) {
+            wasShown = false
             delay(250)
             onDismissFinished?.invoke()
         }

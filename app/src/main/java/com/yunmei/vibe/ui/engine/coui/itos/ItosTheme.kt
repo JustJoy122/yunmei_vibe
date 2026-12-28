@@ -221,18 +221,41 @@ private fun ColorScheme.toItosCouiColorScheme(): CouiColorScheme = CouiColorSche
  * 参考 KernelSU-ItosEO `theme/CouiTheme.kt:115-179` 的 `withCouiSurfaces`：
  * 把云莓算出的 Material scheme 再按 COUI 角色重映射一遍。error 取 COUI 的 destructive，
  * surface 系列映射到 Kit 的 card/container/surface，surfaceTint 置透明。
+ * primary/secondary/tertiary 与三组 fixed 角色同样按参考 `nativeCouiColorScheme` 重映射：
+ * primary/tertiary 取 accentOnSurface，onPrimary/onTertiary 取 onAccent，容器用强调色
+ * 12% 叠在 card 上，secondary 取 onSurfaceVariant，fixed 系列取 accent/container/card。
  */
-private fun ColorScheme.toItosMaterialScheme(dark: Boolean): ColorScheme {
-    val card = surfaceContainerLow.compositeOver(background)
+private fun ColorScheme.toItosMaterialScheme(dark: Boolean, coui: CouiColorScheme): ColorScheme {
+    val card = coui.card.compositeOver(coui.background)
     val errorColor = CouiDialogDefaults.colors(dark).destructive
     val inverse = if (dark) CouiPresets.Light else CouiPresets.Dark
+    val accentContainer = coui.accent.copy(alpha = 0.12f).compositeOver(card)
     return copy(
-        primaryContainer = primary.copy(alpha = 0.12f).compositeOver(card),
-        onPrimaryContainer = onSurface,
-        secondaryContainer = surfaceContainerHigh,
-        onSecondaryContainer = onSurface,
-        tertiaryContainer = primary.copy(alpha = 0.12f).compositeOver(card),
-        onTertiaryContainer = onSurface,
+        primary = coui.accentOnSurface,
+        onPrimary = coui.onAccent,
+        primaryContainer = accentContainer,
+        onPrimaryContainer = coui.onSurface,
+        inversePrimary = inverse.accentOnSurface,
+        secondary = coui.onSurfaceVariant,
+        onSecondary = coui.surface,
+        secondaryContainer = coui.container,
+        onSecondaryContainer = coui.onSurface,
+        tertiary = coui.accentOnSurface,
+        onTertiary = coui.onAccent,
+        tertiaryContainer = accentContainer,
+        onTertiaryContainer = coui.onSurface,
+        primaryFixed = accentContainer,
+        primaryFixedDim = coui.accent,
+        onPrimaryFixed = coui.onSurface,
+        onPrimaryFixedVariant = coui.onSurfaceVariant,
+        secondaryFixed = coui.container,
+        secondaryFixedDim = card,
+        onSecondaryFixed = coui.onSurface,
+        onSecondaryFixedVariant = coui.onSurfaceVariant,
+        tertiaryFixed = accentContainer,
+        tertiaryFixedDim = coui.accent,
+        onTertiaryFixed = coui.onSurface,
+        onTertiaryFixedVariant = coui.onSurfaceVariant,
         background = background,
         onBackground = onSurface,
         surface = surface,
@@ -273,7 +296,7 @@ fun ItosTemplateTheme(
     val baseScheme = themeColors.colorScheme
     val darkTheme = themeColors.darkTheme
     val couiColors = remember(baseScheme) { baseScheme.toItosCouiColorScheme() }
-    val materialScheme = remember(baseScheme, darkTheme) { baseScheme.toItosMaterialScheme(darkTheme) }
+    val materialScheme = remember(baseScheme, darkTheme, couiColors) { baseScheme.toItosMaterialScheme(darkTheme, couiColors) }
     val textStyles = rememberItosTextStyles()
     // 参考 CouiMaterial3Style.themeDefaults：Kit 的 body/label/menuItem 与对话框字体族都从宿主字阶派生。
     val couiTypography = remember {

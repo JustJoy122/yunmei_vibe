@@ -4,10 +4,16 @@
  *
  * 本文件属于 COUI-Itos 引擎（实验）。
  *
- * 首页的 Itos 实现：结构对齐 Material 版（状态 Banner → 开门 → 打卡 → 取码），
- * 但容器、进度环与文字全部换成 Itos 引擎的组件与配色。
- * 开门/打卡/取码合并进同一个 `AppCard` 卡片组，卡片间距与行间分隔线
- * 分别交给 `AppCard`（左右 16、下 16）与卡片组容器。
+ * 首页的 Itos 实现：结构与配色对齐参考 KernelSU-ItosEO `HomeCoui.kt`
+ * （`StatusCard` 的语义容器色 Surface + Kit 官方 `Item` 行 + 行间 `Divider`）：
+ *   - 状态卡：就绪走 `secondaryContainer`，未就绪走 `errorContainer`（文字色取主题映射的
+ *     `onSecondaryContainer` / `onErrorContainer`，等价于参考的 `contentColorFor`），
+ *     容器由 `Surface` 提供，行由 Kit `Item` 提供
+ *     （标题 + 摘要 + 尾部箭头/图标）；不再调用 Miuix 的 `LockStatusCardMiuix`；
+ *   - 开门 / 打卡 / 取码：一个无标题的 Kit `Group`，行间 `Divider`；打卡、取码走
+ *     Kit `Item`，开门进度区保留 `ItosBasicComponent` 点击反馈 + `ItosCompleteState`；
+ *   - 页内节奏：内容 Column `spacedBy(13.dp)`，组左右 16dp、底部 13dp
+ *     （与参考 `CouiListGroup` 的 `padding(start=16,end=16,bottom=13)` 等价）。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.home
@@ -19,8 +25,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,8 +38,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,45 +49,61 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import com.itos.coui.icon.Icon as KitIcon
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider as KitDivider
+import com.itos.coui.layout.Group as KitGroup
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.scroll.couiVerticalScroll
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.AppHaptics
 import com.yunmei.vibe.core.HapticType
-import com.yunmei.vibe.ui.component.common.AppCard
+import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import com.yunmei.vibe.ui.engine.coui.itos.ItosBasicComponent
+import com.yunmei.vibe.ui.engine.coui.itos.ItosCardShape
 import com.yunmei.vibe.ui.engine.coui.itos.ItosCompleteState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosCompleteStateType
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
-import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
-import com.yunmei.vibe.ui.engine.coui.itos.ItosRoundCorner
 import com.yunmei.vibe.ui.engine.coui.itos.ItosScreenTemplate
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
+import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.screen.home.HomeActions
 import com.yunmei.vibe.ui.screen.home.HomeUiState
-import com.yunmei.vibe.ui.screen.home.LockStatusCardMiuix
 import com.yunmei.vibe.ui.screen.home.UnlockResult
 import com.yunmei.vibe.ui.screen.home.signLocationLabel
+
+// 参考 HomeCoui.kt:170 / CouiList.kt：卡片间纵向 13dp；SettingsCoui 组外 padding(start=16,end=16,bottom=13)。
+private val ContentGap = 13.dp
+private val GroupHorizontalPadding = 16.dp
+private val GroupBottomSpacing = 13.dp
 
 /**
  * 首页的 Itos 渲染。
  *
  * 与 Material 版保持同一信息结构（状态 Banner → 开门 → 打卡 → 取码）。
- * 普通卡片走 [AppCard]；状态 Banner 复用 Miuix 的 LockStatusCardMiuix（与 Miuix 版同一套样式），
- * 进度环用 Canvas 自绘，颜色取强调色。
+ * 状态 Banner 用参考 HomeCoui.kt:166-292 的语义容器色 Surface + Kit Item 行；
+ * 开门 / 打卡 / 取码共用一个无标题的 Kit Group（参考 SettingsCoui.kt:76-99 的行节奏）。
  */
 @Composable
 fun HomePagerItos(
@@ -86,11 +111,8 @@ fun HomePagerItos(
     actions: HomeActions,
     bottomInnerPadding: Dp,
 ) {
-    val topBar = rememberAppTopBarState()
-
     ItosScreenTemplate(
         title = stringResource(R.string.app_name),
-        topBar = topBar,
         extraBottomPadding = bottomInnerPadding,
         // 打卡确认弹窗组合在模板内部的 overlay 槽里：弹层宿主在模板内部，
         // 写在模板外就找不到宿主，点了不会显示。
@@ -125,40 +147,169 @@ fun HomePagerItos(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .couiVerticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current),
+            verticalArrangement = Arrangement.spacedBy(ContentGap),
         ) {
-            // Banner 用 Miuix 原生实现（用户拍板的回退样式），它自己铺满父宽度，
-            // 外层要补齐和 AppCard 一致的左右 16dp 与底部 16dp，否则会顶到屏幕边缘。
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
-            ) {
-                LockStatusCardMiuix(state = state, actions = actions, dynamicColor = true)
+            // 状态卡：外层只补左右 16dp（参考 HomeCoui 的卡片左右边距），纵向节奏交给 spacedBy(13dp)。
+            Box(modifier = Modifier.padding(horizontal = GroupHorizontalPadding)) {
+                ItosLockStatusCard(state = state, actions = actions)
             }
-            // 开门/打卡/取码共用一个 AppCard 卡片组。key 保持稳定：
-            // unlock 恒有，sign/code 只在对应按钮出现时加入，条件行增减不会错位，
-            // 其它行的交互状态与动画子树也不会被重建。分隔线由卡片组负责：
-            // 三行都走 ItosBasicComponent（官方行语义），组才会在 Head/Middle 行下方画线。
-            AppCard {
-                item(key = "unlock") { ItosUnlockCard(state = state, actions = actions) }
+            // 开门 / 打卡 / 取码共用一个无标题的 Kit Group 卡片组。
+            // 行间用 KitDivider（默认 startIndent = rowPadding 16dp，与行内 16dp 文字起点一致）。
+            ItosGroup {
+                ItosUnlockCard(state = state, actions = actions)
                 if (state.showSignButton) {
-                    item(key = "sign") { ItosSignCard(state = state, actions = actions) }
+                    KitDivider()
+                    ItosSignCard(state = state, actions = actions)
                 }
                 if (state.showCodeButton) {
-                    item(key = "code") { ItosCodeCard(state = state, actions = actions) }
+                    KitDivider()
+                    ItosCodeCard(state = state, actions = actions)
                 }
             }
         }
     }
 }
 
+// ---------------------------------------------------------------------------
+// 状态卡（参考 HomeCoui.kt:166-292 StatusCard + ManagerPlainListItem）
+// ---------------------------------------------------------------------------
+
 /**
- * 开门行：未设置默认门锁时整行禁用，外层卡片由 [AppCard] 统一提供。
+ * 首页状态卡：语义容器色（就绪 secondaryContainer / 未就绪 errorContainer）的 Surface
+ * 包一个 Kit 官方 `Item` 行；语义与旧 Miuix Banner 一致：
+ *   - 已设默认门锁：标题 home_status_ready_title，摘要 学校名，底部 门锁名（label/mac），点进门锁详情；
+ *   - 无门锁 / 未设默认：标题对应状态，摘要为下一步动作文案，尾部箭头，点进门锁页。
+ */
+@Composable
+private fun ItosLockStatusCard(
+    state: HomeUiState,
+    actions: HomeActions,
+    modifier: Modifier = Modifier,
+) {
+    val ready = state.defaultLock != null
+    val default = state.defaultLock
+    val containerColor = if (ready) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.errorContainer
+    }
+    // 与参考 contentColorFor(containerColor) 等价：Itos 主题把 onSecondaryContainer 映射为
+    // onSurface、onErrorContainer 映射为 error 色（见 ItosTheme.kt 的 toItosMaterialScheme）。
+    val contentColor = if (ready) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onErrorContainer
+    }
+
+    val title: String
+    val subtitle: String?
+    val footer: String?
+    val icon: ImageVector
+    val onClick: () -> Unit
+    when {
+        default != null -> {
+            title = stringResource(R.string.home_status_ready_title)
+            subtitle = default.schoolName.ifBlank {
+                UnitCodes.name(default.schoolNo) ?: default.schoolNo
+            }.takeIf { it.isNotBlank() }
+            footer = default.label.ifBlank { default.mac }.takeIf { it.isNotBlank() }
+            icon = ItosIcons.Ok
+            onClick = { actions.onOpenDetail(default) }
+        }
+
+        state.lockCount == 0 -> {
+            title = stringResource(R.string.home_status_empty_title)
+            subtitle = stringResource(R.string.home_status_add_action)
+            footer = null
+            icon = ItosIcons.Report
+            onClick = actions.onOpenLocks
+        }
+
+        else -> {
+            title = stringResource(R.string.home_status_no_default_title)
+            subtitle = stringResource(R.string.home_status_set_default_action)
+            footer = null
+            icon = ItosIcons.Report
+            onClick = actions.onOpenLocks
+        }
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = ItosCardShape,
+        color = containerColor,
+        contentColor = contentColor,
+        onClick = onClick,
+    ) {
+        KitItem(
+            modifier = Modifier.fillMaxWidth(),
+            icon = {
+                KitIcon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    modifier = Modifier.size(CouiPageDefaults.iconSize),
+                    tint = contentColor,
+                )
+            },
+            title = {
+                KitText(
+                    text = title,
+                    kind = CouiTextKind.ItemTitle,
+                    color = contentColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            summary = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    subtitle?.let { line ->
+                        KitText(
+                            text = line,
+                            kind = CouiTextKind.ItemSummary,
+                            color = contentColor.copy(alpha = 0.7f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    footer?.let { line ->
+                        KitText(
+                            text = line,
+                            kind = CouiTextKind.ItemSummary,
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            },
+            // 参考 StatusCard 的右侧槽位（workingMode 标签 / 动作按钮）；云莓未就绪态的语义
+            // 等价物是旧 Banner 的 "可点进" 箭头（参考 HomeCoui.kt:212-222 的 trailing 槽）。
+            trailing = {
+                if (!ready) {
+                    KitIcon(
+                        imageVector = ItosIcons.ChevronForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = contentColor,
+                    )
+                }
+            },
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 开门行
+// ---------------------------------------------------------------------------
+
+/**
+ * 开门行：未设置默认门锁时整行禁用。
  *
  * 进行中显示进度环；拿到终态后切到 Itos [ItosCompleteState] 播一次成功/失败动画。
  * 整行可点，点击即重试 —— 重试时 ViewModel 把 `lastResult` 清回 None，于是又回到进度环。
+ * 大号进度区没有对应的 Kit 行形态，保留 [ItosBasicComponent]（官方点击反馈 + 无指示器）。
  */
 @Composable
 private fun ItosUnlockCard(
@@ -168,9 +319,6 @@ private fun ItosUnlockCard(
     val enabled = state.defaultLock != null
     val context = LocalContext.current
 
-    // 卡片组只给登记到列表行语义的行画分隔线；登记入口是 ItosBasicComponent。
-    // 裸 Column 收不到，所以整行改用 ItosBasicComponent 自由内容重载，
-    // 由它负责点击反馈与行位置；insideMargin 的起始 16dp 也是分隔线的起点。
     ItosBasicComponent(
         insideMargin = PaddingValues(horizontal = 16.dp),
         enabled = enabled,
@@ -289,7 +437,11 @@ private fun ItosProgressRing(progress: Float) {
     }
 }
 
-/** 打卡行：标题 + 状态徽章，副标题给时段/已打时间与定位方式；外层卡片由 [AppCard] 统一提供。 */
+// ---------------------------------------------------------------------------
+// 打卡行 / 取码行（Kit Item 行）
+// ---------------------------------------------------------------------------
+
+/** 打卡行：Kit Item——图标 + 标题（+ 状态徽章）+ 摘要（时段 / 已打时间与定位方式）。 */
 @Composable
 private fun ItosSignCard(
     state: HomeUiState,
@@ -299,6 +451,7 @@ private fun ItosSignCard(
     val scheme = ItosTheme.colorScheme
     val context = LocalContext.current
     val status = state.signStatus
+    val titleColor = if (enabled) scheme.labelPrimary else scheme.labelTertiary
 
     val windowText = when {
         status == null -> null
@@ -311,25 +464,32 @@ private fun ItosSignCard(
         else -> null
     }
 
-    ItosRow(
-        enabled = enabled,
-        onClick = {
-            AppHaptics.perform(context, HapticType.TAP)
-            actions.onSign()
-        },
-        icon = ItosIcons.Location,
-        titleContent = {
-            ItosText(
-                text = stringResource(R.string.unlock_sign),
-                style = ItosTheme.textStyles.bodyL,
-                color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
+    KitItem(
+        modifier = Modifier.fillMaxWidth(),
+        icon = {
+            KitIcon(
+                imageVector = ItosIcons.Location,
+                contentDescription = null,
+                modifier = Modifier.size(CouiPageDefaults.iconSize),
+                tint = titleColor,
             )
-            if (status != null) {
-                Spacer(Modifier.width(8.dp))
-                ItosBadge(signed = status.signed, enabled = enabled)
+        },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                KitText(
+                    text = stringResource(R.string.unlock_sign),
+                    modifier = Modifier.weight(1f, fill = false),
+                    kind = CouiTextKind.ItemTitle,
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (status != null) {
+                    ItosBadge(signed = status.signed, enabled = enabled)
+                }
             }
         },
-        supporting = {
+        summary = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 windowText?.let {
                     ItosMeta(icon = ItosIcons.Timer, text = it, enabled = enabled)
@@ -343,10 +503,18 @@ private fun ItosSignCard(
                 )
             }
         },
+        onClick = if (enabled) {
+            {
+                AppHaptics.perform(context, HapticType.TAP)
+                actions.onSign()
+            }
+        } else {
+            null
+        },
     )
 }
 
-/** 取码行：点一下向服务端要一个当前可用的开门密码；外层卡片由 [AppCard] 统一提供。 */
+/** 取码行：Kit Item——图标 + 标题 + 摘要（取到的码 / 错误 / 提示，颜色区分状态）。 */
 @Composable
 private fun ItosCodeCard(
     state: HomeUiState,
@@ -355,25 +523,31 @@ private fun ItosCodeCard(
     val enabled = state.defaultLock != null
     val scheme = ItosTheme.colorScheme
     val context = LocalContext.current
+    val titleColor = if (enabled) scheme.labelPrimary else scheme.labelTertiary
 
-    ItosRow(
-        enabled = enabled,
-        onClick = {
-            AppHaptics.perform(context, HapticType.TAP)
-            actions.onGetCode()
-        },
-        icon = ItosIcons.Lock,
-        titleContent = {
-            ItosText(
-                text = stringResource(R.string.unlock_get_code),
-                style = ItosTheme.textStyles.bodyL,
-                color = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
+    KitItem(
+        modifier = Modifier.fillMaxWidth(),
+        icon = {
+            KitIcon(
+                imageVector = ItosIcons.Lock,
+                contentDescription = null,
+                modifier = Modifier.size(CouiPageDefaults.iconSize),
+                tint = titleColor,
             )
         },
-        supporting = {
-            ItosText(
+        title = {
+            KitText(
+                text = stringResource(R.string.unlock_get_code),
+                kind = CouiTextKind.ItemTitle,
+                color = titleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        summary = {
+            KitText(
                 text = state.code ?: state.codeError ?: stringResource(R.string.unlock_code_hint),
-                style = ItosTheme.textStyles.bodyS,
+                kind = CouiTextKind.ItemSummary,
                 color = when {
                     state.codeError != null -> scheme.error
                     state.code != null -> scheme.primary
@@ -383,87 +557,61 @@ private fun ItosCodeCard(
                 overflow = TextOverflow.Ellipsis,
             )
         },
+        onClick = if (enabled) {
+            {
+                AppHaptics.perform(context, HapticType.TAP)
+                actions.onGetCode()
+            }
+        } else {
+            null
+        },
     )
 }
 
-/**
- * Itos 的行：图标 + 标题 + 副标题，整行可点。
- *
- * 外层走 [ItosBasicComponent] 自由内容重载：卡片组只给 `ItosBasicComponent` 行画分隔线，
- * 裸 `Row` 不登记列表行语义，组里永远不会为它画线。
- *
- * 图标不交给 `startAction`：官方只在 `startAction == null && !hasEnd` 时把 `dividerStart`
- * 设为 `insideMargin` 的起始；给了 `startAction` 时起点会推到
- * 「insideMargin 起始 + 图标宽 + StartActionSpacing」，
- * 导致开门行与打卡/取码行的线起点不一致。这里把图标放进 content 的 Row：图标 22dp +
- * 间距 16dp，文字起点、行高与点击区不变，分隔线从卡片左 16dp（insideMargin start）起。
- */
-@Composable
-private fun ItosRow(
-    enabled: Boolean,
-    onClick: () -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    titleContent: @Composable () -> Unit,
-    supporting: @Composable () -> Unit,
-) {
-    val scheme = ItosTheme.colorScheme
-    ItosBasicComponent(
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        enabled = enabled,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ItosIcon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (enabled) scheme.labelPrimary else scheme.labelTertiary,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) { titleContent() }
-                Box(modifier = Modifier.padding(top = 3.dp)) { supporting() }
-            }
-        }
-    }
-}
+// ---------------------------------------------------------------------------
+// 小徽章 / 元信息小字
+// ---------------------------------------------------------------------------
 
-/** 打卡状态小徽章：已打卡走强调色，未打卡走中性面。 */
+/**
+ * 打卡状态小徽章：参考 ItosEO `StatusTagCoui.kt:15-39` 的原样组合——
+ * `CouiShape(6.dp)` 底 + `labelSmallEmphasized` + 内边距 4/2dp + 右外边距 4dp。
+ * 已打卡走强调色底，未打卡走中性面。
+ */
 @Composable
 private fun ItosBadge(signed: Boolean, enabled: Boolean) {
     val scheme = ItosTheme.colorScheme
     val container = when {
         !enabled -> scheme.container.copy(alpha = 0.5f)
-        signed -> scheme.primary.copy(alpha = 0.15f)
+        signed -> scheme.primary
         else -> scheme.container
     }
     val content = when {
         !enabled -> scheme.labelTertiary
-        signed -> scheme.primary
+        signed -> scheme.onPrimary
         else -> scheme.labelSecondary
     }
     Box(
         modifier = Modifier
-            .background(container, RoundedCornerShape(ItosRoundCorner.Full))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(start = 8.dp, end = 4.dp)
+            .clip(CouiShape(6.dp))
+            .background(container)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
-        ItosText(
+        MaterialText(
             text = stringResource(
                 if (signed) R.string.unlock_sign_badge_signed else R.string.unlock_sign_badge_unsigned
             ),
-            style = ItosTheme.textStyles.caption,
             color = content,
+            style = MaterialTheme.typography.labelSmallEmphasized,
+            maxLines = 1,
         )
     }
 }
 
-/** 副标题里的小图标 + 小字，超出一行省略。 */
+/** 副标题里的小图标 + 小字，超出一行省略；颜色跟随行启用状态。 */
 @Composable
 private fun ItosMeta(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     text: String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -487,4 +635,40 @@ private fun ItosMeta(
             textAlign = TextAlign.Start,
         )
     }
+}
+
+// ---------------------------------------------------------------------------
+// 无标题组（参考 CouiList.kt:63-84 的 CouiListGroup 同款实现）
+// ---------------------------------------------------------------------------
+
+/**
+ * Kit `Group` 自带 16dp 横向外边距与 16dp 组顶距；参考页在组外统一给
+ * `padding(start=16,end=16,bottom=13)` 的节奏，因此用 layout 把内置边距裁掉
+ * （与参考 `CouiListGroup` 逐行等价）。
+ */
+@Composable
+private fun ItosGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    KitGroup(
+        modifier = modifier
+            .padding(
+                start = GroupHorizontalPadding,
+                end = GroupHorizontalPadding,
+                bottom = GroupBottomSpacing,
+            )
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val margin = CouiPageDefaults.horizontalMargin.roundToPx()
+                val top = CouiPageDefaults.groupSpacing.roundToPx()
+                val group = measurable.measure(
+                    constraints.offset(horizontal = margin * 2, vertical = top),
+                )
+                layout(group.width - margin * 2, group.height - top) {
+                    group.placeRelative(-margin, -top)
+                }
+            },
+        content = content,
+    )
 }

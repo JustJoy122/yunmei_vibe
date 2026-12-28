@@ -164,8 +164,7 @@ fun SteppedWarningDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = ItosDialogDefaults.insideMargin.height)
-                            .padding(horizontal = ItosDialogDefaults.insideMargin.width)
-                            .verticalScroll(rememberScrollState()),
+                            .padding(horizontal = ItosDialogDefaults.insideMargin.width),
                     )
                 },
             )

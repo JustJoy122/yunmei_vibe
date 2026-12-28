@@ -5,17 +5,15 @@
  * COUI 主题下的个人中心页。
  *
  * 只读档案 + 本机账号管理：头像块对齐 Material 版（点头像右下角角标换头像），
- * 信息分组统一用 AppCard；账号操作与安全入口用 AppSettingRow（自带右箭头）。
+ * 信息分组统一用 Kit Group/Item；账号操作与安全入口用 AppSettingRow（自带右箭头）。
  * 字段为空时整行/整组不渲染，与另外两套保持一致。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,16 +30,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.Divider as KitDivider
+import com.itos.coui.layout.Group as KitGroup
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.local.StoredUser
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.AppWarningCard
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.component.profile.ProfileAvatar
-import com.yunmei.vibe.ui.engine.coui.itos.ItosBasicComponent
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIconButton
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
@@ -63,12 +66,10 @@ fun ProfileScreenItos(
     actions: ProfileActions,
     overlayContent: @Composable () -> Unit = {},
 ) {
-    val topBar = rememberAppTopBarState()
     val colorScheme = ItosTheme.colorScheme
 
     ItosScreenTemplate(
         title = stringResource(R.string.profile_title),
-        topBar = topBar,
         onBack = actions.onBack,
         overlayContent = overlayContent,
     ) {
@@ -139,28 +140,36 @@ private fun ItosProfileIdentity(
                 contentColor = contentColor,
                 fontSize = 32,
             )
-            Box(
+            // 视觉仍是 24dp 圆形角标；触控区走 ItosIconButton 的 48dp 最小尺寸与按压反馈。
+            ItosIconButton(
+                onClick = onEditAvatar,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = 2.dp, y = 2.dp)
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(ItosTheme.colorScheme.primary)
-                    .clickable(onClick = onEditAvatar),
-                contentAlignment = Alignment.Center,
+                    .offset(x = 14.dp, y = 14.dp),
             ) {
-                ItosIcon(
-                    imageVector = ItosIcons.Photos,
-                    contentDescription = stringResource(R.string.profile_avatar_change),
-                    tint = ItosTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(14.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(ItosTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ItosIcon(
+                        imageVector = ItosIcons.Photos,
+                        contentDescription = stringResource(R.string.profile_avatar_change),
+                        tint = ItosTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
         ItosText(
             text = name.ifBlank { stringResource(R.string.profile_account_entry) },
-            style = ItosTheme.textStyles.headlineS,
+            modifier = Modifier.fillMaxWidth(),
+            style = ItosTheme.textStyles.headlineM,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -168,10 +177,9 @@ private fun ItosProfileIdentity(
 /**
  * 一行「标签 + 值」的只读信息行，值空时由调用方过滤。
  *
- * 用 COUI 的 [ItosBasicComponent] 自由内容重载承载内容：`CardListGroup` 只给
- * `ItosBasicComponent` 行画分割线，裸 `Column` 拿不到，所以这里必须走它。
- * 标签用 `bodyS` + `labelSecondary`，值用 `bodyM` + `labelPrimary`，
- * 与官方 StatusPreference 的字阶关系一致；可选 [onClick] 走整行点击态，不加箭头。
+ * 官方 Kit `Item`：标签放 `ItemSummary`（13sp/400 次要色）在上，值放 `ItemTitle`
+ * （16sp/500 主色）在下——参考页没有「标签 + 值」行，这里按 Kit 两级字阶组合。
+ * 可选 [onClick] 走整行点击态与 Kit 反馈，不加箭头。
  */
 @Composable
 private fun ItosInfoRow(
@@ -179,29 +187,26 @@ private fun ItosInfoRow(
     value: String,
     onClick: (() -> Unit)? = null,
 ) {
-    ItosBasicComponent(
-        insideMargin = PaddingValues(0.dp),
-        onClick = onClick ?: {},
-        enabled = onClick != null,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            ItosText(
+    val colorScheme = ItosTheme.colorScheme
+    KitItem(
+        modifier = Modifier.fillMaxWidth(),
+        title = {
+            KitText(
                 text = label,
-                style = ItosTheme.textStyles.bodyS,
-                color = ItosTheme.colorScheme.labelSecondary,
+                kind = CouiTextKind.ItemSummary,
+                color = colorScheme.labelSecondary,
             )
-            ItosText(
+        },
+        summary = {
+            KitText(
                 text = value,
-                style = ItosTheme.textStyles.bodyM,
-                color = ItosTheme.colorScheme.labelPrimary,
-                modifier = Modifier.padding(top = 2.dp),
+                kind = CouiTextKind.ItemTitle,
+                color = colorScheme.labelPrimary,
             )
-        }
-    }
+        },
+        onClick = onClick,
+        enabled = onClick != null,
+    )
 }
 
 @Composable
@@ -279,23 +284,21 @@ private fun ItosAccountRow(
 
 @Composable
 private fun ItosSecurityGroup(state: ProfileUiState, actions: ProfileActions) {
-    AppCard(title = stringResource(R.string.profile_group_security)) {
-        item {
-            AppSettingRow(
-                title = stringResource(R.string.profile_reset_password),
-                summary = stringResource(R.string.profile_reset_password_summary),
-                icon = ItosIcons.Lock,
-                onClick = actions.onResetPassword,
-            )
-        }
-        item {
-            AppSettingRow(
-                title = stringResource(R.string.profile_destroy_account),
-                summary = stringResource(R.string.profile_destroy_account_summary),
-                icon = ItosIcons.Delete,
-                enabled = !state.destroying,
-                onClick = actions.onDestroyAccount,
-            )
-        }
+    // 带 24dp 前置图标的行，分隔线按参考 SettingsCoui 缩进 16 + 24 + 16 = 56dp。
+    KitGroup(title = stringResource(R.string.profile_group_security)) {
+        AppSettingRow(
+            title = stringResource(R.string.profile_reset_password),
+            summary = stringResource(R.string.profile_reset_password_summary),
+            icon = ItosIcons.Lock,
+            onClick = actions.onResetPassword,
+        )
+        KitDivider(startIndent = 56.dp, endIndent = 16.dp)
+        AppSettingRow(
+            title = stringResource(R.string.profile_destroy_account),
+            summary = stringResource(R.string.profile_destroy_account_summary),
+            icon = ItosIcons.Delete,
+            enabled = !state.destroying,
+            onClick = actions.onDestroyAccount,
+        )
     }
 }

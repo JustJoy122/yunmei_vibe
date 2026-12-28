@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.itos.coui.button.Button as KitButton
+import com.itos.coui.button.CouiButtonColors
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.effect.CouiFloatingRenderer
 import com.itos.coui.effect.couiButtonFeedback
@@ -79,6 +80,14 @@ object ItosRoundCorner {
  * 此时文字/图标回落到主题的 labelPrimary。
  */
 internal val LocalItosContentColor = staticCompositionLocalOf { Color.Unspecified }
+
+/**
+ * 当前组合是否位于 Itos 顶栏（`ItosLargeTopAppBar` 的标题/导航/动作槽）内。
+ * 参考 ItosEO `TopBarBackButton.kt` 的 `LocalManagerCouiToolbar`：只有顶栏里的图标按钮才用
+ * Kit `TopAppBarButton`（它要求顶栏背景源）；正文、列表行等普通位置的同名按钮回退为
+ * 48dp 触控 + 40dp 圆形容器的自绘反馈，避免在正文里采样顶栏材质或被要求 backdrop。
+ */
+internal val LocalItosTopBar = staticCompositionLocalOf { false }
 
 @Composable
 internal fun ProvideItosContentColor(color: Color, content: @Composable () -> Unit) {
@@ -187,8 +196,9 @@ fun ItosIcon(
 
 /**
  * 顶栏/行尾使用的无底色图标按钮。参考 ItosEO `component/coui/TopBarBackButton.kt:50-107`
- * 的 `ManagerTopBarButton`：API 34+ 用官方 `TopAppBarButton`（COUI 材质/按压/轮廓光），
- * 低版本回退为 48dp 触控区 + 40dp 圆形容器 + `couiButtonFeedback` 列表按压反馈。
+ * 的 `ManagerTopBarButton`：仅当位于 Itos 顶栏（[LocalItosTopBar]）且 API 34+ 才用官方
+ * `TopAppBarButton`（COUI 材质/按压/轮廓光）；低版本或正文内回退为 48dp 触控区 + 40dp
+ * 圆形容器 + `couiButtonFeedback` 列表按压反馈。
  */
 @Composable
 fun ItosIconButton(
@@ -199,7 +209,7 @@ fun ItosIconButton(
 ) {
     val scheme = ItosTheme.colorScheme
     val contentColor = if (enabled) scheme.labelPrimary else scheme.labelTertiary
-    if (android.os.Build.VERSION.SDK_INT >= 34) {
+    if (android.os.Build.VERSION.SDK_INT >= 34 && LocalItosTopBar.current) {
         val renderer = remember { runCatching { CouiFloatingRenderer.standalone() }.getOrNull() }
         if (renderer != null) {
             KitTopAppBarButton(
@@ -315,11 +325,20 @@ fun ItosButton(
         colors.containerColor == scheme.primary -> CouiButtonStyle.Primary
         else -> CouiButtonStyle.Secondary
     }
+    // colors 必须显式透传：Kit 的 style 只决定反馈/材质预设，省略 colors 时 Kit 会按 style
+    // 取默认预设（会把自定义的容器/内容/禁用色全部丢掉）。
+    val kitColors = CouiButtonColors(
+        surface = colors.containerColor,
+        content = colors.contentColor,
+        disabledSurface = colors.disabledContainerColor,
+        disabledContent = colors.disabledContentColor,
+    )
     KitButton(
         modifier = modifier.defaultMinSize(minHeight = minHeight),
         onClick = onClick,
         enabled = enabled,
         style = style,
+        colors = kitColors,
         contentPadding = insideMargin,
     ) {
         ProvideItosContentColor(if (enabled) colors.contentColor else colors.disabledContentColor) {

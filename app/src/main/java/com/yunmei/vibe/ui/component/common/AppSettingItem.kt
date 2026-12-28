@@ -56,8 +56,12 @@ fun AppSettingItem(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-        // Kit Switch 自带触感（hapticFeedbackEnabled），行点击不再额外调用 AppHaptics，
-        // 否则一次点击会震两下（与 suqi8 分支的注释约定一致）。
+        // 触感分两条手势路径，互不重叠：
+        // - 直接点/拖开关：手势由 Kit Switch 自己消费，它按 hapticFeedbackEnabled 播触感，
+        //   所以 onCheckedChange 不再调 AppHaptics，否则会震两下；
+        // - 点行内其它位置：由 Kit Item 的 clickable 回调，不经过 Switch 的手势，
+        //   Kit 只认 Switch 自己的 toggleable，这里必须补一次 AppHaptics。
+        val context = androidx.compose.ui.platform.LocalContext.current
         KitItem(
             modifier = modifier,
             title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
@@ -79,7 +83,12 @@ fun AppSettingItem(
                     hapticFeedbackEnabled = hapticScene != null,
                 )
             },
-            onClick = { onCheckedChange(!checked) },
+            onClick = {
+                if (hapticScene != null) {
+                    AppHaptics.perform(context, hapticScene)
+                }
+                onCheckedChange(!checked)
+            },
             enabled = enabled,
         )
         return

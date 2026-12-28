@@ -34,11 +34,8 @@ import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.AppWarningCard
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.navigation.Route
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Visibility
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButton
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButtonDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
@@ -55,7 +52,6 @@ fun LoginScreenItos(
     state: LoginUiState,
     actions: LoginActions,
 ) {
-    val topBar = rememberAppTopBarState()
     val navigator = LocalNavigator.current
 
     // 返回/跳过：多级栈出栈回主界面；登录页孤立在栈底时强清栈，与 Material 版一致。
@@ -69,7 +65,6 @@ fun LoginScreenItos(
 
     ItosScreenTemplate(
         title = stringResource(R.string.login_title),
-        topBar = topBar,
         onBack = backToMain,
         // 登录成功提示由 finishLogin 先发到 UiMessageBus，留给主界面宿主弹出；
         // 登录页自己挂宿主会先消费掉这条消息，返回主界面后便看不到提示。
@@ -82,9 +77,7 @@ fun LoginScreenItos(
             ) {
                 ItosButton(
                     onClick = actions.onLogin,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = !state.loading,
                     colors = ItosButtonDefaults.buttonColorsPrimary(),
                 ) {
@@ -106,8 +99,6 @@ fun LoginScreenItos(
                 .verticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
             state.message?.let { message ->
                 AppWarningCard(
                     message = message,
@@ -185,7 +176,8 @@ fun LoginScreenItos(
             AppCard {
                 item {
                     AppSettingItem(
-                        icon = Icons.Rounded.Visibility,
+                        // 核心 ItosIcons 暂无 Visibility 语义，用已映射的 Unlock（可见/解锁）承接。
+                        icon = ItosIcons.Unlock,
                         title = stringResource(R.string.login_show_password),
                         checked = state.showPassword,
                         onCheckedChange = actions.onToggleShowPassword,

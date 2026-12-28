@@ -5,28 +5,28 @@
  * COUI-ItosEO 引擎下的「交互与手势」页面。
  *
  * 与 *Coui / Material / Miuix 各版共用同一份 UiState/Actions，差别只在骨架与图标：
- * 顶栏走 ItosScreenTemplate（等 ItosTopBar），分组走 AppCard，
+ * 顶栏走 ItosScreenTemplate（Kit LargeTopAppBar 大标题），分组走 AppCard（Kit Group），
  * 行一律用 AppSettingItem / AppSlider / AppDropdown（common 门面按 LocalCouiEngine 分派）。
  *
- * 动态显隐（震动强度、返回动画样式/方向）保留 AnimatedVisibility，但收进 item 内部，
- * 这样卡片边界与分隔线仍由 CardListGroup 统一计算。
+ * 条件显隐（震动强度、返回动画样式/方向）在页面侧按条件注册 item，
+ * 使 AppCard 的 Kit Group 分隔线只画在真正可见的行之间。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.settings
 
 import android.os.Build
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yunmei.vibe.R
 import com.yunmei.vibe.core.HapticType
 import com.yunmei.vibe.ui.animation.predictiveback.PredictiveBackAnimation
@@ -64,8 +64,6 @@ fun InteractionAndGesturesItos(
                 .verticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current),
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
-
             val clearDelayItems = listOf(
                 stringResource(R.string.settings_notification_clear_never),
                 stringResource(R.string.settings_notification_clear_5s),
@@ -77,7 +75,7 @@ fun InteractionAndGesturesItos(
             AppCard(title = stringResource(R.string.settings_interaction_haptics)) {
                 item {
                     AppSettingItem(
-                        icon = ItosIcons.VolumeUp,
+                        icon = ItosIcons.Haptics,
                         title = stringResource(R.string.settings_enable_haptics),
                         summary = stringResource(R.string.settings_enable_haptics_summary),
                         checked = uiState.enableHaptics,
@@ -85,8 +83,9 @@ fun InteractionAndGesturesItos(
                         onCheckedChange = actions.onSetEnableHaptics,
                     )
                 }
-                item {
-                    AnimatedVisibility(visible = uiState.enableHaptics) {
+                if (uiState.enableHaptics) {
+                    item {
+                        var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
                         AppSlider(
                             icon = ItosIcons.Tune,
                             title = stringResource(R.string.settings_haptic_intensity),
@@ -94,9 +93,20 @@ fun InteractionAndGesturesItos(
                             value = uiState.hapticIntensity.toFloat(),
                             valueRange = 0f..100f,
                             valueText = "${uiState.hapticIntensity}%",
+                            onClickValue = { showIntensityDialog = true },
+                            holdDownState = showIntensityDialog,
                             onValueChangeFinished = {
                                 actions.onSetHapticIntensity(it.toInt())
                             },
+                        )
+                        PercentDialogItos(
+                            show = showIntensityDialog,
+                            onDismissRequest = { showIntensityDialog = false },
+                            volumeState = { uiState.hapticIntensity / 100f },
+                            onVolumeChange = { actions.onSetHapticIntensity((it * 100).toInt()) },
+                            title = stringResource(R.string.settings_haptic_intensity),
+                            minPercent = 0,
+                            maxPercent = 100,
                         )
                     }
                 }
@@ -156,8 +166,8 @@ fun InteractionAndGesturesItos(
                         onCheckedChange = actions.onSetEnablePredictiveBack,
                     )
                 }
-                item {
-                    AnimatedVisibility(visible = uiState.enablePredictiveBack) {
+                if (uiState.enablePredictiveBack) {
+                    item {
                         AppDropdown(
                             icon = ItosIcons.File,
                             title = stringResource(R.string.settings_predictive_back_animation),
@@ -169,11 +179,10 @@ fun InteractionAndGesturesItos(
                         )
                     }
                 }
-                item {
-                    AnimatedVisibility(
-                        visible = uiState.enablePredictiveBack &&
-                            currentAnimation == PredictiveBackAnimation.SCALE
-                    ) {
+                if (uiState.enablePredictiveBack &&
+                    currentAnimation == PredictiveBackAnimation.SCALE
+                ) {
+                    item {
                         AppDropdown(
                             icon = ItosIcons.ConvertFile,
                             title = stringResource(R.string.settings_predictive_back_direction),
@@ -227,8 +236,6 @@ fun InteractionAndGesturesItos(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

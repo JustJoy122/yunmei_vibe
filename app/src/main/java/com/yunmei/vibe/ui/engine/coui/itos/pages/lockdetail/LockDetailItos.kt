@@ -1,66 +1,85 @@
 /*
  * 云莓氛围 (YunmeiVibe)
+ * Copyright (C) 2026 JustJoy
  *
  * 本文件属于 COUI-Itos 引擎（实验）。
  * 与 Material / Miuix 版共享 UiState、ViewModel 与动作回调，只替换渲染层。
+ *
+ * COUI-ItosEO 引擎下的门锁详情页。
+ *
+ * 参考 ItosEO 没有对应页面（云莓特有），按参考页面的通用规则组合：
+ *   - ItosScreenTemplate 提供 LargeTopAppBar + backdrop + 底部安全区，正文用 COUI `couiVerticalScroll`；
+ *   - 三组（操作 / 分享 / 信息）都是**无分组标题**的 Kit Group，左右 16dp、底距 13dp，
+ *     组与组之间同为 13dp 节奏（对齐参考 `SettingsCoui.kt:76-128` 的分段写法）；
+ *   - 开关行、跳转行、信息行、危险行一律 Kit `Item`：标题 ItemTitle / 摘要 ItemSummary / 图标 24dp；
+ *   - 有图标行的分割线从图标右侧文字列起（56dp = rowPadding 16 + iconSize 24 + iconSpacing 16，
+ *     对齐参考 `SettingsCoui.kt:46-47`）；无图标的纯文本信息行用默认 16dp；
+ *   - 删除行是 Kit Item 红字 + 红图标，**没有**参考不存在的右箭头；
+ *   - 信息行按参考 `HomeCoui.kt:364-398` InfoCardItem 的“标题上、值下”两行式；
+ *   - 二维码弹窗容器走 Kit 对话框（ItosAlertDialog）；两个动作里“分享”是唯一主按钮，
+ *     “复制链接”是次按钮（对齐 `SingleSelectDialogCoui.kt:42-51` 的单主按钮层级）。
+ * 业务字段、文案、回调与其它引擎保持一致。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.lockdetail
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.icon.Icon as KitIcon
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider as KitDivider
+import com.itos.coui.layout.Group as KitGroup
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.scroll.couiVerticalScroll
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as KitText
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
-import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppSettingItem
 import com.yunmei.vibe.ui.component.common.AppSettingRow
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
 import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
-import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
-import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.engine.coui.itos.ItosScreenTemplate
-import com.yunmei.vibe.ui.engine.coui.itos.ItosStatusPreference
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
-import com.itos.coui.dialog.CouiDialogAction
+import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.screen.lockdetail.LockDetailActions
 import com.yunmei.vibe.ui.screen.lockdetail.locationTextOf
 import com.yunmei.vibe.ui.screen.lockdetail.protocolTextOf
 import com.yunmei.vibe.ui.screen.lockdetail.rememberShareQrImage
 
+private val ContentGap = 13.dp
+private val GroupHorizontalPadding = 16.dp
+private val GroupBottomSpacing = 13.dp
+// 参考 SettingsCoui.kt:46-47：分割线从图标右侧的文字列起。
+private val IconRowDividerStartIndent = 56.dp
+
 /**
  * 门锁详情（Itos 分支）。
- *
- * 三组卡的字段与另外两套完全一致，只是：
- * - 「设为默认」用 [AppSettingItem]（开关）；
- * - 「删除」自绘一行，标题与图标用 `error` 色（[AppSettingRow] 不支持着色）；
- * - 「生成二维码」走 [ItosAlertDialog]（统一中间件，材质与按钮条不再单独拼装）。
  */
 @Composable
 internal fun LockDetailScreenItos(
@@ -72,8 +91,6 @@ internal fun LockDetailScreenItos(
     onBack: () -> Unit,
     actions: LockDetailActions,
 ) {
-    val topBar = rememberAppTopBarState()
-    val colorScheme = ItosTheme.colorScheme
     val unknownText = stringResource(R.string.lock_label_unknown)
     val unitName = lock.schoolName.ifBlank { UnitCodes.format(lock.schoolNo) }
     val lockNoText = lock.mac.ifBlank { lock.lockNo }
@@ -82,7 +99,6 @@ internal fun LockDetailScreenItos(
 
     ItosScreenTemplate(
         title = lock.label.ifBlank { stringResource(R.string.home_status_empty_title) },
-        topBar = topBar,
         onBack = onBack,
         // 二维码弹窗组合在模板内部的 overlay 槽里：弹层宿主在模板内部，
         // 写在模板外就找不到宿主，点了不会显示。
@@ -99,234 +115,224 @@ internal fun LockDetailScreenItos(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .couiVerticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current),
+            verticalArrangement = Arrangement.spacedBy(ContentGap),
         ) {
             // 第一组「操作」：设为默认 / AES 密钥 / 删除。
-            AppCard(title = stringResource(R.string.lock_detail_actions_group)) {
-                item {
-                    AppSettingItem(
-                        icon = ItosIcons.Favorites,
-                        title = stringResource(R.string.locks_set_default),
-                        checked = isDefault,
-                        onCheckedChange = actions.onSetDefault,
-                    )
-                }
+            ItosGroup {
+                AppSettingItem(
+                    icon = ItosIcons.Favorites,
+                    title = stringResource(R.string.locks_set_default),
+                    checked = isDefault,
+                    onCheckedChange = actions.onSetDefault,
+                )
                 if (lock.aesSupport == true) {
-                    item {
-                        AppSettingRow(
-                            title = stringResource(R.string.lock_detail_aes_key),
-                            summary = stringResource(
-                                if (lock.customAesKey.isNullOrBlank()) {
-                                    R.string.lock_detail_aes_key_unset
-                                } else {
-                                    R.string.lock_detail_aes_key_configured
-                                }
-                            ),
-                            icon = ItosIcons.Lock,
-                            onClick = actions.onShowAesKey,
-                        )
-                    }
-                }
-                item {
-                    // 分隔线由卡片组统一绘制，这里再画一条会变成双线。
-                    DestructiveRow(
-                        text = stringResource(R.string.locks_delete),
-                        icon = ItosIcons.Delete,
-                        color = colorScheme.error,
-                        onClick = actions.onDelete,
+                    KitDivider(startIndent = IconRowDividerStartIndent)
+                    AppSettingRow(
+                        icon = ItosIcons.Lock,
+                        title = stringResource(R.string.lock_detail_aes_key),
+                        summary = stringResource(
+                            if (lock.customAesKey.isNullOrBlank()) {
+                                R.string.lock_detail_aes_key_unset
+                            } else {
+                                R.string.lock_detail_aes_key_configured
+                            },
+                        ),
+                        onClick = actions.onShowAesKey,
                     )
                 }
+                KitDivider(startIndent = IconRowDividerStartIndent)
+                ItosDestructiveRow(
+                    text = stringResource(R.string.locks_delete),
+                    icon = ItosIcons.Delete,
+                    onClick = actions.onDelete,
+                )
             }
 
-            // 第二组「分享」：系统分享 / 复制链接 / 生成二维码。
-            AppCard(title = stringResource(R.string.lock_detail_share_group)) {
-                item {
-                    AppSettingRow(
-                        title = stringResource(R.string.lock_detail_share),
-                        icon = ItosIcons.Share,
-                        onClick = actions.onShare,
-                    )
-                }
-                item {
-                    AppSettingRow(
-                        title = stringResource(R.string.lock_detail_copy_link),
-                        icon = ItosIcons.Copy,
-                        onClick = actions.onCopyLink,
-                    )
-                }
-                item {
-                    AppSettingRow(
-                        title = stringResource(R.string.lock_detail_generate_qr),
-                        icon = ItosIcons.Scan,
-                        onClick = onToggleQr,
-                    )
-                }
+            // 第二组「分享」：分享 / 复制链接 / 生成二维码。
+            ItosGroup {
+                AppSettingRow(
+                    icon = ItosIcons.Share,
+                    title = stringResource(R.string.lock_detail_share),
+                    onClick = actions.onShare,
+                )
+                KitDivider(startIndent = IconRowDividerStartIndent)
+                AppSettingRow(
+                    icon = ItosIcons.Copy,
+                    title = stringResource(R.string.lock_detail_copy_link),
+                    onClick = actions.onCopyLink,
+                )
+                KitDivider(startIndent = IconRowDividerStartIndent)
+                AppSettingRow(
+                    icon = ItosIcons.Scan,
+                    title = stringResource(R.string.lock_detail_generate_qr),
+                    onClick = onToggleQr,
+                )
             }
 
-            // 第三组「信息」：字段为空时整行不出现。
-            //
-            // 卡片组会在每个 Head / Middle 行下方画一条分隔线（起点对齐标题、终点距卡片边
-            // 固定内缩），并且「不是列表行语义的行不画线」，官方也明确写着「不要自己加 HorizontalDivider」。
-            //
-            // 所以这一组之前没有横线的唯一原因：所有 InfoRow 被塞进了**同一个** `item {}`，
-            // 对卡片组来说这只是「一行」，自然没有行间分割线。
-            // 拆成一行一个 item（且行内是 ItosStatusPreference，属于列表行语义）即可。
-            val infoRows: List<InfoItem> = buildList {
+            // 第三组「信息」：字段与另外两套完全一致，值放在标题下方（参考 InfoCardItem）。
+            val infoRows = buildList {
                 val battery = lock.lockElectricity
                 val updated = lock.updateTime
-                if (battery != null || !updated.isNullOrBlank()) {
-                    add(
-                        InfoItem(
-                            key = "battery",
-                            title = stringResource(R.string.lock_detail_battery),
-                            value = (battery?.let { "$it%" } ?: unknownText) +
-                                if (updated.isNullOrBlank()) {
-                                    ""
-                                } else {
-                                    " · " + stringResource(R.string.unlock_battery_updated, updated)
-                                },
-                        )
-                    )
+                if (battery != null || !updated.isNullOrEmpty()) {
+                    val batteryValue = battery?.let { "$it%" } ?: unknownText
+                    val value = if (!updated.isNullOrEmpty()) {
+                        batteryValue + " · " + stringResource(R.string.unlock_battery_updated, updated)
+                    } else {
+                        batteryValue
+                    }
+                    add(InfoItem(key = "battery", title = stringResource(R.string.lock_detail_battery), value = value))
                 }
                 if (unitName.isNotBlank()) {
-                    add(InfoItem("school", stringResource(R.string.lock_detail_school), unitName))
+                    add(InfoItem(key = "school", title = stringResource(R.string.lock_detail_school), value = unitName))
                 }
                 if (locationText.isNotBlank()) {
-                    add(InfoItem("location", stringResource(R.string.lock_detail_location), locationText))
+                    add(InfoItem(key = "location", title = stringResource(R.string.lock_detail_location), value = locationText))
                 }
-                add(InfoItem("protocol", stringResource(R.string.lock_detail_protocol), protocolText))
+                add(InfoItem(key = "protocol", title = stringResource(R.string.lock_detail_protocol), value = protocolText))
                 if (lock.lockTypeName.isNotBlank()) {
-                    add(InfoItem("type", stringResource(R.string.lock_detail_type_name), lock.lockTypeName))
+                    add(InfoItem(key = "type", title = stringResource(R.string.lock_detail_type_name), value = lock.lockTypeName))
                 }
                 if (lockNoText.isNotBlank()) {
-                    add(InfoItem("lockNo", stringResource(R.string.lock_detail_lock_no), lockNoText))
+                    add(InfoItem(key = "lockNo", title = stringResource(R.string.lock_detail_lock_no), value = lockNoText))
                 }
                 if (lock.serviceUuid.isNotBlank()) {
-                    add(
-                        InfoItem(
-                            key = "serviceUuid",
-                            title = stringResource(R.string.lock_detail_service_uuid),
-                            value = lock.serviceUuid,
-                            stacked = true,
-                        )
-                    )
+                    add(InfoItem(key = "serviceUuid", title = stringResource(R.string.lock_detail_service_uuid), value = lock.serviceUuid))
                 }
                 if (lock.writeUuid.isNotBlank()) {
-                    add(
-                        InfoItem(
-                            key = "writeUuid",
-                            title = stringResource(R.string.lock_detail_write_uuid),
-                            value = lock.writeUuid,
-                            stacked = true,
-                        )
-                    )
+                    add(InfoItem(key = "writeUuid", title = stringResource(R.string.lock_detail_write_uuid), value = lock.writeUuid))
                 }
                 if (lock.usernameMd5.isNotBlank()) {
+                    val accountState = stringResource(
+                        if (accountSaved) R.string.lock_detail_account_saved else R.string.lock_detail_account_unsaved,
+                    )
                     add(
                         InfoItem(
                             key = "userHash",
                             title = stringResource(R.string.lock_detail_user_hash),
-                            value = lock.usernameMd5 + " · " + stringResource(
-                                if (accountSaved) {
-                                    R.string.lock_detail_account_saved
-                                } else {
-                                    R.string.lock_detail_account_unsaved
-                                }
-                            ),
-                        )
+                            value = lock.usernameMd5 + " · " + accountState,
+                        ),
                     )
                 }
             }
-            AppCard(title = stringResource(R.string.lock_detail_info_group)) {
-                infoRows.forEach { row ->
-                    item(key = row.key) {
-                        if (row.stacked) {
-                            InfoRowStacked(title = row.title, value = row.value)
-                        } else {
-                            InfoRow(title = row.title, value = row.value)
+            if (infoRows.isNotEmpty()) {
+                ItosGroup {
+                    infoRows.forEachIndexed { index, row ->
+                        if (index > 0) {
+                            KitDivider()
                         }
+                        ItosInfoRow(item = row)
                     }
                 }
             }
-
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
-/** 一行「标签 + 取值」；[stacked] 为 true 时取值换行展示（UUID 这类长串）。 */
 private data class InfoItem(
     val key: String,
     val title: String,
     val value: String,
-    val stacked: Boolean = false,
 )
 
-@Composable
-private fun InfoRow(title: String, value: String) {
-    // 「标签 + 取值」对应引擎的状态偏好行。
-    ItosStatusPreference(
-        title = title,
-        status = value,
-    )
-}
-
 /**
- * 两行版信息行：标题在上、取值在下并允许换行。
- *
- * [InfoRow] 用的是 [ItosStatusPreference]，取值固定在右侧单行，36 字符的 UUID 会被截断，
- * 因此 UUID 这类长值改用本函数（用 [ItosStatusPreference] 的 `bottomAction` 槽承载取值，
- * 保持行内边距与分隔线一致）。
+ * 信息行：参考 `HomeCoui.kt:364-398` InfoCardItem —— Kit `Item`，label 在上（ItemTitle），
+ * value 在下（ItemSummary），无图标、无点击。长值（UUID、哈希）自然换行。
  */
 @Composable
-private fun InfoRowStacked(title: String, value: String) {
-    ItosStatusPreference(
-        title = title,
-        status = "",
-        bottomAction = {
-            ItosText(
-                text = value,
-                style = ItosTheme.textStyles.bodyS,
-                color = ItosTheme.colorScheme.labelSecondary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+private fun ItosInfoRow(item: InfoItem) {
+    val colorScheme = ItosTheme.colorScheme
+    KitItem(
+        modifier = Modifier.fillMaxWidth(),
+        title = {
+            KitText(
+                text = item.title,
+                kind = CouiTextKind.ItemTitle,
+                color = colorScheme.labelPrimary,
+            )
+        },
+        summary = {
+            KitText(
+                text = item.value,
+                kind = CouiTextKind.ItemSummary,
+                color = colorScheme.labelSecondary,
             )
         },
     )
 }
 
+/**
+ * 删除行：Kit `Item` 的红字 + 红图标，无尾箭头（参考 `SettingsCoui.kt:327-336` 的卸载行
+ * 不带右箭头）。红字是云莓对破坏性操作的产品语义，按参考 `DialogCoui.kt:54-64` 的
+ * `colors.destructive` 对应 `ItosTheme.colorScheme.error`。
+ */
 @Composable
-private fun DestructiveRow(
+private fun ItosDestructiveRow(
     text: String,
     icon: ImageVector,
-    color: Color,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        ItosIcon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-        ItosText(text = text, style = ItosTheme.textStyles.bodyL, color = color)
-        Spacer(Modifier.weight(1f))
-        ItosIcon(
-            imageVector = ItosIcons.ChevronForward,
-            contentDescription = null,
-            tint = color.copy(alpha = 0.6f),
-            modifier = Modifier.size(18.dp),
-        )
-    }
+    val colorScheme = ItosTheme.colorScheme
+    KitItem(
+        modifier = Modifier.fillMaxWidth(),
+        icon = {
+            KitIcon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(CouiPageDefaults.iconSize),
+                tint = colorScheme.error,
+            )
+        },
+        title = {
+            KitText(
+                text = text,
+                kind = CouiTextKind.ItemTitle,
+                color = colorScheme.error,
+            )
+        },
+        onClick = onClick,
+    )
 }
 
 /**
- * 二维码弹窗（Itos）。
- *
- * 走 [ItosAlertDialog]（内部是 COUI-Kit Dialog，材质/描边/圆角/边距都来自官方组件），
- * 二维码与提示放进 `customContent` 插槽。
+ * 参考 ItosEO `component/coui/CouiList.kt:63-84` 的 `CouiListGroup`：
+ * Kit `Group` 自带 16dp 横向外边距与 16dp 组顶距；参考页在组外统一给
+ * `padding(start=16,end=16,bottom=13)` 的节奏，因此用 layout 把内置边距裁掉
+ * （与参考实现同款做法，逐行等价）。
+ */
+@Composable
+private fun ItosGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    KitGroup(
+        modifier = modifier
+            .padding(
+                start = GroupHorizontalPadding,
+                end = GroupHorizontalPadding,
+                bottom = GroupBottomSpacing,
+            )
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val margin = CouiPageDefaults.horizontalMargin.roundToPx()
+                val top = CouiPageDefaults.groupSpacing.roundToPx()
+                val group = measurable.measure(
+                    constraints.offset(horizontal = margin * 2, vertical = top),
+                )
+                layout(group.width - margin * 2, group.height - top) {
+                    group.placeRelative(-margin, -top)
+                }
+            },
+        content = content,
+    )
+}
+
+/**
+ * 二维码弹窗：容器走 Kit 对话框（ItosAlertDialog），内容为云莓设计的 220dp 二维码 + 提示。
+ * 动作层级按参考 `SingleSelectDialogCoui.kt:42-51` 的单主按钮：确认位（右）= 分享（主按钮），
+ * 取消位（左）= 复制链接（次按钮）；ItosAlertDialog 两枚动作时 `actions[0]` 为 dismiss、
+ * `actions[1]` 为 confirm。
  */
 @Composable
 private fun QrDialogItos(
@@ -336,56 +342,65 @@ private fun QrDialogItos(
     onShare: () -> Unit,
     onCopyLink: () -> Unit,
 ) {
-    // 不提前 return：show 透传给统一的 ItosAlertDialog，
-    // 由弹层自己处理显隐与退场动画。
     val qrImage = rememberShareQrImage(lock)
     val qrAlpha by animateFloatAsState(
         targetValue = if (qrImage != null) 1f else 0f,
         label = "qrFadeItos",
     )
-    val colorScheme = ItosTheme.colorScheme
     ItosAlertDialog(
         show = show,
         title = stringResource(R.string.lock_detail_share_qr),
-        // 退场期间 show 已为 false：遮罩/返回不再转发，避免把已关闭的二维码又 toggle 回来。
         onDismissRequest = { if (show) onToggle() },
         actions = listOf(
             CouiDialogAction(
-                text = stringResource(R.string.lock_detail_share),
-                onClick = { if (show) { onShare(); onToggle() } },
+                text = stringResource(R.string.lock_detail_copy_link),
+                onClick = {
+                    if (show) {
+                        onCopyLink()
+                        onToggle()
+                    }
+                },
                 enabled = show,
             ),
             CouiDialogAction(
-                text = stringResource(R.string.lock_detail_copy_link),
-                onClick = { if (show) { onCopyLink(); onToggle() } },
+                text = stringResource(R.string.lock_detail_share),
+                onClick = {
+                    if (show) {
+                        onShare()
+                        onToggle()
+                    }
+                },
                 enabled = show,
             ),
         ),
         customContent = {
-            // customContent 槽不带横向内边距，由内容自补 insideMargin，
-            // 与标题 / 摘要的文字边距对齐；顶部间距已由标题的 TitleMarginBottom 提供。
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = ItosDialogDefaults.insideMargin.width),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(modifier = Modifier.size(220.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.size(220.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     qrImage?.let { image ->
                         Image(
                             bitmap = image,
                             contentDescription = stringResource(R.string.lock_detail_share_qr),
-                            modifier = Modifier.size(220.dp).alpha(qrAlpha),
+                            modifier = Modifier
+                                .size(220.dp)
+                                .alpha(qrAlpha),
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(modifier = Modifier.size(12.dp))
                 ItosText(
                     text = stringResource(R.string.lock_detail_share_qr_hint),
-                    style = ItosTheme.textStyles.bodyS,
-                    color = colorScheme.labelSecondary,
-                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
+                    style = ItosTheme.textStyles.bodyS,
+                    color = ItosTheme.colorScheme.labelSecondary,
+                    textAlign = TextAlign.Center,
                 )
             }
         },

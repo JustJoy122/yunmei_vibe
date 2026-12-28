@@ -4,29 +4,36 @@
  *
  * COUI-ItosEO 引擎下的「软件更新」页。
  *
- * 与 *Coui / Material / Miuix 同构：居中展示区 → 更新日志卡 → 设置卡 → 底部主按钮。
- * 主按钮放在 ItosScreenTemplate 的 bottomBar 插槽里；Itos 的 Button 不支持内置进度填充，
- * 所以下载进度用按钮上方一条 4dp 的进度槽单独表达。
- * 业务状态、更新动作、来源选择弹窗的索引与回调均与 *Coui 版逐行一致，
- * 仅把 UI 层替换为 Itos 适配层（ItosScreenTemplate / ItosButton / ItosListDialog / ItosText 等）。
+ * 参考 KernelSU-ItosEO 没有软件更新页，本页按 COUI-Kit 官方组件组合：
+ * - 居中展示区对齐 `ref/screen/about/AboutCoui.kt:66-97`：80dp 白底圆角 16dp 承载应用图标、
+ *   48dp 垂直留白、应用名大字号、版本/状态居中；
+ * - 更新日志与更新设置走 Kit `Group` / `Item` / `Text(kind)`（AppCard 门面内部即 Kit `Group`）；
+ * - 下载进度 API 33+ 用 Kit `ProgressBar`（不传 onSeek，纯展示不可拖动），
+ *   API 31–32 回退 M3 `LinearProgressIndicator`（Kit 媒体进度条 @RequiresApi(33)，缺口见文件末尾）；
+ * - 主按钮交给 Kit `Button` 自带 44dp 高度与内边距，不再覆盖 52dp。
+ * 业务状态、更新动作、来源选择弹窗的索引与回调均与 *Coui 版逐行一致。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.softwareupdate
 
+import android.os.Build
 import android.text.format.Formatter
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,10 +43,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.FixedScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.Item as KitItem
+import com.itos.coui.progressbar.ProgressBar as KitProgressBar
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppDropdown
@@ -48,15 +61,13 @@ import com.yunmei.vibe.ui.component.common.AppSettingRow
 import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButton
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButtonDefaults
-import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import com.yunmei.vibe.ui.engine.coui.itos.ItosListDialog
 import com.yunmei.vibe.ui.engine.coui.itos.ItosListDialogItem
-import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
-import com.yunmei.vibe.ui.engine.coui.itos.ItosRoundCorner
 import com.yunmei.vibe.ui.engine.coui.itos.ItosScreenTemplate
 import com.yunmei.vibe.ui.engine.coui.itos.ItosText
 import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
+import com.yunmei.vibe.ui.engine.coui.itos.LocalItosPageContentPadding
 import com.yunmei.vibe.ui.screen.softwareupdate.SoftwareUpdateActions
 import com.yunmei.vibe.ui.screen.softwareupdate.SoftwareUpdateUiState
 import com.yunmei.vibe.ui.screen.softwareupdate.channelIndex
@@ -108,7 +119,7 @@ internal fun SoftwareUpdateItos(
                     add(
                         ItosListDialogItem(
                             text = hostOf(url),
-                            summary = "latency ms",
+                            summary = "$latency ms",
                             textColor = if (!autoMirrorSelected && url == state.selectedManualMirror) {
                                 ItosTheme.colorScheme.primary
                             } else {
@@ -144,42 +155,28 @@ internal fun SoftwareUpdateItos(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 state.message?.let { message ->
-                    ItosText(
+                    CouiText(
                         text = message,
-                        style = ItosTheme.textStyles.bodyXS,
+                        kind = CouiTextKind.ItemSummary,
                         color = ItosTheme.colorScheme.error,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
 
-                val percent = state.downloadPercent ?: 0
-                if (percent > 0) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(ItosRoundCorner.XS))
-                            .background(ItosTheme.colorScheme.secondaryButton),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(percent / 100f)
-                                .height(4.dp)
-                                .background(ItosTheme.colorScheme.primary),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
+                state.downloadPercent?.let { percent ->
+                    DownloadProgressItos(
+                        percent = percent,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
                 }
 
                 ItosButton(
-                    onClick = { couiUpdateAction(state, actions) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
+                    onClick = { itosUpdateAction(state, actions) },
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isBusy,
                     colors = ItosButtonDefaults.buttonColorsPrimary(),
                 ) {
-                    ItosText(text = couiActionLabel(state), style = ItosTheme.textStyles.buttonL)
+                    ItosText(text = itosActionLabel(state), style = ItosTheme.textStyles.buttonL)
                 }
             }
         },
@@ -188,32 +185,44 @@ internal fun SoftwareUpdateItos(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                // 横向内边距由 AppCard 自己给 16dp；这里再给一次会变成 32dp，
-                // 卡片明显比其它页面窄（这就是更新页宽度异常的根因）。
+                // 横向内边距由 AppCard（Kit Group）自己给 16dp；这里再给一次会变成 32dp。
                 .padding(LocalItosPageContentPadding.current),
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
-
+            // 居中展示区：对齐参考 AboutCoui.kt:66-97 —— 48dp 垂直留白 + 80dp 白底圆角图标承载。
+            // 应用图标是自适应图标的 foreground（108dp 矢量），按参考用 FixedScale(1f) 居中裁切。
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .padding(vertical = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ItosIcon(
-                    painter = painterResource(R.drawable.ic_launcher_monochrome),
-                    contentDescription = null,
-                    modifier = Modifier.size(64.dp),
-                    tint = ItosTheme.colorScheme.primary,
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White),
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        contentScale = FixedScale(1f),
+                    )
+                }
                 ItosText(
                     text = stringResource(R.string.app_name),
+                    modifier = Modifier.padding(top = 12.dp),
                     style = ItosTheme.textStyles.headlineM,
+                    textAlign = TextAlign.Center,
                 )
                 ItosText(
                     text = stringResource(R.string.software_update_current_version_label) +
                         "：" + com.yunmei.vibe.BuildConfig.VERSION_NAME,
+                    modifier = Modifier.padding(top = 4.dp),
                     style = ItosTheme.textStyles.bodyS,
                     color = ItosTheme.colorScheme.labelSecondary,
+                    textAlign = TextAlign.Center,
                 )
                 ItosText(
                     text = when {
@@ -222,61 +231,97 @@ internal fun SoftwareUpdateItos(
                             stringResource(R.string.update_available_title) + " " + info.versionName
                         else -> stringResource(R.string.software_update_latest)
                     },
+                    modifier = Modifier.padding(top = 4.dp),
                     style = ItosTheme.textStyles.bodyS,
-                    color = ItosTheme.colorScheme.primary,
+                    color = if (state.hasUpdate && info != null) {
+                        ItosTheme.colorScheme.primary
+                    } else {
+                        ItosTheme.colorScheme.labelSecondary
+                    },
+                    textAlign = TextAlign.Center,
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
+            // 更新日志：Kit Group 多行 —— 版本行 + 每组一行（标题 ItemTitle，条目 ItemSummary）。
             if (state.hasUpdate && info != null) {
+                val meta = buildList {
+                    if (info.size > 0L) {
+                        add(Formatter.formatShortFileSize(context, info.size))
+                    }
+                    if (info.publishedAt.isNotBlank()) {
+                        add(info.publishedAt.take(10))
+                    }
+                }.joinToString(" · ")
+                val groups = state.changelogGroups
                 AppCard {
                     item {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            ItosText(text = info.versionName, style = ItosTheme.textStyles.bodyL)
-                            val meta = buildList {
-                                if (info.size > 0L) {
-                                    add(Formatter.formatShortFileSize(context, info.size))
-                                }
-                                if (info.publishedAt.isNotBlank()) {
-                                    add(info.publishedAt.take(10))
-                                }
-                            }.joinToString(" · ")
-                            if (meta.isNotEmpty()) {
-                                ItosText(
-                                    text = meta,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                    style = ItosTheme.textStyles.bodyXS,
-                                    color = ItosTheme.colorScheme.labelSecondary,
-                                )
-                            }
-                            val groups = state.changelogGroups
-                            if (groups.isEmpty()) {
-                                ItosText(
-                                    text = stringResource(R.string.software_update_changelog_empty),
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    style = ItosTheme.textStyles.bodyS,
-                                    color = ItosTheme.colorScheme.labelSecondary,
-                                )
-                            } else {
-                                groups.forEach { group ->
-                                    ItosText(
-                                        text = group.title,
-                                        modifier = Modifier.padding(top = 12.dp),
-                                        style = ItosTheme.textStyles.bodyM,
-                                        color = ItosTheme.colorScheme.labelPrimary,
+                        if (meta.isEmpty()) {
+                            KitItem(
+                                title = {
+                                    CouiText(text = info.versionName, kind = CouiTextKind.ItemTitle)
+                                },
+                            )
+                        } else {
+                            KitItem(
+                                title = {
+                                    CouiText(text = info.versionName, kind = CouiTextKind.ItemTitle)
+                                },
+                                summary = {
+                                    CouiText(
+                                        text = meta,
+                                        kind = CouiTextKind.ItemSummary,
+                                        color = ItosTheme.colorScheme.labelSecondary,
                                     )
-                                    group.items.forEach { item ->
-                                        ItosText(
-                                            text = "· $item",
+                                },
+                            )
+                        }
+                    }
+                    if (groups.isEmpty()) {
+                        item {
+                            KitItem(
+                                title = {
+                                    CouiText(
+                                        text = stringResource(R.string.software_update_changelog_empty),
+                                        kind = CouiTextKind.ItemSummary,
+                                        color = ItosTheme.colorScheme.labelSecondary,
+                                    )
+                                },
+                            )
+                        }
+                    } else {
+                        groups.forEach { group ->
+                            item {
+                                KitItem(
+                                    title = {
+                                        CouiText(text = group.title, kind = CouiTextKind.ItemTitle)
+                                    },
+                                    summary = {
+                                        Column(
                                             modifier = Modifier
-                                                .padding(start = 8.dp, top = 4.dp)
-                                                .fillMaxWidth(),
-                                            style = ItosTheme.textStyles.bodyS,
-                                            color = ItosTheme.colorScheme.labelSecondary,
-                                        )
-                                    }
-                                }
+                                                .fillMaxWidth()
+                                                .padding(top = 2.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            group.items.forEach { entry ->
+                                                // 圆点与正文分列：长条目换行后与正文首字对齐（悬挂缩进）。
+                                                Row(modifier = Modifier.fillMaxWidth()) {
+                                                    CouiText(
+                                                        text = "·",
+                                                        kind = CouiTextKind.ItemSummary,
+                                                        color = ItosTheme.colorScheme.labelSecondary,
+                                                    )
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    CouiText(
+                                                        text = entry,
+                                                        kind = CouiTextKind.ItemSummary,
+                                                        color = ItosTheme.colorScheme.labelSecondary,
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    },
+                                )
                             }
                         }
                     }
@@ -310,20 +355,42 @@ internal fun SoftwareUpdateItos(
                     AppSettingRow(
                         icon = ItosIcons.Download,
                         title = stringResource(R.string.software_update_source_title),
-                        summary = couiSourceSummary(state),
+                        summary = itosSourceSummary(state),
                         onClick = { showSourceDialog = true },
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
+}
 
+/**
+ * 下载进度。
+ *
+ * Kit 17.0.2-alpha2 只有媒体进度条 [KitProgressBar]（`@RequiresApi(33)`，不传 onSeek 时纯展示、
+ * 默认 4dp 轨道 + Kit 轨道色/强调色）。minSdk 31，因此 API 31–32 回退 M3
+ * `LinearProgressIndicator`，颜色取 Itos 主题（与 ItosUpdateDialog 的降级口径一致，登记为 Kit 缺口）。
+ */
+@Composable
+private fun DownloadProgressItos(percent: Int, modifier: Modifier = Modifier) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        KitProgressBar(
+            modifier = modifier.fillMaxWidth(),
+            progress = percent / 100f,
+            playing = false,
+        )
+    } else {
+        LinearProgressIndicator(
+            progress = { percent / 100f },
+            modifier = modifier.fillMaxWidth(),
+            color = ItosTheme.colorScheme.primary,
+            trackColor = ItosTheme.colorScheme.secondaryButton,
+        )
+    }
 }
 
 @Composable
-private fun couiSourceSummary(state: SoftwareUpdateUiState): String {
+private fun itosSourceSummary(state: SoftwareUpdateUiState): String {
     val source = state.currentMirror
     return when {
         state.isProbing -> stringResource(R.string.software_update_probing)
@@ -338,7 +405,7 @@ private fun couiSourceSummary(state: SoftwareUpdateUiState): String {
 }
 
 @Composable
-private fun couiActionLabel(state: SoftwareUpdateUiState): String = when (state.downloadState) {
+private fun itosActionLabel(state: SoftwareUpdateUiState): String = when (state.downloadState) {
     is UpdateDownloadState.Downloading -> "${state.downloadPercent}%"
     UpdateDownloadState.Verifying -> stringResource(R.string.software_update_verifying)
     is UpdateDownloadState.Ready -> stringResource(R.string.software_update_install)
@@ -350,7 +417,7 @@ private fun couiActionLabel(state: SoftwareUpdateUiState): String = when (state.
     }
 }
 
-private fun couiUpdateAction(state: SoftwareUpdateUiState, actions: SoftwareUpdateActions) {
+private fun itosUpdateAction(state: SoftwareUpdateUiState, actions: SoftwareUpdateActions) {
     when (state.downloadState) {
         is UpdateDownloadState.Ready -> actions.onInstall()
         is UpdateDownloadState.Failed -> actions.onDownload()

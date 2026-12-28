@@ -14,10 +14,8 @@ package com.yunmei.vibe.ui.engine.coui.itos.pages.changephone
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,7 +30,6 @@ import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.common.AppCard
 import com.yunmei.vibe.ui.component.common.AppWarningCard
-import com.yunmei.vibe.ui.component.common.rememberAppTopBarState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButton
 import com.yunmei.vibe.ui.engine.coui.itos.ItosButtonDefaults
 import com.yunmei.vibe.ui.engine.coui.itos.ItosInputPreference
@@ -48,11 +45,8 @@ fun ChangePhoneItos(
     state: ChangePhoneUiState,
     actions: ChangePhoneActions,
 ) {
-    val topBar = rememberAppTopBarState()
-
     ItosScreenTemplate(
         title = stringResource(R.string.change_phone_title),
-        topBar = topBar,
         onBack = actions.onBack,
         bottomBar = {
             Column(
@@ -62,9 +56,7 @@ fun ChangePhoneItos(
             ) {
                 ItosButton(
                     onClick = actions.onSubmit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = state.canSubmit,
                     colors = ItosButtonDefaults.buttonColorsPrimary(),
                 ) {
@@ -86,8 +78,6 @@ fun ChangePhoneItos(
                 .verticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
             state.message?.let { message ->
                 AppWarningCard(
                     message = message,
@@ -138,9 +128,8 @@ fun ChangePhoneItos(
                         ItosButton(
                             onClick = actions.onSendCode,
                             enabled = state.canSendCode,
-                            modifier = Modifier
-                                .padding(start = 8.dp)
-                                .height(36.dp),
+                            // 尺寸交给 Kit 默认（44dp 最小高度 + 内边距），不压扁成 36dp 小按钮。
+                            modifier = Modifier.padding(start = 8.dp),
                             colors = ItosButtonDefaults.buttonColorsPrimary(),
                         ) {
                             ItosText(
@@ -152,7 +141,7 @@ fun ChangePhoneItos(
                                 } else {
                                     stringResource(R.string.change_phone_get_code)
                                 },
-                                style = ItosTheme.textStyles.buttonS,
+                                style = ItosTheme.textStyles.buttonL,
                             )
                         }
                     }

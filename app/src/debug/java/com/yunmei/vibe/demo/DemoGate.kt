@@ -15,7 +15,7 @@ import com.yunmei.vibe.core.di.AppContainer
  */
 object DemoGate {
 
-    /** 由 `buildTypes.debug` 的 `buildConfigField("boolean", "DEMO_MODE", "true")` 生成。 */
+    /** 由 `app/build.gradle.kts` 的 `DEMO_MODE` 生成：仅 debug 且显式传入 `-Pdemo=true` 时为 true。 */
     @JvmStatic
     fun enabled(): Boolean = BuildConfig.DEMO_MODE
 

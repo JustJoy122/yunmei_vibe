@@ -99,6 +99,15 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 > 提交前建议先跑 `./gradlew lintDebug assembleDebug` 校验。
 
+### 演示构建与数据隔离
+
+- 演示构建只用于界面截图 / 本地演示，必须显式传 `-Pdemo=true`（仅 debug 变体生效）：
+  `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true`。
+- `DEMO_MODE=true` 时，`SecureStore`、`SessionStore`、`AccountStore`、`LockStore`、`SettingsPrefs` 与 `AppPreferences`（DataStore）全部改用进程内存实现：不初始化 Tink，不读写设备上的真实账号、门锁、会话、设置与位置缓存。演示数据来自 debug 源集的 `DemoGate`，Mock 网络拦截器只在 `DEBUG && DEMO_MODE` 时挂载。
+- 普通 debug / release 构建不启用演示数据。CI 的 build-debug / codeql / release 显式传 `-Pdemo=false` 并校验生成的 `BuildConfig`；screenshots 工作流显式传 `-Pdemo=true`、校验 `DEMO_MODE = true`，并在安装后执行 `pm clear`。
+- `ScreenshotTest` 在非演示构建会直接校验失败，不会改动真实设置。
+- 旧版演示包可能把示例记录写进真实加密存储。普通 debug 包启动时运行 `DemoDataCleaner`，只清理完全匹配旧示例标记的账号、会话、学校、门锁与档案；字段不完全匹配的记录保持原样并记入日志。release 包不自动清理。
+
 ### 版本基线说明
 
 版本基线：**AGP 9.5.0 / Kotlin 2.4.20 / compileSdk 37.1 / minSdk 31**。
@@ -326,12 +335,13 @@ app/src/main/java/com/yunmei/vibe/
   5. 设置页底部留白，以及列表不因弹层开关而下沉；
   6. 首页 Banner：当前为 Miuix 样式、16dp 边距；配色设计仍待定。
   按仓库 `AGENTS.md` 约定，UI 改动需浅色、深色各验证一次；待有真机后补齐。
-- **COUI-ItosEO 独立引擎（2026-12-20，待真机）**：当前无连接设备，仅有本地构建、lint 与 CI 截图；以下场景需浅色、深色各验证一次：
+- **COUI-ItosEO 独立引擎（2026-12-28 返工后，待真机）**：当前无连接设备，仅有本地构建、lint 与 CI 截图；以下场景需浅色、深色各验证一次：
   1. 四个渲染引擎 Material / Miuix / COUI-suqi8 / COUI-ItosEO 的首页、门锁列表、门锁详情、设置及二级页、关于、个人资料、登录 / 换绑 / 重置密码、群组成员、开门记录、软件更新、开源许可均正常渲染；Material 与 Miuix 页面及其图标不受「COUI 开源库」选择影响。
   2. COUI 主题下「外观与主题」才显示「COUI 开源库」选择器；默认 COUI-suqi8；切换 suqi8 ↔ Itos 立即生效，杀进程重启保持；旧值 `coui_kit` 升级后回退 COUI-suqi8；切回 suqi8 无回归。
   3. Itos 下确认 / 删除 / 注销三级警告 / 更新 / 开源许可 / 备份还原 / 扫码与粘贴菜单 / 头像选择 / 发送日志面板 / 单位与门锁弹窗 / 群组电话菜单 / 输入与下拉 / 底栏 / 全局提示：材质、文字位置、退场动画与单次执行正常，不卡死。
   4. API 31–33 与 API 34+ 各一台：底栏降级路径、浮动底栏、模糊 / 毛玻璃回退、系统手势条间距。
   5. Itos 下深色三档、AMOLED、Monet、种子色、色彩风格与页面缩放，以及与其它主题来回切换后的持久化。
+  6. 演示构建（`-Pdemo=true`）冷启动、切页、修改设置、增删示例门锁 / 账号并杀进程重启：真实账号、会话、设置与位置缓存不被写入或覆盖；普通 debug 与 release 不出现演示数据；普通 debug 启动时旧版演示遗留示例记录被保守清理，不匹配记录保留。
 - **COUI 2.3.0 视觉与交互回归（已升级到 2.3.0，待真机）**：2.3.0 的字体、深色三档与面板模糊等行为需逐项确认；下列各项浅色、深色各验证一次（深色项在「增强 / 适中 / 柔和」三档下各看一次）：
 
 | 页面 | 操作 | 预期现象 |

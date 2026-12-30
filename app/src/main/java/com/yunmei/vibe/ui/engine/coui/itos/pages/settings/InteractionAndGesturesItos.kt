@@ -77,7 +77,9 @@ fun InteractionAndGesturesItos(
             ) {
                 item {
                     AppSettingItem(
-                        // 触感反馈：ItosEO 触感/滑动语义（ItosIcons.Swipe），不再用 Material 的触感图标。
+                        // 触感反馈（云莓产品项，EO无对应；图标待裁决）：ItosEO 没有触感/振动图标。
+                        // 这里借用的 Icons.Rounded.Swipe 在 EO 是「上滑关闭」（ColorPaletteScreenCoui.kt:298），
+                        // 不是触感语义；本轮保留原图标不改，等设计裁决。
                         icon = ItosIcons.Swipe,
                         title = stringResource(R.string.settings_enable_haptics),
                         summary = stringResource(R.string.settings_enable_haptics_summary),
@@ -86,35 +88,6 @@ fun InteractionAndGesturesItos(
                         onCheckedChange = actions.onSetEnableHaptics,
                     )
                 }
-                // 条件行：visible 驱动显隐（保留退场动画，分隔线随行收）。
-                item(
-                    key = "haptic_intensity",
-                    visible = uiState.enableHaptics,
-                ) {
-                        var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
-                        AppSlider(
-                            icon = ItosIcons.Tune,
-                            title = stringResource(R.string.settings_haptic_intensity),
-                            summary = stringResource(R.string.settings_haptic_intensity_summary),
-                            value = uiState.hapticIntensity.toFloat(),
-                            valueRange = 0f..100f,
-                            valueText = "${uiState.hapticIntensity}%",
-                            onClickValue = { showIntensityDialog = true },
-                            holdDownState = showIntensityDialog,
-                            onValueChangeFinished = {
-                                actions.onSetHapticIntensity(it.toInt())
-                            },
-                        )
-                        PercentDialogItos(
-                            show = showIntensityDialog,
-                            onDismissRequest = { showIntensityDialog = false },
-                            volumeState = { uiState.hapticIntensity / 100f },
-                            onVolumeChange = { actions.onSetHapticIntensity((it * 100).toInt()) },
-                            title = stringResource(R.string.settings_haptic_intensity),
-                            minPercent = 0,
-                            maxPercent = 100,
-                        )
-                    }
                 item {
                     AppDropdown(
                         icon = ItosIcons.Messages,
@@ -129,6 +102,8 @@ fun InteractionAndGesturesItos(
                     )
                 }
                 item {
+                    // 云莓产品项，EO无对应：ItosEO 无「成功后自动清除」设置。
+                    // 图标保留 Material 的 VolumeOff（静音≠自动清除，Kit 无静音图标），待裁决。
                     AppSettingItem(
                         icon = ItosIcons.VolumeOff,
                         title = stringResource(R.string.settings_auto_clear_on_success),
@@ -137,6 +112,37 @@ fun InteractionAndGesturesItos(
                         onCheckedChange = actions.onSetAutoClearOnSuccess,
                     )
                 }
+            }
+
+            // 触感强度滑块：Itos 的 AppSlider 是独立 TonalCard（自带外层 horizontal 16dp，见 AppSlider.kt
+            // 的 AppSliderItos），不能放在 AppCard 内，与 ItosEO 的 AppearanceSliderCard 一样作为顶层项。
+            // 仍受上方「触感反馈」开关控制，沿用原名/值域/百分比输入；放在「触感与通知」卡之后（EO 的
+            // 滑块卡都在分组之后）。底部 13dp 补出与下一张 AppCard 的 EO 顶层间距（AppCard 只自带自身底部）。
+            if (uiState.enableHaptics) {
+                var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
+                AppSlider(
+                    modifier = Modifier.padding(bottom = 13.dp),
+                    icon = ItosIcons.Tune,
+                    title = stringResource(R.string.settings_haptic_intensity),
+                    summary = stringResource(R.string.settings_haptic_intensity_summary),
+                    value = uiState.hapticIntensity.toFloat(),
+                    valueRange = 0f..100f,
+                    valueText = "${uiState.hapticIntensity}%",
+                    onClickValue = { showIntensityDialog = true },
+                    holdDownState = showIntensityDialog,
+                    onValueChangeFinished = {
+                        actions.onSetHapticIntensity(it.toInt())
+                    },
+                )
+                PercentDialogItos(
+                    show = showIntensityDialog,
+                    onDismissRequest = { showIntensityDialog = false },
+                    volumeState = { uiState.hapticIntensity / 100f },
+                    onVolumeChange = { actions.onSetHapticIntensity((it * 100).toInt()) },
+                    title = stringResource(R.string.settings_haptic_intensity),
+                    minPercent = 0,
+                    maxPercent = 100,
+                )
             }
 
             val animations = PredictiveBackAnimation.entries
@@ -162,7 +168,8 @@ fun InteractionAndGesturesItos(
             ) {
                 item {
                     AppSettingItem(
-                        icon = ItosIcons.ListView,
+                        // 预测性返回：ItosEO ColorPaletteScreenCoui.kt:267 用 Icons.AutoMirrored.Rounded.MenuOpen。
+                        icon = ItosIcons.MenuOpen,
                         title = stringResource(R.string.settings_enable_predictive_back),
                         summary = stringResource(
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -181,6 +188,8 @@ fun InteractionAndGesturesItos(
                     visible = uiState.enablePredictiveBack,
                 ) {
                         AppDropdown(
+                            // 云莓产品项，EO无对应（图标待裁决）：ItosEO 无「返回动画样式」设置；
+                            // File(Description) 是文档图标，不代表动画语义，本轮保留不改。
                             icon = ItosIcons.File,
                             title = stringResource(R.string.settings_predictive_back_animation),
                             items = animationItems,
@@ -197,6 +206,7 @@ fun InteractionAndGesturesItos(
                         currentAnimation == PredictiveBackAnimation.SCALE,
                 ) {
                         AppDropdown(
+                            // 云莓产品项，EO无对应：ItosEO 无「返回方向」设置；图标保留 ConvertFile。
                             icon = ItosIcons.ConvertFile,
                             title = stringResource(R.string.settings_predictive_back_direction),
                             items = directionItems,
@@ -208,7 +218,8 @@ fun InteractionAndGesturesItos(
                     }
                 item {
                     AppSettingItem(
-                        icon = ItosIcons.Tune,
+                        // 上滑关闭：ItosEO ColorPaletteScreenCoui.kt:298 用 Icons.Rounded.Swipe。
+                        icon = ItosIcons.Swipe,
                         title = stringResource(R.string.settings_enable_swipe_dismiss),
                         summary = stringResource(R.string.settings_enable_swipe_dismiss_summary),
                         checked = uiState.enableSwipeDismiss,
@@ -217,7 +228,9 @@ fun InteractionAndGesturesItos(
                 }
                 item {
                     AppDropdown(
-                        icon = ItosIcons.GridView,
+                        // 页面切换手势：ItosEO ColorPaletteScreenCoui.kt:307 用 Icons.Rounded.ViewCarousel。
+                        // items 里的 ios_like 是云莓扩展档（EO 仅 native / cross_axis 两档），保留。
+                        icon = ItosIcons.ViewCarousel,
                         title = stringResource(R.string.settings_pager_gesture_mode),
                         items = listOf(
                             stringResource(R.string.settings_pager_gesture_native),

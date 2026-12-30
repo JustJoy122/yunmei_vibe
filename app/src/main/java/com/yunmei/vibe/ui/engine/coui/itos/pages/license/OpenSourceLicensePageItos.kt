@@ -90,7 +90,7 @@ fun OpenSourceLicensePageItos() {
     ) {
         val allLibraries = libraries?.libraries.orEmpty()
         allLibraries.forEach { library ->
-            // 对齐 suqi8 LicenseCoui：每个库一张 AppCard（卡片间由 Kit Group 的组顶距分隔）。
+            // 对齐 suqi8 LicenseCoui：每个库一张 AppCard（Itos 的 AppCard 自带 bottom 13dp，卡间即 13dp）。
             item(key = library.uniqueId) {
                 AppCard {
                     item(key = library.uniqueId) {

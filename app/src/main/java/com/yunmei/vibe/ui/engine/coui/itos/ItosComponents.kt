@@ -78,6 +78,7 @@ import com.itos.coui.text.Text as KitText
 import com.itos.coui.textfield.CouiTextFieldDefaults
 import com.itos.coui.textfield.CouiUnderlinedTextFieldColors
 import com.itos.coui.textfield.UnderlinedTextField as KitUnderlinedTextField
+import com.itos.coui.theme.CouiTheme
 import com.itos.coui.topappbar.TopAppBarButton as KitTopAppBarButton
 import com.yunmei.vibe.R
 
@@ -375,9 +376,10 @@ fun ItosButton(
 }
 
 /**
- * 文字按钮：透明底的官方按钮样式，文案走 `KitText(kind = CouiTextKind.Button)`（官方
- * Button 字阶与启停内容色）。[textStyle] 仅为页面签名兼容保留，不再生效——字阶以 Kit
- * 官方 Button 档为准。
+ * 文字按钮：透明底的官方按钮样式。默认（未传 [textStyle] 或传 `TextStyle.Default`）走
+ * `KitText(kind = CouiTextKind.Button)`：官方 Button 字阶，内容色取 `CouiTheme.contentColor`
+ * （跟随 Kit 按钮按启用/禁用写入的内容色）。调用方显式传入自定义 [textStyle] 时按该字阶
+ * 渲染，内容色同样取 `CouiTheme.contentColor`，保持与官方按钮一致的启停色。
  */
 @Composable
 fun ItosTextButton(
@@ -388,7 +390,7 @@ fun ItosTextButton(
     minHeight: Dp = CouiButtonDefaults.minHeight,
     insideMargin: PaddingValues = CouiButtonDefaults.contentPadding,
     colors: CouiButtonColors = ItosButtonDefaults.textButtonColorsTransparent(),
-    @Suppress("UNUSED_PARAMETER") textStyle: TextStyle = ItosTheme.textStyles.buttonM,
+    textStyle: TextStyle = TextStyle.Default,
 ) {
     ItosButton(
         onClick = onClick,
@@ -398,7 +400,11 @@ fun ItosTextButton(
         insideMargin = insideMargin,
         minHeight = minHeight,
     ) {
-        KitText(text = text, kind = CouiTextKind.Button)
+        if (textStyle == TextStyle.Default) {
+            KitText(text = text, kind = CouiTextKind.Button)
+        } else {
+            ItosText(text = text, style = textStyle, color = CouiTheme.contentColor)
+        }
     }
 }
 
@@ -680,7 +686,9 @@ private fun ItosPreferenceRow(
  * - [onClick] 非空：整行 `selectable(selected = checked, role = RadioButton)` + 官方列表按压反馈；
  * - [onClick] 为空：整行是禁用的选中态单选行（例如「当前账号」），仍朗读 selected/role，
  *   但不可点（不触发任何动作）。
- * [endActions] 放在尾标之后（保持原有顺序），行内直接动作请用 filled=false 的 ItosIconButton。
+ * 尾部顺序与官方 `Item` 一致：[endActions] 在前，[KitRadioButton] 单选尾标置尾
+ * （参考 ItosEO `CouiList.kt`：动作槽在左、尾部标记独占最右）；行内直接动作请用
+ * filled=false 的 ItosIconButton。
  */
 @Composable
 fun ItosMarkPreference(
@@ -726,12 +734,12 @@ fun ItosMarkPreference(
         interactionModifier = selectionModifier,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                endActions()
                 KitRadioButton(
                     selected = checked,
                     enabled = true,
                     modifier = Modifier.padding(start = 8.dp),
                 )
-                endActions()
             }
         },
     )

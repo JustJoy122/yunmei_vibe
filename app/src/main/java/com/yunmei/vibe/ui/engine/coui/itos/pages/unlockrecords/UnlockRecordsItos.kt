@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.itos.coui.layout.Item as KitItem
 import com.itos.coui.text.CouiTextKind
@@ -137,12 +136,11 @@ private fun ItosRecordCard(record: UnlockRecordItem) {
             KitItem(
                 modifier = Modifier.fillMaxWidth(),
                 title = {
+                    // 与 suqi8 / ItosEO 一致：主标题不限行，长楼栋房号自然换行，不截断。
                     KitText(
                         text = record.headline(),
                         kind = CouiTextKind.ItemTitle,
                         color = colorScheme.labelPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 summary = {

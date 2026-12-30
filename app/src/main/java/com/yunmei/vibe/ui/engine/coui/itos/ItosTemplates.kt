@@ -276,9 +276,10 @@ private fun ItosTopBarTitle(title: String) {
  * 顶栏返回键，逐项对齐 KernelSU-ItosEO `TopBarBackButton.kt`：
  * 22dp 的自绘 `coui_back_filled` 箭头；API 34+ 用 Kit TopAppBarButton 的材质/轮廓光/阴影，
  * 不可用时回退为 48dp 触控区 + 40dp 圆形 `container` 反馈底。
+ * 回退态图标色对齐参考 `TopBarBackButton.kt:82-85`：启用 `onSurface`，禁用 `onSurface.copy(alpha=.38f)`。
  */
 @Composable
-private fun ItosTopBarBackButton(onClick: () -> Unit) {
+private fun ItosTopBarBackButton(onClick: () -> Unit, enabled: Boolean = true) {
     val dark = CouiTheme.isDark
     val density = LocalDensity.current.density
     val contour = LocalCouiContourGlowEnabled.current
@@ -297,6 +298,7 @@ private fun ItosTopBarBackButton(onClick: () -> Unit) {
     if (renderer != null) {
         CouiTopAppBarButton(
             onClick = onClick,
+            enabled = enabled,
             renderer = renderer,
             style = style,
         ) {
@@ -317,6 +319,7 @@ private fun ItosTopBarBackButton(onClick: () -> Unit) {
             .clickable(
                 interactionSource = interaction,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             ),
@@ -327,10 +330,16 @@ private fun ItosTopBarBackButton(onClick: () -> Unit) {
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(scheme.container)
-                .couiButtonFeedback(dark = dark, interactionSource = interaction),
+                .couiButtonFeedback(dark = dark, interactionSource = interaction, enabled = enabled),
             contentAlignment = Alignment.Center,
         ) {
-            CompositionLocalProvider(LocalContentColor provides scheme.labelPrimary) {
+            CompositionLocalProvider(
+                LocalContentColor provides if (enabled) {
+                    scheme.onSurface
+                } else {
+                    scheme.onSurface.copy(alpha = 0.38f)
+                },
+            ) {
                 Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(R.drawable.ic_itos_back),

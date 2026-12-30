@@ -1,6 +1,6 @@
 # COUI-ItosEO 独立引擎适配方案
 
-> 状态：当前实现记录（2026-12-28）。云莓的 COUI 主题有两条互不混用的渲染路径：默认的 COUI-suqi8 与基于 COUI-Kit（`com.itos.coui`）的 COUI-ItosEO。本文记录路由边界、主题与组件策略、页面覆盖和验收口径。
+> 状态：当前实现记录（2026-12-30，第三轮逐页/逐组件对齐后）。云莓的 COUI 主题有两条互不混用的渲染路径：默认的 COUI-suqi8 与基于 COUI-Kit（`com.itos.coui`）的 COUI-ItosEO。本文记录路由边界、主题与组件策略、页面覆盖和验收口径。
 
 ## 1. 需求与边界
 
@@ -64,7 +64,7 @@ ui/engine/coui/itos/
 
 - `ItosScreenTemplate` / `ItosLazyScreenTemplate` 对齐 ItosEO 的 `ManagerPageScaffold` / `ExpressiveScaffold` / `ManagerTopAppBar`：M3 `Scaffold` 只做布局与 insets；顶栏用 Kit `LargeTopAppBar`（ExitUntilCollapsed 大标题）与 `exitUntilCollapsedScrollBehavior`；内容通过 `LocalItosPageContentPadding` 取内边距。顶栏返回键按 ItosEO `TopBarBackButton` 使用 22dp `ic_itos_back` 矢量，API 34+ 走 Kit `TopAppBarButton` 的材质/轮廓光/阴影；不可用时回退为 48dp 触控区、40dp 圆形 `container` 反馈底与 `couiButtonFeedback`。滚动统一接 Kit 原生行为：非懒加载页用 `Modifier.couiVerticalScroll(rememberScrollState())`，`ItosLazyScreenTemplate` 与宿舍成员列表的 `LazyColumn` 用 `rememberCouiOverscrollEffect()`，不再使用平台默认 `verticalScroll`。
 - 页面正文用 `rememberCouiBackdrop` 录制，`couiBackdrop` 与 `ProvideCouiBackdrop` 同时提供给顶栏、正文、底栏操作区与页面内浮层；顶栏采样排除自身，不出现自采样。
-- 底栏：`ItosBottomBar` 在 API 34+ 使用 Kit `NavigationBar`（默认三槽 `CouiFloatingRenderer()`）与 Kit 形状 / 颜色；API 31–33 或渲染器初始化失败时，回退到自绘 Kit 风格胶囊行（`CouiCapsuleShape`、`couiButtonFeedback`、Kit 语义色与 `CouiTheme.typography.label`），不使用 M3 `NavigationBar`。底栏的首页与设置图标直接复用 ItosEO 的 `manager_coui_home(_outline)` / `manager_coui_settings(_outline)` 矢量（复制为 `ic_itos_*`），门锁选中/未选使用 COUI-Kit 的 `SquareLock` / `Lock`。
+- 底栏：`ItosBottomBar` 在 API 34+ 使用 Kit `NavigationBar`（默认三槽 `CouiFloatingRenderer()`）与 Kit 形状 / 颜色；API 31–33 或渲染器初始化失败时，回退到自绘 Kit 风格胶囊行（`CouiCapsuleShape`、`couiButtonFeedback`、Kit 语义色与 `CouiTheme.typography.label`），不使用 M3 `NavigationBar`。底栏三个入口为首页 / 门锁 / 设置；首页选中/未选复用 ItosEO 的 `manager_coui_home` / `manager_coui_home_outline` 矢量（`ic_itos_home(_outline)`），设置选中/未选为 `CouiIcons.Filled.Setting` / `Outlined.Setting`，门锁选中/未选为 COUI-Kit 的 `SquareLock` / `Lock`。
 - 全局提示：Kit 无 Snackbar；Itos 宿主在 M3 `Scaffold` 的 `snackbarHost` 槽中放 `ItosMessageHost`（M3 `SnackbarHost` + Kit 配色）。有底栏时由 Scaffold 自动把消息摆到底栏之上；无底栏页面补 `navigationBarsPadding()`。根壳声明全局宿主时页面不再重复挂载。
 
 ## 6. 组件、弹层与缺口决策
@@ -76,6 +76,13 @@ ui/engine/coui/itos/
 - **步骤警告与备份密码弹窗**：`SteppedWarningDialog` 的 Itos 分支与 `BackupRestoreSection` 的 Itos 密码弹窗都把内容放进 Kit `Dialog` 的滚动槽，标题 / 正文 / 按钮条位置与内边距按 Kit 对话框规范，不额外叠加滚动或自绘容器。
 - **图标**：`ItosIcons` 是统一语义目录，来源优先级为：ItosEO 实际使用的 Material 图标或自有 `manager_coui_*` 矢量（底栏 Home / Settings 已复制为 `ic_itos_home(_outline)`、`ic_itos_settings(_outline)`）→ 云莓特有语义在 COUI-Kit `CouiIcons` 中查到的官方图标 → 两者都没有时保留 Material 语义并登记为缺口/待裁决。页面与 `App*` 中间件的 Itos 分支不得直接引用 `Icons.*`；Kit 下载的 `coui-icons` 与 `coui-material3` 均与 `coui` 同版本 `17.0.2-alpha2`。逐项来源、替代与不可映射缺口见 `handoff/itos-round2/icon-map.md` 与 `icon-map-round2-core.md`。
 - **进度与 API 门控**：Kit 进度条 `@RequiresApi(33)`，API 33+ 用 Kit `ProgressBar`，API 31–32 用 M3 `LinearProgressIndicator` / Circular 适配；底栏按 API 34 门控，低于 34 走 Kit 风格胶囊回退。API 31–33 的降级路径不影响其它主题。
+- **第三轮对齐后的通用规则**（逐项证据见 `handoff/itos-round3/comparison.md`）：
+  - `AppCard` 的 Itos 分支按 ItosEO `CouiListGroup` 裁剪 Kit `Group` 自带的左右 16dp 外边距与顶部 12/16dp 间距，改为组件自带的 16dp 页边距与 13dp 底部间距；首末可见行通过 `LocalItosListEdges` 补 2dp 圆角安全间距，`AppSettingItem` / `AppSettingRow` / `AppDropdown` 读取该补偿，`SettingsItos` 另提供 `LocalItosListIconScale = 0.95f`。
+  - 首页状态卡使用 `ItosIcons.Working`（ItosEO `manager_coui_working`）、`ItosIcons.Block`（有锁但未设默认）、`MaterialTheme.shapes.large` 与 `contentColorFor(containerColor)`，不显示额外尾部箭头；语义色与三态业务保持 suqi8 等价。
+  - `AppSettingRow` 新增仅 Itos 使用的可选 `trailing`（默认 `ItosIcons.Next`，无进入语义传 `null`，发送日志等传 `ItosIcons.Popup`）；`AppSettingItem` 的开关走整行唯一 `toggleable` 与 Kit 列表反馈；`AppDropdown` 使用 `ItosIcons.Popup`、尾随值 `fillMaxWidth(0.42f)`、Kit 菜单最小宽 192dp 与 `hoverLocked = expanded`；`AppSlider` 使用 `AppearanceSliderCard` 结构（标题/摘要/数值行 + 滑轨行），`showTickMarks = steps > 0`，保留数值弹窗与吸附。
+  - `ItosMarkPreference` 将 `endActions` 放在单选框前；`AppStatusTag` 的 Itos 分支使用 Kit `CouiShape(6dp)` + `labelSmallEmphasized`；`ItosMessageHost` 将 tone 随每条消息保存，避免多消息串色。
+  - `AppConfirmDialog` 的 Itos 富文本走项目既有 `MarkdownContent`（当前为纯文本实现）；Kit `Dialog` 已提供正文滚动槽，Itos 分支传 `scrollable = false` 关闭内层滚动，避免双层滚动与无限高度约束；`ItosDialogs` 新增 AES 输入弹窗，使用 Kit `Dialog` + `ItosInputPreference`/Kit 输入，删除 Material3 `AlertDialog` 分支；`ItosSheets` 的保存日志使用 `ItosIcons.Save`，加载文案走字符串资源。
+  - 设置页四个分组标题、门锁详情三组标题与所有入口/文案保留；无法在 ItosEO/COUI-Kit 找到同语义图标的云莓产品项（触感、模糊/毛玻璃、返回动画、自动清除、保存联系人等）保留 Material 图标并在对照表中登记待裁决，不冒充官方映射。
 
 ## 7. 页面覆盖（17 个入口）
 
@@ -83,14 +90,16 @@ ui/engine/coui/itos/
 
 页面业务逻辑、状态、导航与既有 Material / Miuix / suqi8 分支保持原样，只替换视觉层与弹层调用为 Itos 适配层。Itos 首页状态卡、门锁卡、门锁详情信息行、关于 Hero、开源许可详情等参考工程没有的块，均用 Kit `Group` / `Item` / `Divider` / `Dialog` 按参考的风格规则组合。
 
+第三轮逐页逐组件对照表（17 页 + 公共组件、图标映射、待裁决项与核销证据）维护在 `D:\Documents\DSH\Yunmei\handoff\itos-round3\`；图标来源优先级、逐项资源名与未映射缺口以该目录下 `comparison.md` / `icon-map.md` 为准。设置页的分组标题与入口是云莓用户可见结构，按 suqi8 等价要求保留；ItosEO 没有对应页面的云莓业务块采用 COUI-Kit 官方组件按相同风格组合，不直接引入 suqi8 实现。
+
 ## 8. 演示数据隔离
 
 `-Pdemo=true` 的 debug 构建只允许演示数据写入进程内存沙盒：`SecureStore`、`SessionStore` 与 `AppPreferences`（DataStore）在演示模式下使用内存存储；`ScreenshotTest` 只在演示后台读演示数据，非演示构建在测试入口被拒绝。普通 debug / release 构建不启用演示模式、不注入示例数据；CI 的 debug / release / CodeQL 构建都显式关闭演示模式。应用启动时仅对旧版本遗留的示例条目做保守清理（只删除完全匹配示例标记的账号、会话、资料、学校会话与示例锁），不删除不明条目。演示构建使用独立 `app/build-demo` 目录，普通构建保持 `app/build`，两者不共享 APK 输出、BuildConfig 与报告目录。截图工作流使用 `-Pdemo=true` 且每个测试清空应用数据后再运行。
 
 ## 9. 验证与验收
 
-- 本地构建：`:app:assembleDebug`、`:app:assembleDebug -Pdemo=true`、`:app:assembleDebugAndroidTest -Pdemo=true`、`:app:lintDebug`（JDK 21 / Android Studio JBR）；lint 以 `app/lint-baseline.xml` 为基线，不得新增 error 或新警告。普通 debug 包为 `app/build/outputs/apk/debug/app-debug.apk`；`-Pdemo=true` 使用独立构建目录 `app/build-demo`，演示包为 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`，不会清理或覆盖普通包。
-- 静态检查：Itos 目录 `git grep -n "^import io.github.suqi8"` 为空；`CouiKit` / `LocalCouiLibrary` / `component/couikit` 不再有代码引用（历史注释与迁移说明可解释旧值）。
+- 本地构建（2026-12-30 已通过）：`:app:assembleDebug :app:lintDebug` 与 `:app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true`（JDK 21 / Android Studio JBR，本地 Gradle 9.9.3）；lint 以 `app/lint-baseline.xml` 为基线，本轮无新增 error 或警告（仅既有 Kotlin/GradleDependency 警告与 stale baseline 提示）。普通 debug 包为 `app/build/outputs/apk/debug/app-debug.apk`；`-Pdemo=true` 使用独立构建目录 `app/build-demo`，演示包为 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`，不会清理或覆盖普通包；两者 SHA-256 不同，BuildConfig 分别为 `DEMO_MODE = false` / `true`。
+- 静态检查：Itos 目录 `git grep -n "^import io.github.suqi8"` 与 `^import .*[Mm]iuix` 为空（设置页使用 `ui.theme` 的中性别名读取共享色板白名单）；suqi8/Miuix 代码不引用 `com.itos.coui`；`CouiKit` / `LocalCouiLibrary` / `component/couikit` 不再有代码引用（历史注释与迁移说明可解释旧值）。
 - 截图：`screenshots.yml` 在 `-Pdemo=true` 下生成 Miuix / Material / COUI-suqi8 / COUI-ItosEO 的浅色与深色截图；COUI 两组各 8 张（首页、门锁、设置、关于）。
 - 真机验证清单（当前无连接设备，交付时注明未真机执行）：
   - 四个引擎的首页、门锁列表、门锁详情、设置及二级页、关于、个人资料、登录 / 换绑 / 重置密码、群组成员、开门记录、软件更新、开源许可浅 / 深各一次；Material / Miuix 页面及其图标不受开源库选择影响。
@@ -102,8 +111,8 @@ ui/engine/coui/itos/
 
 ## 10. 风险与未决
 
-- COUI-Kit `17.0.2-alpha2` 为 alpha；无真机视觉记录，当前只有编译、lint 与 CI 截图证据。
+- COUI-Kit `17.0.2-alpha2` 为 alpha；无真机视觉记录，当前只有编译、lint 与 CI 截图证据（第三轮截图结果见 PR #34 检查记录）。
 - `minSdk 26 → 31` 是产品可见变化，CHANGELOG / README 已注明 Android 12 起；Android 8–11 无法安装或升级。
-- 在 `coui` 之外同时引入同版本 `coui-icons`（Kit 官方图标）与 `coui-material3`（`CouiMaterial3Style` 主题桥）；ItosEO 本身仍大量使用 Material Icons 与自有矢量，因此 `ItosIcons` 是 ItosEO 来源与 `CouiIcons` 的逐项混合映射，不是纯 `CouiIcons`。当前仍未找到参考来源的缺口（如模糊图层、列表手势、解锁记录、液态玻璃、计时、云上传、音量等）已在图标核销表列出，保留 Material 语义并等待裁决。
+- 在 `coui` 之外同时引入同版本 `coui-icons`（Kit 官方图标）与 `coui-material3`（`CouiMaterial3Style` 主题桥）；ItosEO 本身仍大量使用 Material Icons 与自有矢量，因此 `ItosIcons` 是 ItosEO 来源与 `CouiIcons` 的逐项混合映射，不是纯 `CouiIcons`。第三轮已把 ItosEO 实证的 `manager_coui_*` 资源（首页 working、更新、关于、发送日志、主题月亮）复制进 `res/drawable/ic_itos_*.xml`；仍未找到参考来源的缺口（触感反馈、解锁 `LockOpen`、模糊/毛玻璃/悬浮底栏、返回动画、更新通道 `Sort`、自动清除 `VolumeOff`、保存联系人、`Star` 设为默认等）已在 `handoff/itos-round3/comparison.md` §5 与 `icon-map.md` 列出，保留 Material 语义并等待裁决。
 - Kit 根壳默认没有 Snackbar，当前用 M3 `SnackbarHost` + Kit 配色；Kit 无 `TextField.isError`，表单错误提示沿用文本 / 其他视觉表达。
 - suqi8 与 Itos 页面是两套文件，后续业务改动需同步两份页面（换取零混用）。

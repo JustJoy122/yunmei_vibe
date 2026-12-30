@@ -192,14 +192,15 @@ fun ItosSendLogSheet(
     val scope = rememberCoroutineScope()
     val visible = rememberUpdatedState(show)
 
-    // Kit 的 LoadingDialog 必须带非空文案，而旧 COUI 加载框只有转圈；这里给一句通用提示。
+    // Kit 的 LoadingDialog 必须带非空文案，而旧 COUI 加载框只有转圈；给一句通用提示，
+    // 走项目既有字符串（ItosLoadingDialog 的 message 缺省同样回落到 R.string.processing）。
     var loading by remember { mutableStateOf(false) }
 
     val sendLog = stringResource(R.string.send_log)
     val saveLog = stringResource(R.string.save_log)
     val sendLogDirect = stringResource(R.string.send_log_direct)
     val logSaved = stringResource(R.string.log_saved)
-    val savingMessage = "正在保存日志…"
+    val savingMessage = stringResource(R.string.processing)
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/gzip"),
@@ -230,7 +231,10 @@ fun ItosSendLogSheet(
     }
 
     val items = listOf(
-        ActionMenuItem(ItosIcons.Download, saveLog) {
+        // ItosEO SendLogListItem.kt:135-136 菜单项用 Icons.Filled.Save / Icons.Filled.Share；
+        // ItosIcons.Save 即 Icons.Filled.Save（ItosIcons.Share 即 Icons.Filled.Share），
+        // 不再拿 Download 充当「保存本地」（Material/Miuix 版也同样是 Save）。
+        ActionMenuItem(ItosIcons.Save, saveLog) {
             if (visible.value) exportLauncher.launch(bugreportFileName())
         },
         ActionMenuItem(ItosIcons.Share, sendLogDirect) {

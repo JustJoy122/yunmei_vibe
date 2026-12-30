@@ -299,7 +299,8 @@ internal fun SoftwareUpdateItos(
             ) {
                 item {
                     AppSettingItem(
-                        icon = ItosIcons.Refresh,
+                        // 对齐 ItosEO `SettingsCoui.kt:82` 的 manager_coui_check_update（ic_itos_check_update）。
+                        icon = ItosIcons.CheckUpdate,
                         title = stringResource(R.string.software_update_auto_check),
                         summary = stringResource(R.string.software_update_auto_check_summary),
                         checked = state.autoCheckUpdate,

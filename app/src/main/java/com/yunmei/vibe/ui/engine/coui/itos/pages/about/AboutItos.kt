@@ -86,7 +86,11 @@ fun AboutScreenItos(
                 onViewSource = actions.onOpenSource,
             )
 
-            AppCard(title = stringResource(R.string.about_group_open_source)) {
+            // 带 24dp 行首图标的卡片：分隔线缩进 16 + 24 + 16 = 56dp（对照 ItosEO SettingsCoui.kt:46-47）。
+            AppCard(
+                title = stringResource(R.string.about_group_open_source),
+                dividerStartIndent = 56.dp,
+            ) {
                 item(key = "license") {
                     AppSettingRow(
                         icon = ItosIcons.Info,
@@ -97,7 +101,11 @@ fun AboutScreenItos(
                 }
             }
 
-            AppCard(title = stringResource(R.string.about_group_official_terms)) {
+            // 带 24dp 行首图标的卡片：分隔线缩进 16 + 24 + 16 = 56dp（对照 ItosEO SettingsCoui.kt:46-47）。
+            AppCard(
+                title = stringResource(R.string.about_group_official_terms),
+                dividerStartIndent = 56.dp,
+            ) {
                 item(key = "service_agreement") {
                     AppSettingRow(
                         icon = ItosIcons.File,

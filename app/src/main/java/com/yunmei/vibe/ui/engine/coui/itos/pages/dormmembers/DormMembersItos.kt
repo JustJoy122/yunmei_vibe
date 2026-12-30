@@ -114,6 +114,9 @@ fun DormMembersItos(
                             context.dialPhoneForItos(target.userTel)
                         },
                         ActionMenuItem(
+                            // 云莓产品项，EO无对应（图标待裁决）：ItosEO 无「保存联系人」入口，
+                            // 也没有 Contacts 语义图标（ItosIcons.Contacts 是 Material Rounded.Contacts）；
+                            // 暂留不改，等设计裁决。
                             icon = ItosIcons.Contacts,
                             label = stringResource(R.string.dorm_members_save_contact),
                         ) {
@@ -156,7 +159,15 @@ fun DormMembersItos(
 
             is DormMembersUiState.Success -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = LocalItosPageContentPadding.current,
+                // 对齐 suqi8 DormMembersCoui.kt:132-137：列表内容上下各多留 8dp。
+                // 仍以模板的 LocalItosPageContentPadding 为底（保留顶部折叠留白与横向 insets）；
+                // 这里只改列表 contentPadding，不动 AppCard 内边距，避免与 overlays 的 AppCard 改动双计。
+                contentPadding = LocalItosPageContentPadding.current.let { padding ->
+                    PaddingValues(
+                        top = padding.calculateTopPadding() + 8.dp,
+                        bottom = padding.calculateBottomPadding() + 8.dp,
+                    )
+                },
                 overscrollEffect = rememberCouiOverscrollEffect(),
             ) {
                 if (state.stale) {
@@ -165,7 +176,9 @@ fun DormMembersItos(
                             text = stringResource(R.string.dorm_members_stale),
                             style = ItosTheme.textStyles.bodyXS,
                             color = colorScheme.labelSecondary,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                            // 下方紧跟成员 AppCard：它不再自带顶部间距，原有 bottom 8dp 之外再补 13dp
+                            // （overlays 约定：非卡项之后的首卡由页面留出 13dp，对齐 EO 顶层项间距）。
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp + 13.dp),
                         )
                     }
                 }

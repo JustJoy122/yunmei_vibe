@@ -12,7 +12,7 @@
  *   - 三组（操作 / 分享 / 信息）都是**带分组标题**的 Kit Group（`title` 传给 KitGroup，标题文案取
  *     `lock_detail_actions_group` / `lock_detail_share_group` / `lock_detail_info_group`，
  *     与 suqi8 `LockDetailCoui.kt` 的分组标题一一对应），左右 16dp、底距 13dp，
- *     组与组之间同为 13dp 节奏；
+ *     组与组之间同为 13dp 节奏（由 ItosGroup 的 bottom 13dp 唯一提供，外层 Column 不再另加 spacedBy）；
  *   - 开关行、跳转行、信息行、危险行一律 Kit `Item`：标题 ItemTitle / 摘要 ItemSummary / 图标 24dp；
  *   - 有图标行的分割线从图标右侧文字列起（56dp = rowPadding 16 + iconSize 24 + iconSpacing 16，
  *     对齐参考 `SettingsCoui.kt:46-47`）；无图标的纯文本信息行用默认 16dp；
@@ -27,7 +27,6 @@ package com.yunmei.vibe.ui.engine.coui.itos.pages.lockdetail
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -75,7 +74,6 @@ import com.yunmei.vibe.ui.screen.lockdetail.locationTextOf
 import com.yunmei.vibe.ui.screen.lockdetail.protocolTextOf
 import com.yunmei.vibe.ui.screen.lockdetail.rememberShareQrImage
 
-private val ContentGap = 13.dp
 private val GroupHorizontalPadding = 16.dp
 private val GroupBottomSpacing = 13.dp
 // 参考 SettingsCoui.kt:46-47：分割线从图标右侧的文字列起。
@@ -120,7 +118,6 @@ internal fun LockDetailScreenItos(
                 .fillMaxSize()
                 .couiVerticalScroll(rememberScrollState())
                 .padding(LocalItosPageContentPadding.current),
-            verticalArrangement = Arrangement.spacedBy(ContentGap),
         ) {
             // 第一组「操作」：设为默认 / AES 密钥 / 删除。
             ItosGroup(title = stringResource(R.string.lock_detail_actions_group)) {

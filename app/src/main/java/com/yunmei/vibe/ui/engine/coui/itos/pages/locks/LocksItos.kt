@@ -85,9 +85,11 @@ fun LocksPagerItos(
         extraBottomPadding = bottomInnerPadding,
         overlayContent = overlayContent,
         actions = {
-            ItosIconButton(onClick = actions.onOpenRecords) {
+            // 对齐 ItosEO 顶栏入口 `SuperUserCoui.kt:127-133`：日志/记录入口用 Article；
+            // 顶栏按钮不要实心圆底，传 filled = false（suqi8 `CouiIconButton` 默认透明）。
+            ItosIconButton(onClick = actions.onOpenRecords, filled = false) {
                 ItosIcon(
-                    imageVector = ItosIcons.Notes,
+                    imageVector = ItosIcons.Article,
                     contentDescription = stringResource(R.string.unlock_records),
                 )
             }
@@ -203,7 +205,7 @@ private fun ItosLockCard(
                 }
                 ItosPlainIconButton(onClick = { actions.onOpenMembers(lock) }) {
                     ItosIcon(
-                        imageVector = ItosIcons.Contacts,
+                        imageVector = ItosIcons.Users,
                         contentDescription = stringResource(R.string.dorm_members),
                         tint = colorScheme.labelPrimary,
                         modifier = Modifier.size(20.dp),

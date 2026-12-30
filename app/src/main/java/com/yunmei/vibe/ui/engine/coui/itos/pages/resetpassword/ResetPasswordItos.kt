@@ -98,7 +98,13 @@ fun ResetPasswordItos(
                 )
             }
 
-            AppCard {
+            // AppCard 不再自带 Kit Group 的顶部间距：正文首行（无提示时即上面的 8dp 留白，
+            // 有提示时是 AppWarningCard 的 bottom 8dp）之后补 13dp，对齐 ItosEO 顶层项间距。
+            Spacer(modifier = Modifier.height(13.dp))
+
+            // 该卡内有带 24dp 行首图标的行（显示密码）：分隔线缩进按 ItosEO SettingsCoui.kt:46-47
+            // 取 16 + 24 + 16 = 56dp。
+            AppCard(dividerStartIndent = 56.dp) {
                 item(key = "tel") {
                     ItosInputPreference(
                         value = state.tel,

@@ -11,7 +11,6 @@ package com.yunmei.vibe.ui.component.common
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,19 +26,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text as M3Text
 import androidx.compose.ui.unit.dp
 import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.shape.CouiShape
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.slider.Slider as KitSlider
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as KitText
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
-import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.SliderPreference as CouiSliderPreference
 import top.yukonga.miuix.kmp.basic.Icon
@@ -190,10 +191,13 @@ fun AppSlider(
 }
 
 /**
- * Itos 引擎的滑块行：滑轨改用 Kit 官方 `com.itos.coui.slider.Slider`（走 [ItosTheme] 的
- * accent/controlAccent 配色与跟手材质）；标题/摘要/数值按 Kit 行规范用
- * `CouiText(kind = ItemTitle/ItemSummary/ItemValue)`，图标用 [ItosIcon]；
- * 行容器对齐 Kit `Item`：水平 16dp 内边距、最小高 48dp、图标后 16dp 间距。
+ * Itos 引擎的滑块卡片：对齐 ItosEO `ColorPaletteScreenCoui.kt:359-403` 的
+ * `AppearanceSliderCard` 与 `TonalCard.kt:30-40`：
+ * - 独立 Tonal 卡片（Material3 `Card`，容器色 `surfaceBright`，形状 `CouiShape(18.dp)`），
+ *   外层水平 16dp 由卡片自己持有，因此不能再放进 `AppCard` 分组内；
+ * - 卡内 Column：padding 16dp、行距 8dp；
+ *   第一行：标题(titleMedium)+摘要(bodyMedium) 占满左侧，数值(bodyMedium) 靠右；
+ *   第二行：图标 24dp(onSurface) + Kit 官方 `com.itos.coui.slider.Slider`，间距 16dp。
  *
  * Kit `Slider` 公开签名没有 Miuix/suqi8 的 `keyPoints` / `magnetThreshold` / `holdDownState`：
  * - `keyPoints` + `magnetThreshold`：在 [KitSlider] 的 onValueChange 里按相同语义本地吸附
@@ -218,80 +222,84 @@ private fun AppSliderItos(
     keyPoints: List<Float>,
     magnetThreshold: Float,
 ) {
-    val scheme = ItosTheme.colorScheme
-    val dark = ItosTheme.isDark
     val valueInteraction = remember { MutableInteractionSource() }
     var sliderValue by remember(value) {
         mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
     }
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    Card(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = CouiShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    ItosIcon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        modifier = Modifier.size(24.dp),
-                        tint = scheme.onSurfaceVariant,
-                    )
-                }
-                Column(modifier = Modifier.padding(start = if (icon != null) 16.dp else 0.dp)) {
-                    KitText(
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    M3Text(
                         text = title,
-                        kind = CouiTextKind.ItemTitle,
-                        color = scheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     if (summary != null) {
-                        KitText(
+                        M3Text(
                             text = summary,
-                            kind = CouiTextKind.ItemSummary,
-                            color = scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
+                M3Text(
+                    text = valueText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = if (onClickValue != null) {
+                        Modifier
+                            .clip(CouiCapsuleShape)
+                            .couiButtonFeedback(interactionSource = valueInteraction)
+                            .clickable(
+                                interactionSource = valueInteraction,
+                                indication = null,
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = onClickValue,
+                            )
+                    } else {
+                        Modifier
+                    },
+                )
             }
-            KitText(
-                text = valueText,
-                kind = CouiTextKind.ItemValue,
-                color = scheme.onSurfaceVariant,
-                modifier = if (onClickValue != null) {
-                    Modifier
-                        .clip(CouiCapsuleShape)
-                        .couiButtonFeedback(dark = dark, interactionSource = valueInteraction)
-                        .clickable(
-                            interactionSource = valueInteraction,
-                            indication = null,
-                            enabled = enabled,
-                            role = Role.Button,
-                            onClick = onClickValue,
-                        )
-                } else {
-                    Modifier
-                },
-            )
-        }
-        KitSlider(
-            value = sliderValue,
-            onValueChange = { raw ->
-                val snapped = if (keyPoints.isEmpty() || magnetThreshold <= 0f) {
-                    raw
-                } else {
-                    keyPoints.firstOrNull { kotlin.math.abs(it - raw) <= magnetThreshold } ?: raw
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    ItosIcon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
-                sliderValue = snapped.coerceIn(valueRange.start, valueRange.endInclusive)
-            },
-            onValueChangeFinished = { onValueChangeFinished(sliderValue) },
-            valueRange = valueRange,
-            steps = steps,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        )
+                KitSlider(
+                    modifier = Modifier.weight(1f),
+                    value = sliderValue,
+                    onValueChange = { raw ->
+                        val snapped = if (keyPoints.isEmpty() || magnetThreshold <= 0f) {
+                            raw
+                        } else {
+                            keyPoints.firstOrNull { kotlin.math.abs(it - raw) <= magnetThreshold } ?: raw
+                        }
+                        sliderValue = snapped.coerceIn(valueRange.start, valueRange.endInclusive)
+                    },
+                    valueRange = valueRange,
+                    steps = steps,
+                    showTickMarks = steps > 0,
+                    enabled = enabled,
+                    onValueChangeFinished = { onValueChangeFinished(sliderValue) },
+                )
+            }
+        }
     }
 }

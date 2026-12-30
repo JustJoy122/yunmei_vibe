@@ -3,16 +3,14 @@ package com.yunmei.vibe.ui.component.common
 import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as CouiText
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogDefaults
-import com.itos.coui.theme.CouiTheme
 import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
 import com.yunmei.vibe.ui.engine.coui.itos.KitDismissFinishedEffect
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -127,17 +125,21 @@ private fun AppConfirmDialogKit(
             {
                 // Kit Dialog 的 content 槽在滚动 Column 内、没有水平内边距：补上正文的左右内边距
                 // 与底部间距（CouiDialogDefaults.contentPadding / messageBottom）。
-                // 不再套 MarkdownContent：它内部固定 verticalScroll，嵌在外层滚动里会拿到无限高度约束。
-                val dark = CouiTheme.isDark
-                CouiText(
-                    text = content.orEmpty(),
-                    kind = CouiTextKind.ItemSummary,
-                    color = CouiDialogDefaults.colors(dark).message,
+                // 正文复用项目统一的 MarkdownContent 入口；它当前是纯文本实现（见该类 KDoc），
+                // 只在 Material/Miuix 弹窗里自己滚动。Kit 的 content 槽已在 verticalScroll 内，
+                // 这里关闭内层滚动，让 Kit 外层统一处理长正文，避免双层滚动和无限高度约束。
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = CouiDialogDefaults.contentPadding)
                         .padding(bottom = CouiDialogDefaults.messageBottom),
-                )
+                ) {
+                    MarkdownContent(
+                        content = content.orEmpty(),
+                        isMarkdown = !visuals.isHtml,
+                        scrollable = false,
+                    )
+                }
             }
         } else {
             null

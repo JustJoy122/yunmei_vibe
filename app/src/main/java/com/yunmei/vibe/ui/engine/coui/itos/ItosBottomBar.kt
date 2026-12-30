@@ -119,8 +119,9 @@ private fun CouiNavigationCapsule(
 @Composable
 private fun bottomBarIcon(destination: BottomBarDestination, selected: Boolean): ImageVector =
     when (destination) {
-                // 复用 ItosEO 的 manager_coui_home(_outline) 矢量资源。
-                BottomBarDestination.Home -> ItosIcons.Home
+        // 复用 ItosEO 的 manager_coui_home(_outline) 矢量资源：选中实心、未选线性
+        // （参考 BottomBarCoui.kt:110-113 的成对图标）。
+        BottomBarDestination.Home -> if (selected) ItosIcons.Home else ItosIcons.HomeOutline
         // N2：未选 Filled.Lock，选中 SquareLock（ItosIcons.LockSelected，由 core 补入）。
         BottomBarDestination.Locks -> if (selected) ItosIcons.LockSelected else ItosIcons.Lock
         // N3：未选 Outlined.Setting，选中 Filled.Setting。

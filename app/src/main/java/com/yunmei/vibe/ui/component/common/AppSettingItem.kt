@@ -9,12 +9,14 @@
 package com.yunmei.vibe.ui.component.common
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -25,6 +27,7 @@ import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.layout.Item as KitItem
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as KitText
@@ -62,31 +65,47 @@ fun AppSettingItem(
     if (LocalCouiEngine.current == CouiEngine.CouiItos) {
         // 整行拥有唯一的 Switch 语义与点击手势，开关只负责外观和拖动；
         // 与 ItosEO SegmentedSwitchItem 相同，避免行与开关成为两个可点节点。
+        // 按 Kit `couiButtonFeedback` 的契约：同一个 interactionSource 交给唯一的 toggleable owner，
+        // 反馈本身不创建点击/提交业务（此前 KitItem 走 onClick=null 路径，整行没有任何 list 按下反馈）。
         val context = androidx.compose.ui.platform.LocalContext.current
         val interactionSource = remember { MutableInteractionSource() }
+        val edges = LocalItosListEdges.current
+        val iconScale = LocalItosListIconScale.current
         KitItem(
-            modifier = modifier.toggleable(
-                value = checked,
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = { next ->
-                    if (hapticScene != null) {
-                        AppHaptics.perform(context, hapticScene)
-                    }
-                    onCheckedChange(next)
-                },
-            ),
+            modifier = edges.applyMinHeight(modifier)
+                .couiButtonFeedback(
+                    interactionSource = interactionSource,
+                    enabled = enabled,
+                    list = true,
+                )
+                .toggleable(
+                    value = checked,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = { next ->
+                        if (hapticScene != null) {
+                            AppHaptics.perform(context, hapticScene)
+                        }
+                        onCheckedChange(next)
+                    },
+                ),
+            contentPadding = edges.contentPadding,
             title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
             summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
             icon = icon?.let {
                 {
-                    KitIcon(
-                        imageVector = it,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
+                    // 与 ItosEO CouiListItem 同口径：图标 contentDescription 用行标题；
+                    // 图标缩放跟随 ItosEO LocalCouiListIconScale（设置页 0.95f，其余页面 1f），只缩放绘制不占布局。
+                    val content: @Composable () -> Unit = {
+                        KitIcon(
+                            imageVector = it,
+                            contentDescription = title,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    if (iconScale == 1f) content() else Box(Modifier.scale(iconScale)) { content() }
                 }
             },
             trailing = {

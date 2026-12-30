@@ -9,8 +9,9 @@
  *  - 开关、下拉、滑块走 AppSettingItem / AppDropdown / AppSlider（common 门面按引擎分派）；
  *  - 预览卡与取色色板复用 VisualAndThemeMaterial 里已验证的推导逻辑（internal），
  *    避免多份 material-kolor 计算各写一遍、色板与实际主题对不上；
- *  - 深色模式三档用 Kit 官方 SegmentedControl（参考 ModuleRepoCoui.kt:528-546），
- *    不再自拼按钮；页面缩放滑块走 AppSlider 的 Kit Slider 分支，点数值可输入百分比。
+ *  - 深色模式三档对齐 ItosEO ColorPaletteScreenCoui.kt:157-209：三枚图标按钮组
+ *    （EO 的 ExpressiveToggleButton 即 Material3 ToggleButton 的薄包装），选项集合、标签与回调不变；
+ *    页面缩放滑块走 AppSlider 的 Kit Slider 分支，点数值可输入百分比。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.settings
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +38,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,13 +54,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
-import com.itos.coui.segmentbutton.SegmentedControl
 import com.yunmei.vibe.R
 import com.yunmei.vibe.data.repository.SettingsRepository
 import com.yunmei.vibe.ui.CouiLibrary
@@ -74,10 +86,10 @@ import com.yunmei.vibe.ui.screen.subsettings.ColorButtonMaterial
 import com.yunmei.vibe.ui.screen.subsettings.VisualAndThemeActions
 import com.yunmei.vibe.ui.screen.subsettings.VisualAndThemeUiState
 import com.yunmei.vibe.ui.theme.ColorMode
+import com.yunmei.vibe.ui.theme.couiSharedColorSpecs
+import com.yunmei.vibe.ui.theme.couiSharedPaletteStyles
 import com.yunmei.vibe.ui.theme.keyColorOptions
-import com.yunmei.vibe.ui.theme.miuixCouiColorSpecs
-import com.yunmei.vibe.ui.theme.miuixCouiPaletteStyles
-import com.yunmei.vibe.ui.theme.toMiuixCouiSupportedOrDefault
+import com.yunmei.vibe.ui.theme.toCouiSharedSupportedOrDefault
 import kotlin.math.roundToInt
 
 @Composable
@@ -88,8 +100,8 @@ internal fun VisualAndThemeItos(
     val uiState = state.uiState
     val currentColorMode = state.currentColorMode
     val currentKeyColor = uiState.keyColor
-    val colorStyle = state.currentPaletteStyle.toMiuixCouiSupportedOrDefault()
-    val colorSpec = state.currentColorSpec.toMiuixCouiSupportedOrDefault()
+    val colorStyle = state.currentPaletteStyle.toCouiSharedSupportedOrDefault()
+    val colorSpec = state.currentColorSpec.toCouiSharedSupportedOrDefault()
 
     val isDark = currentColorMode.isDark ||
         currentColorMode.isSystem && isSystemInDarkTheme()
@@ -101,7 +113,12 @@ internal fun VisualAndThemeItos(
         item {
             // 预览：不要再套 Card。CouiThemePreview 自己就是一台描了边框的手机模型，
             // 外面再垫一层卡片会出现「卡中卡」和对不齐的底色（官方 Demo 里同样没有外层卡）。
-            CouiThemePreview()
+            // 下方 13dp：ItosEO ColorPaletteScreenCoui.kt:142 的 LazyColumn 用 spacedBy(13.dp) 分隔顶层项；
+            // 模板 LazyColumn 没有 arrangement，明确留白的只有 AppCard 自带的 bottom 13dp，
+            // 非卡项（预览 / 取色横排 / 深色模式按钮组）要自己补出这段间距（overlays 2026-12-30 约定）。
+            Box(modifier = Modifier.padding(bottom = 13.dp)) {
+                CouiThemePreview()
+            }
         }
 
         item {
@@ -139,7 +156,10 @@ internal fun VisualAndThemeItos(
         }
 
         item {
-            // 深色模式三档：Kit 官方 SegmentedControl（胶囊指示器、拖动选择、自带触感）。
+            // 深色模式三档：对齐 ItosEO ColorPaletteScreenCoui.kt:157-209 —— 三枚图标按钮组。
+            // EO 的 ExpressiveToggleButton 是 Material3 ToggleButton 的薄包装（本项目 material3
+            // 1.5.0-alpha26 已提供该 API，见 VisualAndThemeMaterial.kt:258 的既有用法）。
+            // 选项集合、标签、回调与 suqi8 版保持一致，不新增 AMOLED 档。
             val options = listOf(
                 ColorMode.SYSTEM to stringResource(R.string.settings_theme_mode_system),
                 ColorMode.LIGHT to stringResource(R.string.settings_theme_mode_light),
@@ -151,17 +171,48 @@ internal fun VisualAndThemeItos(
             } else {
                 currentColorMode
             }
-            SegmentedControl(
-                labels = options.map { it.second },
-                selectedIndex = options.indexOfFirst { it.first == baseColorMode }.coerceAtLeast(0),
-                onSelected = { index ->
-                    val mode = options[index].first
-                    if (mode != baseColorMode) actions.onSetColorMode(mode)
-                },
+            val haptic = LocalHapticFeedback.current
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+                    // bottom 13dp：下一项是 AppCard，它不再自带顶部间距（EO 顶层项间距 13dp）。
+                    .padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    options.forEachIndexed { index, (mode, label) ->
+                        ItosExpressiveToggleButton(
+                            checked = baseColorMode == mode,
+                            onCheckedChange = { checked ->
+                                if (checked && mode != baseColorMode) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    actions.onSetColorMode(mode)
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { role = Role.RadioButton },
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = when (mode) {
+                                    ColorMode.SYSTEM -> ItosIcons.ThemeSystem
+                                    ColorMode.LIGHT -> ItosIcons.ThemeLight
+                                    else -> ItosIcons.Background
+                                },
+                                contentDescription = label,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         item {
@@ -172,7 +223,8 @@ internal fun VisualAndThemeItos(
             ) {
                 item {
                     AppDropdown(
-                        icon = ItosIcons.GridView,
+                        // 界面风格：ItosEO SettingsCoui.kt:108 用 DisplaySettings。
+                        icon = ItosIcons.DisplaySettings,
                         title = stringResource(R.string.settings_ui_mode),
                         items = listOf("Miuix", "Material", "COUI"),
                         selectedIndex = when (uiState.uiMode) {
@@ -189,7 +241,8 @@ internal fun VisualAndThemeItos(
                     visible = uiState.uiMode == UiMode.Coui.value,
                 ) {
                         AppDropdown(
-                            icon = ItosIcons.Layers,
+                            // COUI 库：ItosEO 无 Layers 图标；Kit 已引入的 BookOpen 语义为「库/书」。
+                            icon = ItosIcons.BookOpen,
                             title = stringResource(R.string.settings_coui_library),
                             summary = stringResource(R.string.settings_coui_library_summary),
                             items = listOf(
@@ -245,9 +298,10 @@ internal fun VisualAndThemeItos(
                     )
                 }
                 item {
-                    val styles = miuixCouiPaletteStyles
+                    val styles = couiSharedPaletteStyles
                     AppDropdown(
-                        icon = ItosIcons.Theme,
+                        // 色彩风格：ItosEO ColorPaletteScreenCoui.kt:218 用 Style。
+                        icon = ItosIcons.Style,
                         title = stringResource(R.string.settings_color_style),
                         items = styles.map { it.toString() },
                         selectedIndex = styles.indexOf(colorStyle),
@@ -257,9 +311,10 @@ internal fun VisualAndThemeItos(
                     )
                 }
                 item {
-                    val specs = miuixCouiColorSpecs
+                    val specs = couiSharedColorSpecs
                     AppDropdown(
-                        icon = ItosIcons.Tune,
+                        // 颜色规格：ItosEO ColorPaletteScreenCoui.kt:230 用 DesignServices。
+                        icon = ItosIcons.DesignServices,
                         title = stringResource(R.string.settings_color_spec),
                         items = specs.map { it.name },
                         selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
@@ -272,35 +327,42 @@ internal fun VisualAndThemeItos(
         }
 
         item {
+            // 页面缩放：ItosEO ColorPaletteScreenCoui.kt:321-331 把 AppearanceSliderCard 作为独立顶层项
+            // （LazyColumn spacedBy(13.dp)），不在分组内；Itos 的 AppSlider 现在是独立 TonalCard
+            // （自带外层 horizontal 16dp，见 AppSlider.kt 的 AppSliderItos），不能再放进 AppCard。
+            // 卡内仍是 Kit Slider 拖动 + 关键点吸附；点右侧百分比打开数值输入（PercentDialogItos 保留）。
+            // bottom 13dp 补出它与下一项 AppCard 之间的 EO 顶层间距（AppCard 只自带自身底部 13dp）。
+            var showScaleDialog by rememberSaveable { mutableStateOf(false) }
+            AppSlider(
+                modifier = Modifier.padding(bottom = 13.dp),
+                // 页面缩放：ItosEO 实证语义 AspectRatio（与 ZoomOut 兼容别名同值）。
+                icon = ItosIcons.AspectRatio,
+                title = stringResource(R.string.settings_page_scale),
+                value = uiState.pageScale,
+                valueRange = 0.8f..1.1f,
+                valueText = "${(uiState.pageScale * 100).roundToInt()}%",
+                onClickValue = { showScaleDialog = true },
+                holdDownState = showScaleDialog,
+                keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
+                magnetThreshold = 0.01f,
+                onValueChangeFinished = { actions.onSetPageScale(it) },
+            )
+            PercentDialogItos(
+                show = showScaleDialog,
+                onDismissRequest = { showScaleDialog = false },
+                volumeState = { uiState.pageScale },
+                onVolumeChange = { actions.onSetPageScale(it) },
+            )
+        }
+
+        item {
             // 全部行带行首图标：分隔线起点 56dp（16 内边距 + 24 图标 + 16 间距）。
             AppCard(
                 title = stringResource(R.string.settings_visual_theme_material),
                 dividerStartIndent = 56.dp,
             ) {
                 item {
-                    // 页面缩放：Kit Slider 拖动 + 关键点吸附；点右侧百分比打开数值输入。
-                    var showScaleDialog by rememberSaveable { mutableStateOf(false) }
-                    AppSlider(
-                        // 页面缩放：ItosEO 实证语义 AspectRatio（与 ZoomOut 兼容别名同值）。
-                        icon = ItosIcons.AspectRatio,
-                        title = stringResource(R.string.settings_page_scale),
-                        value = uiState.pageScale,
-                        valueRange = 0.8f..1.1f,
-                        valueText = "${(uiState.pageScale * 100).roundToInt()}%",
-                        onClickValue = { showScaleDialog = true },
-                        holdDownState = showScaleDialog,
-                        keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
-                        magnetThreshold = 0.01f,
-                        onValueChangeFinished = { actions.onSetPageScale(it) },
-                    )
-                    PercentDialogItos(
-                        show = showScaleDialog,
-                        onDismissRequest = { showScaleDialog = false },
-                        volumeState = { uiState.pageScale },
-                        onVolumeChange = { actions.onSetPageScale(it) },
-                    )
-                }
-                item {
+                    // 云莓产品项，EO无对应：ItosEO 主题页没有模糊开关，Layers 仅为占位图标，待设计裁决。
                     AppSettingItem(
                         icon = ItosIcons.Layers,
                         title = stringResource(R.string.settings_enable_blur),
@@ -311,6 +373,8 @@ internal fun VisualAndThemeItos(
                 }
                 // 条件行由 AppCard 的 visible 驱动：隐藏时保留退场动画，分隔线随行一起收。
                 item(key = "blur_style", visible = uiState.enableBlur) {
+                        // 云莓产品项，EO无对应：ItosEO 无「顶栏模糊样式」；HorizontalSplit 与悬浮底栏
+                        // 共用同一 LayoutSpliced 值，仅为占位图标，待设计裁决。
                         AppDropdown(
                             icon = ItosIcons.HorizontalSplit,
                             title = stringResource(R.string.settings_blur_style),
@@ -331,6 +395,7 @@ internal fun VisualAndThemeItos(
                         )
                 }
                 item {
+                    // 云莓产品项，EO无对应：ItosEO 无「悬浮底栏」；VerticalSplit 仅为占位图标，待设计裁决。
                     AppSettingItem(
                         icon = ItosIcons.VerticalSplit,
                         title = stringResource(R.string.settings_floating_bottom_bar),
@@ -345,6 +410,7 @@ internal fun VisualAndThemeItos(
                     visible = uiState.enableFloatingBottomBar &&
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                 ) {
+                        // 云莓产品项，EO无对应：ItosEO 无「液态玻璃」；ScreenCapture 仅为占位图标，待设计裁决。
                         AppSettingItem(
                             icon = ItosIcons.ScreenCapture,
                             title = stringResource(R.string.settings_enable_glass),
@@ -356,6 +422,37 @@ internal fun VisualAndThemeItos(
             }
         }
     }
+}
+
+/**
+ * 对齐 ItosEO `ui/component/material/ExpressiveToggleButton.kt`：Material3 [ToggleButton] 的薄包装。
+ * 颜色沿用 EO `expressiveToggleButtonColors` 的同名角色与色值；Itos 主题里 MaterialTheme.colorScheme
+ * 由 ItosTemplateTheme 的 toItosMaterialScheme 从同一份 Itos 配色派生，不引入新色值。
+ * 注：本项目 material3 1.5.0-alpha26 里叫 `toggleButtonColors`（不是 EO 版 material3 的 `colors`），
+ * 参数名与 EO 命名参数一致（已用 javap 核对 1.5.0-alpha26 AAR：参数顺序为
+ * containerColor, contentColor, disabled…, checkedContainerColor, checkedContentColor，因此这里用命名参数）。
+ */
+@Composable
+private fun ItosExpressiveToggleButton(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    shapes: ToggleButtonShapes,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        colors = ToggleButtonDefaults.toggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        shapes = shapes,
+        content = content,
+    )
 }
 
 /**

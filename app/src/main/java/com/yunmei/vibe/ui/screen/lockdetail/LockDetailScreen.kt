@@ -93,6 +93,11 @@ import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.data.qrcode.QrCode
 import com.yunmei.vibe.ui.component.coui.CouiInputDialog
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
+import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
+import com.yunmei.vibe.ui.engine.coui.itos.ItosInputPreference
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
@@ -979,9 +984,13 @@ internal fun AesKeyDialog(
 }
 
 /**
- * COUI Itos 的 AES 密钥输入弹窗：不依赖 suqi8 的 OverlayInputDialog，直接用 M3 AlertDialog +
- * OutlinedTextField，跟随 Itos 主题（MaterialTheme）。由 [AesKeyDialog] 的 `show` 驱动显隐，
- * 关闭动画由 M3 自己处理。
+ * COUI Itos 的 AES 密钥输入弹窗：COUI-Kit 的 [ItosAlertDialog]（材质、圆角、按钮条来自 Kit）
+ * + 官方输入组件 [ItosInputPreference]（Kit `UnderlinedTextField`，标题 / 聚焦下划线 / 清除按钮）。
+ *
+ * - 不再提前 `if (!show) return`：由 `visible = show` 驱动显隐，让 Kit 保留退场窗口
+ *   （调用方 AesKeyDialog 在 COUI 下常驻挂载，关闭后节点仍在组合中）。
+ * - 参数与校验语义不变：`title` 是弹窗标题，`hint` 是输入框标题（原 OutlinedTextField 的 label），
+ *   输入值经 `onValueChange` 回写调用方的 `value`，确认/取消回调由调用方传入（trim 在调用方做）。
  */
 @Composable
 private fun ItosAesKeyInputDialog(
@@ -993,25 +1002,35 @@ private fun ItosAesKeyInputDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    if (!show) return
-    AlertDialog(
+    ItosAlertDialog(
+        show = show,
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column {
-                OutlinedTextField(
+        actions = listOf(
+            CouiDialogAction(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+                enabled = show,
+            ),
+            CouiDialogAction(
+                text = stringResource(R.string.confirm),
+                onClick = onConfirm,
+                enabled = show,
+                style = CouiButtonStyle.Primary,
+            ),
+        ),
+        customContent = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ItosDialogDefaults.insideMargin.width),
+            ) {
+                ItosInputPreference(
                     value = value,
                     onValueChange = onValueChange,
-                    singleLine = true,
-                    label = { Text(hint) },
+                    title = hint,
                 )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

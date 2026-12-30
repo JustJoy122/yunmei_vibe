@@ -6,10 +6,11 @@
  *
  * 首页的 Itos 实现：结构与配色对齐参考 KernelSU-ItosEO `HomeCoui.kt`
  * （`StatusCard` 的语义容器色 Surface + Kit 官方 `Item` 行 + 行间 `Divider`）：
- *   - 状态卡：就绪走 `secondaryContainer`，未就绪走 `errorContainer`（文字色取主题映射的
- *     `onSecondaryContainer` / `onErrorContainer`，等价于参考的 `contentColorFor`），
- *     容器由 `Surface` 提供，行由 Kit `Item` 提供
- *     （标题 + 摘要 + 尾部箭头/图标）；不再调用 Miuix 的 `LockStatusCardMiuix`；
+ *   - 状态卡：就绪走 `secondaryContainer`，未就绪走 `errorContainer`（文字色经
+ *     `contentColorFor(containerColor)` 解析），形状取 `MaterialTheme.shapes.large`；
+ *     容器由 `Surface` 提供，行由 Kit `Item` 提供（左侧图标：就绪 `Working` / 无锁
+ *     `Warning` / 有锁未设默认 `Block`；标题 + 摘要，无尾部箭头）；不再调用 Miuix 的
+ *     `LockStatusCardMiuix`；
  *   - 开门 / 打卡 / 取码：一个无标题的 Kit `Group`，行间 `Divider`；打卡、取码走
  *     Kit `Item`，开门进度区保留 `ItosBasicComponent` 点击反馈 + `ItosCompleteState`；
  *   - 页内节奏：内容 Column `spacedBy(13.dp)`，组左右 16dp、底部 13dp
@@ -41,6 +42,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text as MaterialText
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,7 +81,6 @@ import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.ui.component.common.AppConfirmDialog
 import com.yunmei.vibe.ui.component.dialog.confirmDialogVisuals
 import com.yunmei.vibe.ui.engine.coui.itos.ItosBasicComponent
-import com.yunmei.vibe.ui.engine.coui.itos.ItosCardShape
 import com.yunmei.vibe.ui.engine.coui.itos.ItosCompleteState
 import com.yunmei.vibe.ui.engine.coui.itos.ItosCompleteStateType
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
@@ -180,7 +181,9 @@ fun HomePagerItos(
  * 首页状态卡：语义容器色（就绪 secondaryContainer / 未就绪 errorContainer）的 Surface
  * 包一个 Kit 官方 `Item` 行；语义与旧 Miuix Banner 一致：
  *   - 已设默认门锁：标题 home_status_ready_title，摘要 学校名，底部 门锁名（label/mac），点进门锁详情；
- *   - 无门锁 / 未设默认：标题对应状态，摘要为下一步动作文案，尾部箭头，点进门锁页。
+ *   - 无门锁 / 未设默认：标题对应状态，摘要为下一步动作文案，点进门锁页。
+ * 图标对齐参考 HomeCoui.kt:181-185：就绪 `ItosIcons.Working`、无锁 `ItosIcons.Report`（Warning）、
+ * 有锁但未设默认 `ItosIcons.Block`；参考状态卡不画尾部箭头，这里也不加 trailing。
  */
 @Composable
 private fun ItosLockStatusCard(
@@ -195,13 +198,8 @@ private fun ItosLockStatusCard(
     } else {
         MaterialTheme.colorScheme.errorContainer
     }
-    // 与参考 contentColorFor(containerColor) 等价：Itos 主题把 onSecondaryContainer 映射为
-    // onSurface、onErrorContainer 映射为 error 色（见 ItosTheme.kt 的 toItosMaterialScheme）。
-    val contentColor = if (ready) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onErrorContainer
-    }
+    // 对齐参考 StatusCard：内容色直接由容器色经官方 contentColorFor 解析。
+    val contentColor = contentColorFor(containerColor)
 
     val title: String
     val subtitle: String?
@@ -215,7 +213,7 @@ private fun ItosLockStatusCard(
                 UnitCodes.name(default.schoolNo) ?: default.schoolNo
             }.takeIf { it.isNotBlank() }
             footer = default.label.ifBlank { default.mac }.takeIf { it.isNotBlank() }
-            icon = ItosIcons.Ok
+            icon = ItosIcons.Working
             onClick = { actions.onOpenDetail(default) }
         }
 
@@ -231,14 +229,14 @@ private fun ItosLockStatusCard(
             title = stringResource(R.string.home_status_no_default_title)
             subtitle = stringResource(R.string.home_status_set_default_action)
             footer = null
-            icon = ItosIcons.Report
+            icon = ItosIcons.Block
             onClick = actions.onOpenLocks
         }
     }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = ItosCardShape,
+        shape = MaterialTheme.shapes.large,
         color = containerColor,
         contentColor = contentColor,
         onClick = onClick,
@@ -284,18 +282,8 @@ private fun ItosLockStatusCard(
                     }
                 }
             },
-            // 参考 StatusCard 的右侧槽位（workingMode 标签 / 动作按钮）；云莓未就绪态的语义
-            // 等价物是旧 Banner 的 "可点进" 箭头（参考 HomeCoui.kt:212-222 的 trailing 槽）。
-            trailing = {
-                if (!ready) {
-                    KitIcon(
-                        imageVector = ItosIcons.ChevronForward,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = contentColor,
-                    )
-                }
-            },
+            // 参考 StatusCard 不画尾部箭头；整卡仍保留 Surface(onClick) 的点击语义。
+            trailing = {},
         )
     }
 }

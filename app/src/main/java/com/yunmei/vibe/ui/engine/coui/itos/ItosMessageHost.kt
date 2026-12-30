@@ -22,10 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.yunmei.vibe.ui.component.ObserveAsEvents
@@ -42,10 +39,8 @@ import com.yunmei.vibe.ui.component.UiMessageTone
 fun ItosMessageHost(modifier: Modifier = Modifier) {
     val hostState = remember { SnackbarHostState() }
     val dismissState = rememberSwipeToDismissBoxState()
-    var tone by remember { mutableStateOf(UiMessageTone.Success) }
 
     ObserveAsEvents(UiMessageBus.messages) { message ->
-        tone = message.tone
         hostState.showSnackbar(ItosSnackbarVisuals(message.text, message.tone))
     }
 
@@ -60,6 +55,9 @@ fun ItosMessageHost(modifier: Modifier = Modifier) {
             hostState = hostState,
             modifier = modifier,
         ) { data ->
+            // 每条消息的 tone 跟着自己的 visuals 走：排队时后一条覆盖前一条会串色，
+            // 所以不再用 host 级的单个 var 当当前着色来源。
+            val tone = (data.visuals as? ItosSnackbarVisuals)?.tone ?: UiMessageTone.Success
             val (containerColor, contentColor) = itosToneColors(tone)
             MaterialSnackbar(
                 snackbarData = data,

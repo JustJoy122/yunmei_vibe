@@ -97,6 +97,18 @@ internal val miuixCouiColorSpecs: List<ColorSpec.SpecVersion> =
 internal fun ColorSpec.SpecVersion.toMiuixCouiSupportedOrDefault(): ColorSpec.SpecVersion =
     takeIf { it in miuixCouiColorSpecs } ?: ColorSpec.SpecVersion.SPEC_2021
 
+// Neutral aliases for engines outside the Miuix/COUI-suqi8 pair. They expose the same
+// shared preference whitelist without making an Itos page import Miuix-named helpers.
+internal val couiSharedPaletteStyles: List<PaletteStyle> get() = miuixCouiPaletteStyles
+
+internal fun PaletteStyle.toCouiSharedSupportedOrDefault(): PaletteStyle =
+    toMiuixCouiSupportedOrDefault()
+
+internal val couiSharedColorSpecs: List<ColorSpec.SpecVersion> get() = miuixCouiColorSpecs
+
+internal fun ColorSpec.SpecVersion.toCouiSharedSupportedOrDefault(): ColorSpec.SpecVersion =
+    toMiuixCouiSupportedOrDefault()
+
 object ThemeController {
     fun getAppSettings(context: Context): AppSettings {
         val prefs = SettingsPrefs.of(context)

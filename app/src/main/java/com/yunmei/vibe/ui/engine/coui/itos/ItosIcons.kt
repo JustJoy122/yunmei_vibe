@@ -4,44 +4,50 @@ package com.yunmei.vibe.ui.engine.coui.itos
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Brightness4
+import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DisplaySettings
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.automirrored.rounded.MenuOpen
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AspectRatio
-import androidx.compose.material.icons.rounded.Brightness4
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
@@ -52,7 +58,7 @@ import com.itos.coui.icons.CouiIcons
 import com.yunmei.vibe.R
 
 /**
- * Itos 引擎的语义图标目录（二轮返工）。
+ * Itos 引擎的语义图标目录（三轮返工）。
  *
  * 来源优先级：
  * 1. KernelSU-ItosEO 实际使用的 Material 图标（官方 androidx material-icons，唯一蓝本）；
@@ -60,8 +66,9 @@ import com.yunmei.vibe.R
  * 3. 仍找不到对应 → 保留原 Material 图标并标记「待裁决」，不硬换。
  *
  * 注意：`CouiIcons.Filled.*` / `CouiIcons.Outlined.*` 的 getter 是 `@Composable`，
- * 以它们实现的名字只能在 `@Composable` 上下文读取（页面里读取图标都在 composable 内）。
- * 逐项来源与裁决状态见 `handoff/itos-round2/icon-map-round2-core.md`。
+ * 以它们实现的 getter（以及 `ImageVector.vectorResource` 实现的资源图标）只能在
+ * `@Composable` 上下文读取；纯 Material 图标的 getter 是普通 `val`，任何上下文都可读。
+ * 逐项来源与裁决状态见 `handoff/itos-round3/icon-map.md`。
  */
 object ItosIcons {
     object Basic {
@@ -81,11 +88,17 @@ object ItosIcons {
         @Composable get() = CouiIcons.Filled.Album
 
     /**
-     * AMOLED 纯黑背景 / 深色模式档位。
-     * ItosEO 的深色模式用自有 drawable `manager_coui_theme_moon`，云莓没有该资源；
-     * 这里用 ItosEO 也在用的 Material `Brightness4`。
+     * 深色模式档位（ItosEO 深色三档的 DARK 档）：复用 ItosEO 自有矢量
+     * `manager_coui_theme_moon`（云莓资源名 `ic_itos_theme_moon`）。
      */
-    val Background: ImageVector get() = Icons.Rounded.Brightness4
+    val Background: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_itos_theme_moon)
+
+    /** 深色三档的 SYSTEM 档（ItosEO 用 `Icons.Filled.Brightness4`）。 */
+    val ThemeSystem: ImageVector get() = Icons.Filled.Brightness4
+
+    /** 深色三档的 LIGHT 档（ItosEO 用 `Icons.Filled.Brightness7`）。 */
+    val ThemeLight: ImageVector get() = Icons.Filled.Brightness7
 
     /** 行尾进入箭头（旧名兼容别名，同 [Next]：Kit 官方 `Filled.Next`）。 */
     val ChevronForward: ImageVector
@@ -110,7 +123,9 @@ object ItosIcons {
     /** ItosEO 用 `Icons.Filled.ContentCopy`。 */
     val Copy: ImageVector get() = Icons.Filled.ContentCopy
 
-    val Delete: ImageVector get() = Icons.Rounded.Delete
+    /** ItosEO 用 Kit 官方 `CouiIcons.Filled.Delete`；getter 为 `@Composable`。 */
+    val Delete: ImageVector
+        @Composable get() = CouiIcons.Filled.Delete
 
     /** ItosEO 用 `Icons.Outlined.Download`（更新下载、保存日志）。 */
     val Download: ImageVector get() = Icons.Outlined.Download
@@ -137,8 +152,9 @@ object ItosIcons {
     val HorizontalSplit: ImageVector
         @Composable get() = CouiIcons.Outlined.LayoutSpliced
 
-    /** ItosEO 用 `Icons.Filled.Info`。 */
-    val Info: ImageVector get() = Icons.Filled.Info
+    /** ItosEO 用 Kit 官方 `CouiIcons.Filled.Info`；getter 为 `@Composable`。 */
+    val Info: ImageVector
+        @Composable get() = CouiIcons.Filled.Info
 
     /**
      * 图层/模糊。ItosEO 只有 `LayersClear`（其 SettingsCoui 里是 kernel umount 卸载语义，
@@ -199,7 +215,7 @@ object ItosIcons {
     val Photos: ImageVector
         @Composable get() = CouiIcons.Filled.Photo
 
-    /** ItosEO 用 `Icons.Filled.Refresh`（软件更新）。 */
+    /** 刷新语义（ItosEO 用 `Icons.Filled.Refresh`）；软件更新行现改用 [CheckUpdate]。 */
     val Refresh: ImageVector get() = Icons.Filled.Refresh
 
     /** 错误/警告态。ItosEO 用 `Icons.Rounded.Warning`。 */
@@ -227,7 +243,7 @@ object ItosIcons {
     val Sort: ImageVector get() = Icons.AutoMirrored.Rounded.Sort
 
     /** 色彩风格。ItosEO 用 `Icons.Filled.Palette`（主题页）。 */
-    val Theme: ImageVector get() = Icons.Rounded.Palette
+    val Theme: ImageVector get() = Icons.Filled.Palette
 
     /** 计时。ItosEO 无实证，保留原 Material 待裁决。 */
     val Timer: ImageVector get() = Icons.Rounded.Timer
@@ -260,10 +276,10 @@ object ItosIcons {
     /** 页面缩放（ItosEO 实证名称）。 */
     val AspectRatio: ImageVector get() = Icons.Rounded.AspectRatio
 
-    /** 触感/滑动（ItosEO 用 `Icons.Rounded.Swipe` 表示触感反馈）；[Haptics] 为兼容别名。 */
+    /** 滑动/滑动消除（ItosEO 用 `Icons.Rounded.Swipe`）；触感借用此图标为待设计裁决项。 */
     val Swipe: ImageVector get() = Icons.Rounded.Swipe
 
-    /** @deprecated 语义名沿用；实际与 [Swipe] 同值（触感反馈）。 */
+    /** 兼容别名，与 [Swipe] 同值；新代码不再用此名表示触感反馈。 */
     val Haptics: ImageVector get() = Icons.Rounded.Swipe
 
     // ---- 二轮新增：ItosEO 实证的 Material 图标（生物识别/安全/校验/界面模式）----
@@ -290,4 +306,53 @@ object ItosIcons {
 
     /** 隐藏密码（此前误用 [Unlock]）。ItosEO 无此语义，按 Material 标准语义补。 */
     val VisibilityOff: ImageVector get() = Icons.Rounded.VisibilityOff
+
+    // ---- 三轮新增：ItosEO 实证的图标（自有资源 / 官方 Material / Kit）----
+
+    /** 首页状态卡就绪态（ItosEO `HomeCoui.kt:181` 用自有 `manager_coui_working`）。 */
+    val Working: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_itos_working)
+
+    /** 首页状态卡「有门锁但未设默认」（ItosEO `HomeCoui.kt:183` 用 `Icons.Rounded.Block`）。 */
+    val Block: ImageVector get() = Icons.Rounded.Block
+
+    /**
+     * 解锁记录（ItosEO `SuperUserCoui.kt:127-133` 用 `Icons.AutoMirrored.Outlined.Article`）。
+     * 纯 Material getter，普通上下文也可读；旧名 [Notes] 仍保留作兼容。
+     */
+    val Article: ImageVector get() = Icons.AutoMirrored.Outlined.Article
+
+    /** 自动检查更新（ItosEO `SettingsCoui.kt:82` 用自有 `manager_coui_check_update`）。 */
+    val CheckUpdate: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_itos_check_update)
+
+    /** 关于（ItosEO `SettingsCoui.kt:353` 用自有 `manager_coui_settings_about`）。 */
+    val About: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_itos_settings_about)
+
+    /** 发送日志（ItosEO `SendLogListItem.kt:126` 用自有 `manager_coui_settings_send_log`）。 */
+    val SendLog: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_itos_settings_send_log)
+
+    /** 界面风格（ItosEO `ColorPaletteScreenCoui.kt:218` 用 `Icons.Rounded.Style`）。 */
+    val Style: ImageVector get() = Icons.Rounded.Style
+
+    /** 设计服务（ItosEO `ColorPaletteScreenCoui.kt:230` 用 `Icons.Rounded.DesignServices`）。 */
+    val DesignServices: ImageVector get() = Icons.Rounded.DesignServices
+
+    /** 展开菜单（ItosEO `ColorPaletteScreenCoui.kt:267` 用 `Icons.AutoMirrored.Rounded.MenuOpen`）。 */
+    val MenuOpen: ImageVector get() = Icons.AutoMirrored.Rounded.MenuOpen
+
+    /** 配色预览（ItosEO `ColorPaletteScreenCoui.kt:307` 用 `Icons.Rounded.ViewCarousel`）。 */
+    val ViewCarousel: ImageVector get() = Icons.Rounded.ViewCarousel
+
+    /** 保存（ItosEO `SendLogListItem.kt:135` 用 `Icons.Filled.Save`）。 */
+    val Save: ImageVector get() = Icons.Filled.Save
+
+    /**
+     * 成员（Kit 官方 `CouiIcons.Filled.Users`；ItosEO 无对应，云莓门锁成员行语义）。
+     * getter 为 `@Composable`。
+     */
+    val Users: ImageVector
+        @Composable get() = CouiIcons.Filled.Users
 }

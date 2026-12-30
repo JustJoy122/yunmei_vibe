@@ -5,22 +5,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.background
-import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.shape.CouiShape
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
@@ -28,11 +26,9 @@ import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.material.TonalCard
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
-import com.yunmei.vibe.ui.engine.coui.itos.ItosText
-import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import com.yunmei.vibe.ui.theme.isInDarkTheme
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
@@ -42,7 +38,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
  * 双主题提示条的统一入口。
  *
  * 调用方只关心「提示什么、什么级别、是否可点」；容器（Material 的 [TonalCard] 与
- * Miuix 的 [Card]）、文字样式（`bodyMedium` 与 14sp）、按压反馈（Tilt / Sink）都留在
+ * Miuix 的 Card）、文字样式（`bodyMedium` 与 14sp）、按压反馈（Tilt / Sink）都留在
  * 组件内部，页面侧不再出现 `when (LocalUiMode.current)`。
  *
  * 配色按 [level] 取语义色：Material 直接用 `errorContainer` / `tertiaryContainer`；
@@ -73,8 +69,14 @@ fun AppWarningCard(
 }
 
 /**
- * Itos 引擎：Kit 没有独立 TonalCard，按同风格用 Kit `CouiShape`（18dp 大圆角，参考
- * ItosEO TonalCard.kt）+ 语义容器色自绘；正文用 [ItosText]，可点时接 `couiButtonFeedback`。
+ * Itos 引擎：照 ItosEO COUI 的字面实现还原，不自造：
+ * - `HomeCoui.kt:294-322` 的局部 `WarningCard`：容器取 `MaterialTheme.colorScheme.errorContainer`
+ *   （Error）/ `tertiaryContainer`（Notice），正文 `bodyMedium` + `contentColorFor(containerColor)`，
+ *   内边距 horizontal 16dp / vertical 12dp，整卡可点时走 TonalCard 的 onClick 重载。
+ * - `component/coui/TonalCard.kt:28-75`：M3 `Card` + `CouiShape(18.dp)`，`CardDefaults.cardColors(containerColor, contentColor)`；
+ *   可点重载是 `Card(onClick, interactionSource)`（M3 自带 indication），不再叠 Kit `couiButtonFeedback`。
+ * Itos 的 `MaterialTheme.colorScheme` 由 `ItosTheme` 重映射（errorContainer = error 12% 叠在卡片色上、
+ * onErrorContainer = error；tertiaryContainer = accentContainer、onTertiaryContainer = onSurface）。
  */
 @Composable
 private fun AppWarningCardItos(
@@ -85,40 +87,17 @@ private fun AppWarningCardItos(
     onClick: (() -> Unit)?,
     action: (@Composable () -> Unit)?,
 ) {
-    val scheme = ItosTheme.colorScheme
-    // 走 ItosTheme 的语义色（COUI 角色），不再读 MaterialTheme.colorScheme：
-    // Error → errorContainer（error 12% 叠在卡片色上）+ error 文字；
-    // Notice → warning（COUI accentOnSurface）12% 叠在卡片色上 + warning 文字，与 COUI accentContainer 同一取色方式。
     val containerColor = color ?: when (level) {
-        WarningLevel.Error -> scheme.errorContainer
-        WarningLevel.Notice -> scheme.warning.copy(alpha = 0.12f).compositeOver(scheme.card)
+        WarningLevel.Error -> MaterialTheme.colorScheme.errorContainer
+        WarningLevel.Notice -> MaterialTheme.colorScheme.tertiaryContainer
     }
-    val contentColor = when (level) {
-        WarningLevel.Error -> scheme.error
-        WarningLevel.Notice -> scheme.warning
-    }
-    val dark = ItosTheme.isDark
-    val interaction = remember { MutableInteractionSource() }
+    val contentColor = contentColorFor(containerColor)
+    val colors = CardDefaults.cardColors(
+        containerColor = containerColor,
+        contentColor = contentColor,
+    )
     val shape = CouiShape(18.dp)
-    androidx.compose.foundation.layout.Box(
-        modifier = modifier
-            .clip(shape)
-            .background(containerColor)
-            .then(
-                if (onClick != null) {
-                    Modifier
-                        .couiButtonFeedback(dark = dark, interactionSource = interaction)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = null,
-                            role = Role.Button,
-                            onClick = onClick,
-                        )
-                } else {
-                    Modifier
-                }
-            ),
-    ) {
+    val content: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -126,13 +105,32 @@ private fun AppWarningCardItos(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ItosText(
+            Text(
                 text = message,
-                style = ItosTheme.textStyles.bodyM,
-                color = contentColor,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (contentColor == Color.Unspecified) LocalContentColor.current else contentColor,
                 modifier = Modifier.weight(1f),
             )
             action?.invoke()
+        }
+    }
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            colors = colors,
+            interactionSource = remember { MutableInteractionSource() },
+        ) {
+            content()
+        }
+    } else {
+        Card(
+            modifier = modifier,
+            shape = shape,
+            colors = colors,
+        ) {
+            content()
         }
     }
 }
@@ -184,10 +182,10 @@ private fun AppWarningCardMiuix(
     onClick: (() -> Unit)?,
     action: (@Composable () -> Unit)?,
 ) {
-    Card(
+    MiuixCard(
         modifier = modifier,
         insideMargin = PaddingValues(0.dp),
-        colors = CardDefaults.defaultColors(
+        colors = MiuixCardDefaults.defaultColors(
             color = color ?: level.miuixContainerColor(),
             contentColor = level.miuixContentColor(),
         ),

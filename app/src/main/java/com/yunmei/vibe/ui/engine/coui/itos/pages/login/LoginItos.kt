@@ -112,6 +112,10 @@ fun LoginScreenItos(
                 )
             }
 
+            // AppCard 不再自带 Kit Group 的顶部间距：正文首行（无提示时即上面的 8dp 留白，
+            // 有提示时是 AppWarningCard 的 bottom 8dp）之后补 13dp，对齐 ItosEO 顶层项间距。
+            Spacer(modifier = Modifier.height(13.dp))
+
             state.schoolChoices?.let { schools ->
                 AppCard(title = stringResource(R.string.login_choose_school)) {
                     schools.forEach { school ->
@@ -154,7 +158,8 @@ fun LoginScreenItos(
                 }
             }
 
-            AppCard {
+            // 带 24dp 行首图标的开关卡：分隔线缩进 16 + 24 + 16 = 56dp（对照 ItosEO SettingsCoui.kt:46-47）。
+            AppCard(dividerStartIndent = 56.dp) {
                 item {
                     ItosInputPreference(
                         value = state.username,
@@ -190,7 +195,8 @@ fun LoginScreenItos(
                 }
                 item {
                     AppSettingItem(
-                        icon = ItosIcons.Contacts,
+                        // 保存此账号：ItosEO AppProfileCoui.kt:239 用 Icons.Filled.AccountCircle（ContactsCircle 同值）。
+                        icon = ItosIcons.ContactsCircle,
                         title = stringResource(R.string.login_save_current),
                         checked = state.saveCurrent,
                         onCheckedChange = actions.onSaveCurrentChange,

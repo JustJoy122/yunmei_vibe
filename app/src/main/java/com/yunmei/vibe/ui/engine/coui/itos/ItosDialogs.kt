@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionColors
@@ -81,20 +83,28 @@ object ItosDialogDefaults {
 }
 
 /**
- * 破坏性确认按钮配色，逐行对照参考 `DialogCoui.kt:54-64`：
- * 表面色按材质/染色情况取中性灰，文字取 `colors.destructive`。
+ * 破坏性确认按钮配色：保留 ItosEO `DialogCoui.kt:54-64` 的「中性灰底 + 破坏红字」外观，
+ * 但全部改由公开语义 API 取值，不再写裸 ARGB：
+ * - 表面 / 禁用表面取 `CouiButtonDefaults.secondaryColors(dark)`（中性交互层：深色 onSurface 10%、
+ *   浅色 onSurface 8%；Itos 下与 EO 的 neutral 同为 0x1AFFFFFF / 0x14000000，随动态主题走）；
+ * - 文字取 `MaterialTheme.colorScheme.error`（ItosTheme 把 error 映射为 Kit 的 destructive，
+ *   跟随配色种子，不再写死 0xFFFF6C61 / 0xFFDB382C）；
+ * - 禁用文字取 `CouiDialogDefaults.themeColors(dark).disabledAction`（Kit 对话框语义令牌）。
+ *
+ * 与 EO 的已知差异（记录，不静默）：EO 在「窗口材质模糊且未被主题染色」时，给表面再叠一层
+ * 更亮的白（0x33FFFFFF / 0xA6FFFFFF）；那层来自 Kit internal 的
+ * `CouiButtonDefaults.dialogSecondaryColors`，公开 API 取不到，这里统一用 secondaryColors 的
+ * 中性层（10% / 8%），材质下会比同框其它次按钮略淡一点；文字与禁用态与 EO 相同。
  */
 @Composable
-private fun destructiveConfirmColors(dark: Boolean, material: Boolean): CouiDialogActionColors {
-    val colors = CouiDialogDefaults.colors(dark)
-    val tint = CouiTheme.materialTintFor(dark)
-    val neutral = if (dark) Color(0x1AFFFFFF) else Color(0x14000000)
-    val surface = when {
-        !material || (tint.isSpecified && tint.alpha > 0f) -> neutral
-        dark -> Color(0x33FFFFFF)
-        else -> Color(0xA6FFFFFF)
-    }
-    return CouiDialogActionColors(surface, colors.destructive, neutral, colors.disabledAction)
+private fun destructiveConfirmColors(dark: Boolean): CouiDialogActionColors {
+    val secondary = CouiButtonDefaults.secondaryColors(dark)
+    return CouiDialogActionColors(
+        surface = secondary.surface,
+        content = MaterialTheme.colorScheme.error,
+        disabledSurface = secondary.disabledSurface,
+        disabledContent = CouiDialogDefaults.themeColors(dark).disabledAction,
+    )
 }
 
 /**
@@ -110,8 +120,8 @@ private fun destructiveConfirmColors(dark: Boolean, material: Boolean): CouiDial
  *   `Column(Modifier.weight(1f, fill = false).verticalScroll(...))`），所以自定义内容
  *   只能是普通 Column 内容，不能再套 `verticalScroll` / `LazyColumn` 等垂直滚动容器，
  *   否则内层拿到的是无限最大高度约束，布局时直接抛 IllegalArgumentException。
- * - [destructive] 为 true 时，确认按钮改用参考的破坏性配色（`destructive` 文字 + 中性表面），
- *   用于删除、清空等确认。
+ * - [destructive] 为 true 时，确认按钮改用参考的破坏性配色（语义 `error` 文字 + 中性表面，
+ *   见 [destructiveConfirmColors]），用于删除、清空等确认。
  * - 材质：仅当窗口里有 `LocalCouiMenuBackdrop` 且 Kit 判定支持时启用并传入 backdrop。
  */
 @Composable
@@ -132,7 +142,7 @@ fun ItosAlertDialog(
     } else {
         null
     }
-    val destructiveColors = if (destructive) destructiveConfirmColors(dark, material != null) else null
+    val destructiveColors = if (destructive) destructiveConfirmColors(dark) else null
     val styled = if (destructiveColors == null) {
         actions
     } else {

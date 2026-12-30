@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,13 +39,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.itos.coui.icon.Icon as KitIcon
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider as KitDivider
 import com.itos.coui.layout.Group as KitGroup
+import com.itos.coui.theme.CouiTheme
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
 import com.yunmei.vibe.ui.component.common.AppSettingRow
+import com.yunmei.vibe.ui.component.common.LocalItosListIconScale
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
 import com.yunmei.vibe.ui.engine.coui.itos.ItosLazyScreenTemplate
 import com.yunmei.vibe.ui.engine.coui.itos.ItosSendLogSheet
@@ -64,6 +68,9 @@ fun SettingPagerItos(
 ) {
     var showBottomSheet by remember { mutableStateOf(false) }
 
+    // 参考 SettingsCoui.kt:61：设置页整体把行内图标缩到 0.95f（只缩放绘制，不占布局），
+    // 其余页面不提供该 Local，AppSettingRow/AppSettingItem/AppDropdown 保持 1f。
+    CompositionLocalProvider(LocalItosListIconScale provides 0.95f) {
     ItosLazyScreenTemplate(
         title = stringResource(R.string.settings),
         overlayContent = {
@@ -115,15 +122,19 @@ fun SettingPagerItos(
         item(key = "settings_general") {
             ItosGroup(title = stringResource(R.string.settings_group_general)) {
                 AppSettingRow(
-                    icon = ItosIcons.Refresh,
+                    // 参考 SettingsCoui.kt:82：软件更新行用 manager_coui_check_update（云莓 ic_itos_check_update）。
+                    icon = ItosIcons.CheckUpdate,
                     title = stringResource(R.string.settings_software_update),
                     onClick = actions.onOpenSoftwareUpdate,
                 )
                 KitDivider(startIndent = SettingsDividerStartIndent)
                 AppSettingRow(
-                    icon = ItosIcons.Info,
+                    // 参考 SettingsCoui.kt:353：关于行用 manager_coui_settings_about（云莓 ic_itos_settings_about）。
+                    icon = ItosIcons.About,
                     title = stringResource(R.string.settings_about),
                     onClick = actions.onOpenAbout,
+                    // 参考 SettingsCoui.kt:348-357：关于是叶子页，行尾不带进入箭头。
+                    trailing = null,
                 )
             }
         }
@@ -141,9 +152,19 @@ fun SettingPagerItos(
         item(key = "settings_other") {
             ItosGroup(title = stringResource(R.string.settings_group_other)) {
                 AppSettingRow(
-                    icon = ItosIcons.File,
+                    // 参考 SendLogListItem.kt:126：发送日志行首用 manager_coui_settings_send_log。
+                    icon = ItosIcons.SendLog,
                     title = stringResource(R.string.send_log),
                     onClick = { showBottomSheet = true },
+                    // 参考 SendLogListItem.kt:130-136：本行不跳页，尾图标是弹出菜单的上下双箭头，
+                    // 与 ItosIcons.Popup（CouiIcons.Filled.Popup，与 COUI-Kit core 的 coui_pop_up_next 同矢量）一致。
+                    trailing = {
+                        KitIcon(
+                            imageVector = ItosIcons.Popup,
+                            contentDescription = null,
+                            tint = CouiTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
                 )
                 KitDivider(startIndent = SettingsDividerStartIndent)
                 BackupRestoreEntry()
@@ -155,6 +176,7 @@ fun SettingPagerItos(
         item(key = "settings_tail") {
             Spacer(modifier = Modifier.height(8.dp))
         }
+    }
     }
 }
 

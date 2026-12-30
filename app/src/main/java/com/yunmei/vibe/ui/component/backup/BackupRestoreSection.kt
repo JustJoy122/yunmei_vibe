@@ -565,9 +565,9 @@ private fun ItosPasswordDialog(
                                 KitIcon(
                                     modifier = Modifier.size(20.dp),
                                     imageVector = if (passwordVisible) {
-                                        ItosIcons.VisibilityOff
+                                        ItosIcons.Hide
                                     } else {
-                                        ItosIcons.Visibility
+                                        ItosIcons.Show
                                     },
                                     contentDescription = null,
                                     tint = textFieldColors.placeholder,

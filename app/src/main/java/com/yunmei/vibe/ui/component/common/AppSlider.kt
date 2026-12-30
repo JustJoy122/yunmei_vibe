@@ -10,6 +10,7 @@ package com.yunmei.vibe.ui.component.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.shape.CouiShape
 import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.slider.Slider as KitSlider
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
@@ -41,6 +43,7 @@ import com.yunmei.vibe.ui.component.material.SegmentedSliderItem
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcon
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.SliderPreference as CouiSliderPreference
 import top.yukonga.miuix.kmp.basic.Icon
@@ -62,6 +65,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  * - [keyPoints] / [magnetThreshold]：Miuix 与 COUI 有意义，用于刻度点与吸附；Material 的分段滑轨没有对应能力，
  *   传进来会被忽略——但**不要**因为忽略就传空，页面缩放这类需要 80/90/100/110 吸附的地方必须传，
  *   否则 Miuix 与 COUI 两侧会丢掉刻度点。
+ * - [embedded]：仅 Itos 引擎有意义。`false` 时滑块是一张独立的圆角卡片（页面缩放等顶层项）；
+ *   `true` 时不画卡片，按 Kit `Item` 的行内边距（左右 16dp、上下 10dp）直接嵌进 [AppCard] 分组，
+ *   用于「触感与通知」这类卡内滑块（对齐 suqi8 的卡内 `AppSlider` 行）。其余引擎忽略该参数。
  */
 @Composable
 fun AppSlider(
@@ -79,6 +85,7 @@ fun AppSlider(
     holdDownState: Boolean = false,
     keyPoints: List<Float> = emptyList(),
     magnetThreshold: Float = 0f,
+    embedded: Boolean = false,
 ) {
     when (LocalUiMode.current) {
         UiMode.Material -> SegmentedSliderItem(
@@ -110,6 +117,7 @@ fun AppSlider(
                 holdDownState = holdDownState,
                 keyPoints = keyPoints,
                 magnetThreshold = magnetThreshold,
+                embedded = embedded,
             )
         } else {
             // 拖动期间只改本地值，松手才回调，避免每一帧都写偏好 + 整屏重组。
@@ -191,13 +199,16 @@ fun AppSlider(
 }
 
 /**
- * Itos 引擎的滑块卡片：对齐 ItosEO `ColorPaletteScreenCoui.kt:359-403` 的
- * `AppearanceSliderCard` 与 `TonalCard.kt:30-40`：
- * - 独立 Tonal 卡片（Material3 `Card`，容器色 `surfaceBright`，形状 `CouiShape(18.dp)`），
+ * Itos 引擎的滑块：对齐 ItosEO `ColorPaletteScreenCoui.kt:359-403` 的
+ * `AppearanceSliderCard` 与 `TonalCard.kt:30-40`，颜色统一取 [ItosTheme.colorScheme] 的语义
+ * token（card / onSurface / onSurfaceVariant）：
+ * - 默认是独立 Tonal 卡片（Material3 `Card`，容器色 `ItosColorScheme.card`，形状 `CouiShape(18.dp)`），
  *   外层水平 16dp 由卡片自己持有，因此不能再放进 `AppCard` 分组内；
+ * - `embedded = true` 时不画卡片，按 COUI-Kit `Item` 的行内边距（[CouiPageDefaults.rowPadding] 16dp、
+ *   [CouiPageDefaults.contentPadding] 10dp）直接嵌进 `AppCard` 分组，卡内行距与独立卡片同为 8dp；
  * - 卡内 Column：padding 16dp、行距 8dp；
  *   第一行：标题(titleMedium)+摘要(bodyMedium) 占满左侧，数值(bodyMedium) 靠右；
- *   第二行：图标 24dp(onSurface) + Kit 官方 `com.itos.coui.slider.Slider`，间距 16dp。
+ *   第二行：图标(onSurface) + Kit 官方 `com.itos.coui.slider.Slider`，间距 16dp。
  *
  * Kit `Slider` 公开签名没有 Miuix/suqi8 的 `keyPoints` / `magnetThreshold` / `holdDownState`：
  * - `keyPoints` + `magnetThreshold`：在 [KitSlider] 的 onValueChange 里按相同语义本地吸附
@@ -221,85 +232,105 @@ private fun AppSliderItos(
     holdDownState: Boolean,
     keyPoints: List<Float>,
     magnetThreshold: Float,
+    embedded: Boolean,
 ) {
+    val colors = ItosTheme.colorScheme
     val valueInteraction = remember { MutableInteractionSource() }
     var sliderValue by remember(value) {
         mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
     }
-    Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = CouiShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    M3Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (summary != null) {
-                        M3Text(
-                            text = summary,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+    // 标题、摘要、数值与滑轨图标全部走 ItosColorScheme 语义 token；
+    // MaterialTheme.typography 只提供字阶，不再读取 MaterialTheme.colorScheme。
+    val content: @Composable ColumnScope.() -> Unit = {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
                 M3Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = if (onClickValue != null) {
-                        Modifier
-                            .clip(CouiCapsuleShape)
-                            .couiButtonFeedback(interactionSource = valueInteraction)
-                            .clickable(
-                                interactionSource = valueInteraction,
-                                indication = null,
-                                enabled = enabled,
-                                role = Role.Button,
-                                onClick = onClickValue,
-                            )
-                    } else {
-                        Modifier
-                    },
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (icon != null) {
-                    ItosIcon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
+                if (summary != null) {
+                    M3Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
                     )
                 }
-                KitSlider(
-                    modifier = Modifier.weight(1f),
-                    value = sliderValue,
-                    onValueChange = { raw ->
-                        val snapped = if (keyPoints.isEmpty() || magnetThreshold <= 0f) {
-                            raw
-                        } else {
-                            keyPoints.firstOrNull { kotlin.math.abs(it - raw) <= magnetThreshold } ?: raw
-                        }
-                        sliderValue = snapped.coerceIn(valueRange.start, valueRange.endInclusive)
-                    },
-                    valueRange = valueRange,
-                    steps = steps,
-                    showTickMarks = steps > 0,
-                    enabled = enabled,
-                    onValueChangeFinished = { onValueChangeFinished(sliderValue) },
+            }
+            M3Text(
+                text = valueText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = if (onClickValue != null) {
+                    Modifier
+                        .clip(CouiCapsuleShape)
+                        .couiButtonFeedback(interactionSource = valueInteraction)
+                        .clickable(
+                            interactionSource = valueInteraction,
+                            indication = null,
+                            enabled = enabled,
+                            role = Role.Button,
+                            onClick = onClickValue,
+                        )
+                } else {
+                    Modifier
+                },
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                ItosIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.onSurface,
                 )
             }
+            KitSlider(
+                modifier = Modifier.weight(1f),
+                value = sliderValue,
+                onValueChange = { raw ->
+                    val snapped = if (keyPoints.isEmpty() || magnetThreshold <= 0f) {
+                        raw
+                    } else {
+                        keyPoints.firstOrNull { kotlin.math.abs(it - raw) <= magnetThreshold } ?: raw
+                    }
+                    sliderValue = snapped.coerceIn(valueRange.start, valueRange.endInclusive)
+                },
+                valueRange = valueRange,
+                steps = steps,
+                showTickMarks = steps > 0,
+                enabled = enabled,
+                onValueChangeFinished = { onValueChangeFinished(sliderValue) },
+            )
+        }
+    }
+    if (embedded) {
+        // 卡内滑块：AppCard 的每个 item 本身不加内边距，这里按 Kit Item 的内建内边距补上。
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = CouiPageDefaults.rowPadding,
+                    vertical = CouiPageDefaults.contentPadding,
+                ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    } else {
+        Card(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape = CouiShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = colors.card),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = content,
+            )
         }
     }
 }

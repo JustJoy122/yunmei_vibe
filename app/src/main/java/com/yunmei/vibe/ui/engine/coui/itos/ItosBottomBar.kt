@@ -122,8 +122,9 @@ private fun bottomBarIcon(destination: BottomBarDestination, selected: Boolean):
         // 复用 ItosEO 的 manager_coui_home(_outline) 矢量资源：选中实心、未选线性
         // （参考 BottomBarCoui.kt:110-113 的成对图标）。
         BottomBarDestination.Home -> if (selected) ItosIcons.Home else ItosIcons.HomeOutline
-        // N2：未选 Filled.Lock，选中 SquareLock（ItosIcons.LockSelected，由 core 补入）。
-        BottomBarDestination.Locks -> if (selected) ItosIcons.LockSelected else ItosIcons.Lock
+        // ItosEO 没有门锁 tab；字形与 suqi8 底栏一致用单态 Lock，选中只靠胶囊底与官方
+        // 选中着色表达，不再用语义不符的 SquareLock（那是隐私应用锁图标）。
+        BottomBarDestination.Locks -> ItosIcons.Lock
         // N3：未选 Outlined.Setting，选中 Filled.Setting。
         BottomBarDestination.Settings -> if (selected) ItosIcons.SettingsFill else ItosIcons.Settings
     }

@@ -158,8 +158,9 @@ fun LoginScreenItos(
                 }
             }
 
-            // 带 24dp 行首图标的开关卡：分隔线缩进 16 + 24 + 16 = 56dp（对照 ItosEO SettingsCoui.kt:46-47）。
-            AppCard(dividerStartIndent = 56.dp) {
+            // 用户名/密码输入卡：两行都没有行首图标，分隔线保持 AppCard 默认缩进
+            // （与 suqi8 LoginCoui.kt:160-182 一致；56dp 只用于整组 24dp 图标行，对照 ItosEO SettingsCoui.kt:46-47）。
+            AppCard {
                 item {
                     ItosInputPreference(
                         value = state.username,
@@ -183,11 +184,11 @@ fun LoginScreenItos(
                 }
             }
 
-            AppCard {
+            AppCard(dividerStartIndent = 56.dp) {
                 item {
                     AppSettingItem(
-                        // 显示密码用 Visibility 语义（与 suqi8 MiuixIcons.Show 对应）。
-                        icon = ItosIcons.Visibility,
+                        // 显示密码：本地化 suqi8 extended/Show.kt，与 suqi8 对应入口的 Show 语义一致。
+                        icon = ItosIcons.Show,
                         title = stringResource(R.string.login_show_password),
                         checked = state.showPassword,
                         onCheckedChange = actions.onToggleShowPassword,
@@ -195,8 +196,8 @@ fun LoginScreenItos(
                 }
                 item {
                     AppSettingItem(
-                        // 保存此账号：ItosEO AppProfileCoui.kt:239 用 Icons.Filled.AccountCircle（ContactsCircle 同值）。
-                        icon = ItosIcons.ContactsCircle,
+                        // 保存此账号：与 suqi8 LoginCoui.kt:195 COUIIcons.Contacts 对应（通讯录语义）。
+                        icon = ItosIcons.Contacts,
                         title = stringResource(R.string.login_save_current),
                         checked = state.saveCurrent,
                         onCheckedChange = actions.onSaveCurrentChange,

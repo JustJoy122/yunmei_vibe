@@ -26,6 +26,7 @@ import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import com.yunmei.vibe.ui.component.material.SegmentedSwitchItem
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.layout.Item as KitItem
@@ -71,6 +72,9 @@ fun AppSettingItem(
         val interactionSource = remember { MutableInteractionSource() }
         val edges = LocalItosListEdges.current
         val iconScale = LocalItosListIconScale.current
+        val scheme = ItosTheme.colorScheme
+        val titleColor = if (enabled) scheme.labelPrimary else scheme.disabledContent
+        val summaryColor = if (enabled) scheme.labelSecondary else scheme.disabledContent
         KitItem(
             modifier = edges.applyMinHeight(modifier)
                 .couiButtonFeedback(
@@ -92,8 +96,10 @@ fun AppSettingItem(
                     },
                 ),
             contentPadding = edges.contentPadding,
-            title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
-            summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
+            title = { KitText(text = title, kind = CouiTextKind.ItemTitle, color = titleColor) },
+            summary = summary?.let {
+                { KitText(text = it, kind = CouiTextKind.ItemSummary, color = summaryColor) }
+            },
             icon = icon?.let {
                 {
                     // 与 ItosEO CouiListItem 同口径：图标 contentDescription 用行标题；
@@ -102,6 +108,7 @@ fun AppSettingItem(
                         KitIcon(
                             imageVector = it,
                             contentDescription = title,
+                            tint = titleColor,
                             modifier = Modifier.size(24.dp),
                         )
                     }

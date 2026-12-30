@@ -9,44 +9,40 @@
  * 行一律是 Kit `Item`（标题 ItemTitle / 摘要 ItemSummary / 24dp 图标 / 内置 56dp 行高与点击反馈），
  * 行间分割线从图标右侧文字列起（56dp）。云莓特有区块（门锁卡、账号入口、添加门锁）按此风格组合：
  *   - 门锁卡：Kit Item（标题 = 名称，摘要 = 单位 / 电量 / 默认标签）+ 动作行（查看详情 / 成员 / 删除，
- *     行内裸图标按钮：无实心圆底，只有 40dp 圆形点击反馈，对齐 suqi8 `LocksCoui.kt` 的 CouiIconButton）；
+ *     40dp 圆形官方 Kit Secondary 按钮：半透明表面、轮廓光与按压材质，颜色随主题）；
  *   - 账号入口：Kit Item（头像 / 账号图标放 leading，标题 + 学号，trailing 用与 AppSettingRow
  *     一致的 ItosIcons.ChevronForward + labelSecondary 箭头）；
  *   - 添加门锁：两行 AppSettingRow（Scan / Paste），分割线 56dp。
- * 默认标签按参考 `StatusTagCoui.kt:15-39` 的规格：CouiShape(6.dp)、内距 v2 h4、12sp Medium、
- * 语义色 tertiaryContainer / onTertiaryContainer。
+ * 默认标签按参考 `StatusTagCoui.kt:15-39` 的规格：CouiShape(6.dp)、内距 v2 h4、12sp Medium，
+ * 颜色采用 solid primary / onPrimary。
  * 骨架交给 ItosLazyScreenTemplate（LargeTopAppBar + backdrop + 底部安全区），列表用 LazyColumn。
  */
 
 package com.yunmei.vibe.ui.engine.coui.itos.pages.locks
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.button.Button as KitButton
+import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.icon.Icon as KitIcon
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider as KitDivider
@@ -89,7 +85,7 @@ fun LocksPagerItos(
             // 顶栏按钮不要实心圆底，传 filled = false（suqi8 `CouiIconButton` 默认透明）。
             ItosIconButton(onClick = actions.onOpenRecords, filled = false) {
                 ItosIcon(
-                    imageVector = ItosIcons.Article,
+                    imageVector = ItosIcons.Notes,
                     contentDescription = stringResource(R.string.unlock_records),
                 )
             }
@@ -205,7 +201,7 @@ private fun ItosLockCard(
                 }
                 ItosPlainIconButton(onClick = { actions.onOpenMembers(lock) }) {
                     ItosIcon(
-                        imageVector = ItosIcons.Users,
+                        imageVector = ItosIcons.Contacts,
                         contentDescription = stringResource(R.string.dorm_members),
                         tint = colorScheme.labelPrimary,
                         modifier = Modifier.size(20.dp),
@@ -217,7 +213,7 @@ private fun ItosLockCard(
                     imageVector = ItosIcons.Delete,
                     contentDescription = stringResource(R.string.locks_delete),
                     tint = colorScheme.error,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -226,8 +222,7 @@ private fun ItosLockCard(
 
 /**
  * 「默认」标签：参考 `component/statustag/StatusTagCoui.kt:15-39` 的规格
- * （CouiShape(6.dp)、end 4dp、内距 v2 h4、12sp Medium）；颜色用语义容器
- * tertiaryContainer / onTertiaryContainer（ItosTemplateTheme 已重映射为 primary 12% over card）。
+ * （CouiShape(6.dp)、end 4dp、内距 v2 h4、12sp Medium）；颜色用实心 primary / onPrimary。
  */
 @Composable
 private fun ItosDefaultTag(modifier: Modifier = Modifier) {
@@ -235,15 +230,15 @@ private fun ItosDefaultTag(modifier: Modifier = Modifier) {
         modifier = modifier
             .padding(end = 4.dp)
             .background(
-                color = MaterialTheme.colorScheme.tertiaryContainer,
+                color = ItosTheme.colorScheme.primary,
                 shape = CouiShape(6.dp),
             ),
     ) {
-        KitText(
+        MaterialText(
             text = stringResource(R.string.locks_default_tag),
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-            kind = CouiTextKind.GroupTitle,
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            color = ItosTheme.colorScheme.onPrimary,
+            style = MaterialTheme.typography.labelSmallEmphasized,
             maxLines = 1,
         )
     }
@@ -315,10 +310,9 @@ private fun ItosAccountCard(state: LocksUiState, actions: LocksActions) {
 }
 
 /**
- * 行内裸图标按钮：40dp 圆形触控区（对齐 suqi8 `CouiIconButton` 的 IconButtonDefaults
- * MinWidth/MinHeight = 40dp，COUI 17 的 coui_action_menu_item_min_width/height；48dp 只用于
- * 小屏返回键），无指示点的 clickable + COUI 按压反馈，但不铺 `container` 实心底色——
- * 对齐 suqi8 `LocksCoui.kt` 里 `CouiIconButton` 的行内用法（查看详情 / 宿舍成员 / 删除）。
+ * 行内图标按钮：40dp 圆形，使用官方 Kit `Button` 的 Secondary 样式与材质路径
+ * （半透明表面、轮廓光、按压反馈），无文字、零内容内边距。Kit 的 Secondary 表面与
+ * 轮廓由官方按钮材质绘制，不手绘底色或描边。
  */
 @Composable
 private fun ItosPlainIconButton(
@@ -327,32 +321,14 @@ private fun ItosPlainIconButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
+    KitButton(
+        modifier = modifier.size(40.dp),
+        onClick = onClick,
+        enabled = enabled,
+        style = CouiButtonStyle.Secondary,
+        contentPadding = PaddingValues(0.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .couiButtonFeedback(
-                    dark = ItosTheme.isDark,
-                    interactionSource = interaction,
-                    enabled = enabled,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            content()
-        }
+        content()
     }
 }
 

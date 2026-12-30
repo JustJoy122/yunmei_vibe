@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,7 +86,7 @@ object ItosDialogDefaults {
  * 但全部改由公开语义 API 取值，不再写裸 ARGB：
  * - 表面 / 禁用表面取 `CouiButtonDefaults.secondaryColors(dark)`（中性交互层：深色 onSurface 10%、
  *   浅色 onSurface 8%；Itos 下与 EO 的 neutral 同为 0x1AFFFFFF / 0x14000000，随动态主题走）；
- * - 文字取 `MaterialTheme.colorScheme.error`（ItosTheme 把 error 映射为 Kit 的 destructive，
+ * - 文字取 `ItosTheme.colorScheme.error`（与 Kit destructive 同源，
  *   跟随配色种子，不再写死 0xFFFF6C61 / 0xFFDB382C）；
  * - 禁用文字取 `CouiDialogDefaults.themeColors(dark).disabledAction`（Kit 对话框语义令牌）。
  *
@@ -101,7 +100,7 @@ private fun destructiveConfirmColors(dark: Boolean): CouiDialogActionColors {
     val secondary = CouiButtonDefaults.secondaryColors(dark)
     return CouiDialogActionColors(
         surface = secondary.surface,
-        content = MaterialTheme.colorScheme.error,
+        content = ItosTheme.colorScheme.error,
         disabledSurface = secondary.disabledSurface,
         disabledContent = CouiDialogDefaults.themeColors(dark).disabledAction,
     )
@@ -223,8 +222,10 @@ fun ItosLoadingDialog(
 /**
  * 列表弹窗的一行。
  *
- * @param selected 是否选中：单选指示器始终渲染，选中项用 [selected] 或强调色 [textColor] 标记。
- * @param textColor 选中态用主题强调色；`Color.Unspecified` 表示未选中（文本取默认主色）。
+ * @param selected 是否选中：单选指示器始终渲染；选中项的强调色由调用方经 [textColor] 指定
+ *   （云莓惯例传 `ItosTheme.colorScheme.primary`），`Color.Unspecified` 时选中项文本仍取默认主色。
+ * @param textColor 选中态强调色（suqi8 `ListDialogItem.textColor` 同为调用方显式指定，默认 Unspecified）；
+ *   `Color.Unspecified` 表示不强调（未选中，或选中但沿用默认主色）。
  */
 @Immutable
 data class ItosListDialogItem(
@@ -242,10 +243,13 @@ data class ItosListDialogItem(
  * - 行容器 `Column(fillMaxWidth().selectableGroup())` + `key(index)`；
  * - 行 `heightIn(min = 60.dp)` + `couiButtonFeedback(dark, interaction, enabled, list = true)`
  *   + `selectable(selected, interaction, indication = null, enabled, Role.RadioButton)`；
- * - 右侧单选指示器始终渲染（未选中是空心圆），间距 16dp，配色取 Kit 默认；
+ * - 右侧单选指示器始终渲染（未选中是空心圆），间距 16dp，配色取 Kit 默认
+ *   （`colorSchemeFor(dark).controlAccent`，`SingleChoiceDialog.kt:149-150`）；
  * - 行内容边距 `horizontal = CouiDialogDefaults.contentPadding (24dp), vertical = 8.dp`；
- * - 分隔线 `startIndent = endIndent = 24dp`，与行文字左缘对齐；
- * - 禁用行文字取 `onSurface.copy(alpha = .3f)`，与 Kit 行禁用口径一致。
+ * - 分隔线 `startIndent = endIndent = 24dp`，与行文字左缘对齐，颜色取 `colorScheme.outlineVariant`
+ *   （`SingleChoiceDialog.kt:179-184`）；
+ * - 禁用行文字取 Kit 官方 `CouiDialogDefaults.themeColors(dark).disabledAction`
+ *   （dark 0x28FFFFFF / light 0x42000000，`SingleChoiceDialog.kt:156`、`CouiDialogDefaults.kt:105`）。
  *
  * 云莓的条目模型带 summary / 禁用 / 强调色，因此用官方组件组合等价实现，
  * 而不是直接套 `SingleChoiceDialog`（它不支持 summary，且会丢掉「刷新测速」这类非选择动作）。
@@ -260,7 +264,6 @@ fun ItosListDialog(
     onItemClick: (index: Int) -> Unit,
 ) {
     val dark = CouiTheme.isDark
-    val scheme = CouiTheme.colorScheme
     val colors = CouiDialogDefaults.themeColors(dark)
     val backdrop = rememberCouiWindowBackdrop()
     val material = if (backdrop != null && CouiDialogDefaults.isMaterialSupported()) {
@@ -268,9 +271,11 @@ fun ItosListDialog(
     } else {
         null
     }
-    // controlAccent 在 CouiTheme.colorScheme 上（CouiTheme.kt:37：override 未指定时回退 accent）。
-    val radioColors = CouiRadioButtonDefaults.colors(CouiTheme.colorScheme.controlAccent, dark)
-    val disabledColor = scheme.onSurface.copy(alpha = 0.3f)
+    // 与 Kit SingleChoiceDialog.kt:149-150 同口径：单选配色取 colorSchemeFor(dark).controlAccent。
+    val colorScheme = CouiTheme.colorSchemeFor(dark)
+    val radioColors = CouiRadioButtonDefaults.colors(colorScheme.controlAccent, dark)
+    // 与 Kit SingleChoiceDialog.kt:156 同口径：禁用行取官方 colors.disabledAction（不自造 onSurface alpha）。
+    val disabledColor = colors.disabledAction
     val dismiss = { if (show) onDismissRequest() }
     CouiDialog(
         onDismissRequest = dismiss,
@@ -297,6 +302,8 @@ fun ItosListDialog(
                     val rowEnabled = item.enabled && show
                     val rowColor = when {
                         !item.enabled -> disabledColor
+                        // 强调色只来自调用方显式 textColor（惯例传 ItosTheme.colorScheme.primary）；
+                        // 未指定时与 Kit 官方一致取 colors.action（主文字色）。
                         selected -> item.textColor.takeIf { it.isSpecified } ?: colors.action
                         else -> colors.action
                     }
@@ -352,6 +359,7 @@ fun ItosListDialog(
                         KitDivider(
                             startIndent = CouiDialogDefaults.contentPadding,
                             endIndent = CouiDialogDefaults.contentPadding,
+                            color = colorScheme.outlineVariant,
                         )
                     }
                 }

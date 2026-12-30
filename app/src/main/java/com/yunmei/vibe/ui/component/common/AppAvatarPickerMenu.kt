@@ -134,8 +134,8 @@ fun AppAvatarPickerMenu(
                     UiMode.Material -> Icons.TwoTone.PhotoCamera
                     UiMode.Miuix -> Icons.Rounded.PhotoCamera
                     UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
-                        // 相机项必须用相机字形（此前与相册同用 PhotoLibrary，见 icon-map.md I2/A12）。
-                        ItosIcons.Camera
+                        // suqi8 的相机项用 COUIIcons.Photos；Itos 同用 Kit 官方 Photo，不再另起 Material 相机语义。
+                        ItosIcons.Photos
                     } else {
                         COUIIcons.Photos
                     }

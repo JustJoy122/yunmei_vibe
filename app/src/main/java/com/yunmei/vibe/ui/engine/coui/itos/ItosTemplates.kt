@@ -276,7 +276,8 @@ private fun ItosTopBarTitle(title: String) {
  * 顶栏返回键，逐项对齐 KernelSU-ItosEO `TopBarBackButton.kt`：
  * 22dp 的自绘 `coui_back_filled` 箭头；API 34+ 用 Kit TopAppBarButton 的材质/轮廓光/阴影，
  * 不可用时回退为 48dp 触控区 + 40dp 圆形 `container` 反馈底。
- * 回退态图标色对齐参考 `TopBarBackButton.kt:82-85`：启用 `onSurface`，禁用 `onSurface.copy(alpha=.38f)`。
+ * 回退态图标色对齐参考 `TopBarBackButton.kt:82-85`：启用 `onSurface`，禁用走语义
+ * `disabledButton`（onSurface 38%，与参考同值）。
  */
 @Composable
 private fun ItosTopBarBackButton(onClick: () -> Unit, enabled: Boolean = true) {
@@ -337,7 +338,7 @@ private fun ItosTopBarBackButton(onClick: () -> Unit, enabled: Boolean = true) {
                 LocalContentColor provides if (enabled) {
                     scheme.onSurface
                 } else {
-                    scheme.onSurface.copy(alpha = 0.38f)
+                    scheme.disabledButton
                 },
             ) {
                 Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {

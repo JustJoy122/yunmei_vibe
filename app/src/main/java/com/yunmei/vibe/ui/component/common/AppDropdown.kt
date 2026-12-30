@@ -48,7 +48,7 @@ import com.itos.coui.layout.Item as KitItem
 import com.itos.coui.icon.Icon as KitIcon
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as KitText
-import com.itos.coui.theme.CouiTheme
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference as CouiOverlayDropdownPreference
 import top.yukonga.miuix.kmp.basic.Icon
@@ -83,6 +83,9 @@ fun AppDropdown(
         val anchor = rememberCouiMenuAnchor()
         val edges = LocalItosListEdges.current
         val iconScale = LocalItosListIconScale.current
+        val scheme = ItosTheme.colorScheme
+        val titleColor = if (enabled) scheme.labelPrimary else scheme.disabledContent
+        val summaryColor = if (enabled) scheme.labelSecondary else scheme.disabledContent
         // Kit `Item` 的 onClick 路径会自建 interactionSource 且无法传 hoverLocked，这里按
         // Kit Demo `DemoPopupPreference` 的写法自己持有：同一 source 交 couiButtonFeedback(list=true, hoverLocked=expanded)
         // 与唯一 clickable，KitItem 传 onClick=null 不再重复安装点击/反馈。
@@ -108,14 +111,17 @@ fun AppDropdown(
                         if (hasItems) anchor.open { expanded = true }
                     },
                 contentPadding = edges.contentPadding,
-                title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
-                summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
+                title = { KitText(text = title, kind = CouiTextKind.ItemTitle, color = titleColor) },
+                summary = summary?.let {
+                    { KitText(text = it, kind = CouiTextKind.ItemSummary, color = summaryColor) }
+                },
                 icon = icon?.let {
                     {
                         val content: @Composable () -> Unit = {
                             KitIcon(
                                 imageVector = it,
                                 contentDescription = title,
+                                tint = titleColor,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -132,7 +138,7 @@ fun AppDropdown(
                         KitText(
                             text = items.getOrNull(safeIndex).orEmpty(),
                             kind = CouiTextKind.ItemValue,
-                            color = CouiTheme.colorScheme.onSurfaceVariant,
+                            color = summaryColor,
                             textAlign = TextAlign.End,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -143,7 +149,7 @@ fun AppDropdown(
                             imageVector = ItosIcons.Popup,
                             contentDescription = null,
                             modifier = Modifier.padding(start = 4.dp),
-                            tint = CouiTheme.colorScheme.onSurfaceVariant,
+                            tint = summaryColor,
                         )
                     }
                 },

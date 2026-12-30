@@ -5,8 +5,9 @@
  * COUI-ItosEO 引擎下的「软件更新」页。
  *
  * 参考 KernelSU-ItosEO 没有软件更新页，本页按 COUI-Kit 官方组件组合：
- * - 居中展示区对齐 `ref/screen/about/AboutCoui.kt:66-97`：80dp 白底圆角 16dp 承载应用图标、
- *   48dp 垂直留白、应用名大字号、版本/状态居中；
+ * - 居中展示区对齐 suqi8 `SoftwareUpdateCoui.kt:192-227`：24dp 顶部留白、64dp 单色应用图标
+ *   （`ic_launcher_monochrome`，tint 取 ItosColorScheme.primary，不再用 EO About 的 80dp 白底块）、
+ *   应用名大字号、版本/状态居中，元素间距 8dp、底部留白 20dp；
  * - 更新设置走 Kit `Group` / `Item`；更新日志整段放在一张卡片的一个内容项里
  *   （版本行 + meta + 分组标题 + 圆点条目 / 空态文案，对齐 suqi8 SoftwareUpdateCoui.kt:229-281）；
  * - 下载进度只在 percent > 0 时显示，轨道用 Itos 主题 token 自绘 4dp 圆角条，
@@ -20,8 +21,10 @@ package com.yunmei.vibe.ui.engine.coui.itos.pages.softwareupdate
 import android.text.format.Formatter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,7 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.FixedScale
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -181,38 +184,29 @@ internal fun SoftwareUpdateItos(
                 // 横向内边距由 AppCard（Kit Group）自己给 16dp；这里再给一次会变成 32dp。
                 .padding(LocalItosPageContentPadding.current),
         ) {
-            // 居中展示区：对齐参考 AboutCoui.kt:66-97 —— 48dp 垂直留白 + 80dp 白底圆角图标承载。
-            // 应用图标是自适应图标的 foreground（108dp 矢量），按参考用 FixedScale(1f) 居中裁切。
+            // 居中展示区：对齐 suqi8 SoftwareUpdateCoui.kt:192-227 —— 顶部 24dp 留白、
+            // 64dp 单色图标（primary token 着色）、元素间距 8dp、底部 20dp 留白。
+            // 图标不再使用 EO About 的 80dp 白底承载，消除 Color.White 硬编码。
+            Spacer(modifier = Modifier.height(24.dp))
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(vertical = 48.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White),
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = null,
-                        contentScale = FixedScale(1f),
-                    )
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_monochrome),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    colorFilter = ColorFilter.tint(ItosTheme.colorScheme.primary),
+                )
                 ItosText(
                     text = stringResource(R.string.app_name),
-                    modifier = Modifier.padding(top = 12.dp),
                     style = ItosTheme.textStyles.headlineM,
                     textAlign = TextAlign.Center,
                 )
                 ItosText(
                     text = stringResource(R.string.software_update_current_version_label) +
                         "：" + com.yunmei.vibe.BuildConfig.VERSION_NAME,
-                    modifier = Modifier.padding(top = 4.dp),
                     style = ItosTheme.textStyles.bodyS,
                     color = ItosTheme.colorScheme.labelSecondary,
                     textAlign = TextAlign.Center,
@@ -224,12 +218,12 @@ internal fun SoftwareUpdateItos(
                             stringResource(R.string.update_available_title) + " " + info.versionName
                         else -> stringResource(R.string.software_update_latest)
                     },
-                    modifier = Modifier.padding(top = 4.dp),
                     style = ItosTheme.textStyles.bodyS,
                     color = ItosTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                 )
             }
+            Spacer(modifier = Modifier.height(20.dp))
 
             // 更新日志：整张卡只有一个内容项 —— 版本行、meta、分组标题与圆点条目连续排在同一列。
             if (state.hasUpdate && info != null) {
@@ -299,8 +293,8 @@ internal fun SoftwareUpdateItos(
             ) {
                 item {
                     AppSettingItem(
-                        // 对齐 ItosEO `SettingsCoui.kt:82` 的 manager_coui_check_update（ic_itos_check_update）。
-                        icon = ItosIcons.CheckUpdate,
+                        // 对齐 suqi8 `SoftwareUpdateCoui.kt:283-291` 的 COUIIcons.Refresh。
+                        icon = ItosIcons.Refresh,
                         title = stringResource(R.string.software_update_auto_check),
                         summary = stringResource(R.string.software_update_auto_check_summary),
                         checked = state.autoCheckUpdate,

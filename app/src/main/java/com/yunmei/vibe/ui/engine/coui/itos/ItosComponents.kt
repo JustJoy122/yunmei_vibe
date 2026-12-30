@@ -253,7 +253,7 @@ fun ItosIconButton(
     content: @Composable () -> Unit,
 ) {
     val scheme = ItosTheme.colorScheme
-    val contentColor = if (enabled) scheme.labelPrimary else scheme.labelTertiary
+    val contentColor = if (enabled) scheme.labelPrimary else scheme.disabledButton
     if (android.os.Build.VERSION.SDK_INT >= 34 && LocalItosTopBar.current) {
         val renderer = remember { runCatching { CouiFloatingRenderer.standalone() }.getOrNull() }
         if (renderer != null) {
@@ -641,11 +641,14 @@ private fun ItosPreferenceRow(
     title: String,
     summary: String?,
     checked: Boolean,
+    enabled: Boolean,
     modifier: Modifier,
     interactionModifier: Modifier,
     trailing: @Composable () -> Unit,
 ) {
     val scheme = ItosTheme.colorScheme
+    val titleColor = if (enabled) scheme.labelPrimary else scheme.disabledContent
+    val summaryColor = if (enabled) scheme.labelSecondary else scheme.disabledContent
     val summarySlot: (@Composable () -> Unit)? = if (summary.isNullOrEmpty()) {
         null
     } else {
@@ -653,7 +656,7 @@ private fun ItosPreferenceRow(
             KitText(
                 text = summary,
                 kind = CouiTextKind.ItemSummary,
-                color = scheme.labelSecondary,
+                color = summaryColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -661,13 +664,13 @@ private fun ItosPreferenceRow(
     }
     KitItem(
         modifier = modifier
-            .background(if (checked) scheme.primary.copy(alpha = 0.12f) else Color.Transparent)
+            .background(if (checked && enabled) scheme.primary.copy(alpha = 0.12f) else Color.Transparent)
             .then(interactionModifier),
         title = {
             KitText(
                 text = title,
                 kind = CouiTextKind.ItemTitle,
-                color = scheme.labelPrimary,
+                color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -675,6 +678,7 @@ private fun ItosPreferenceRow(
         summary = summarySlot,
         trailing = trailing,
         onClick = null,
+        enabled = enabled,
     )
 }
 
@@ -695,24 +699,26 @@ fun ItosMarkPreference(
     title: String,
     checked: Boolean,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     summary: String? = null,
     endActions: @Composable RowScope.() -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val rowEnabled = enabled && onClick != null
     val selectionModifier = if (onClick != null) {
         Modifier
             .couiButtonFeedback(
                 dark = ItosTheme.isDark,
                 interactionSource = interaction,
-                enabled = true,
+                enabled = enabled,
                 list = true,
             )
             .selectable(
                 selected = checked,
                 interactionSource = interaction,
                 indication = null,
-                enabled = true,
+                enabled = enabled,
                 role = Role.RadioButton,
                 onClick = onClick,
             )
@@ -730,6 +736,7 @@ fun ItosMarkPreference(
         title = title,
         summary = summary,
         checked = checked,
+        enabled = rowEnabled,
         modifier = modifier,
         interactionModifier = selectionModifier,
         trailing = {
@@ -737,7 +744,7 @@ fun ItosMarkPreference(
                 endActions()
                 KitRadioButton(
                     selected = checked,
-                    enabled = true,
+                    enabled = rowEnabled,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -767,6 +774,7 @@ fun ItosSwitchPreference(
         title = title,
         summary = summary,
         checked = checked,
+        enabled = enabled,
         modifier = modifier,
         interactionModifier = Modifier
             .couiButtonFeedback(
@@ -819,6 +827,7 @@ fun ItosRadioPreference(
         title = title,
         summary = summary,
         checked = selected,
+        enabled = enabled,
         modifier = modifier,
         interactionModifier = Modifier
             .couiButtonFeedback(
@@ -863,6 +872,7 @@ fun ItosCheckboxPreference(
         title = title,
         summary = summary,
         checked = checked,
+        enabled = enabled,
         modifier = modifier,
         interactionModifier = Modifier
             .couiButtonFeedback(

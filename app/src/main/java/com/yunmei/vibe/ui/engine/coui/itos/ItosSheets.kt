@@ -124,7 +124,7 @@ fun ItosActionSheet(
                         .padding(horizontal = 16.dp),
                     text = summary,
                     kind = CouiTextKind.ItemSummary,
-                    color = CouiTheme.colorScheme.onSurfaceVariant,
+                    color = ItosTheme.colorScheme.labelSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
@@ -231,10 +231,9 @@ fun ItosSendLogSheet(
     }
 
     val items = listOf(
-        // ItosEO SendLogListItem.kt:135-136 菜单项用 Icons.Filled.Save / Icons.Filled.Share；
-        // ItosIcons.Save 即 Icons.Filled.Save（ItosIcons.Share 即 Icons.Filled.Share），
-        // 不再拿 Download 充当「保存本地」（Material/Miuix 版也同样是 Save）。
-        ActionMenuItem(ItosIcons.Save, saveLog) {
+        // 保存日志的图标语义与 suqi8 COUI 的 CouiSendLogSheet.kt:101 一致（COUIIcons.Download）；
+        // ItosEO 的 Icons.Filled.Save 是 Material 近似映射，不在云莓 Itos 语义目录中使用。
+        ActionMenuItem(ItosIcons.Download, saveLog) {
             if (visible.value) exportLauncher.launch(bugreportFileName())
         },
         ActionMenuItem(ItosIcons.Share, sendLogDirect) {

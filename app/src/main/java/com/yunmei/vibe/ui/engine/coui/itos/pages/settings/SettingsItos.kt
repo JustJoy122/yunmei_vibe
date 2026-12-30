@@ -39,11 +39,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import com.itos.coui.icon.Icon as KitIcon
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider as KitDivider
 import com.itos.coui.layout.Group as KitGroup
-import com.itos.coui.theme.CouiTheme
 import com.yunmei.vibe.R
 import com.yunmei.vibe.ui.component.backup.BackupRestoreEntry
 import com.yunmei.vibe.ui.component.backup.BackupSecureStoreWarning
@@ -122,19 +120,18 @@ fun SettingPagerItos(
         item(key = "settings_general") {
             ItosGroup(title = stringResource(R.string.settings_group_general)) {
                 AppSettingRow(
-                    // 参考 SettingsCoui.kt:82：软件更新行用 manager_coui_check_update（云莓 ic_itos_check_update）。
-                    icon = ItosIcons.CheckUpdate,
+                    // suqi8 SettingsCoui.kt:118-119：软件更新行用 COUIIcons.Refresh（刷新语义），
+                    // 不再沿用 EO 的 CheckUpdate（云莓 ic_itos_check_update）。
+                    icon = ItosIcons.Refresh,
                     title = stringResource(R.string.settings_software_update),
                     onClick = actions.onOpenSoftwareUpdate,
                 )
                 KitDivider(startIndent = SettingsDividerStartIndent)
                 AppSettingRow(
-                    // 参考 SettingsCoui.kt:353：关于行用 manager_coui_settings_about（云莓 ic_itos_settings_about）。
-                    icon = ItosIcons.About,
+                    // suqi8 SettingsCoui.kt:125-129：关于行用 COUIIcons.Info，行尾保留默认 Next 箭头。
+                    icon = ItosIcons.Info,
                     title = stringResource(R.string.settings_about),
                     onClick = actions.onOpenAbout,
-                    // 参考 SettingsCoui.kt:348-357：关于是叶子页，行尾不带进入箭头。
-                    trailing = null,
                 )
             }
         }
@@ -152,19 +149,11 @@ fun SettingPagerItos(
         item(key = "settings_other") {
             ItosGroup(title = stringResource(R.string.settings_group_other)) {
                 AppSettingRow(
-                    // 参考 SendLogListItem.kt:126：发送日志行首用 manager_coui_settings_send_log。
-                    icon = ItosIcons.SendLog,
+                    // suqi8 SettingsCoui.kt:143-147：发送日志行首用 COUIIcons.File，行尾保留默认 Next 箭头。
+                    // （EO SendLogListItem 的 Popup 尾图标是 EO 自己的形态，与 suqi8 不一致。）
+                    icon = ItosIcons.File,
                     title = stringResource(R.string.send_log),
                     onClick = { showBottomSheet = true },
-                    // 参考 SendLogListItem.kt:130-136：本行不跳页，尾图标是弹出菜单的上下双箭头，
-                    // 与 ItosIcons.Popup（CouiIcons.Filled.Popup，与 COUI-Kit core 的 coui_pop_up_next 同矢量）一致。
-                    trailing = {
-                        KitIcon(
-                            imageVector = ItosIcons.Popup,
-                            contentDescription = null,
-                            tint = CouiTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
                 )
                 KitDivider(startIndent = SettingsDividerStartIndent)
                 BackupRestoreEntry()

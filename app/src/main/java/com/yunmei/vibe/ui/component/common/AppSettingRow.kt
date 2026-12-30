@@ -30,12 +30,12 @@ import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import com.yunmei.vibe.ui.engine.coui.itos.ItosIcons
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import com.yunmei.vibe.ui.component.material.SegmentedListItem
 import com.itos.coui.icon.Icon as KitIcon
 import com.itos.coui.layout.Item as KitItem
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as KitText
-import com.itos.coui.theme.CouiTheme
 import io.github.suqi8.coui.kmp.basic.Icon as CouiIcon
 import io.github.suqi8.coui.kmp.preference.ArrowPreference as CouiArrowPreference
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -64,18 +64,20 @@ fun AppSettingRow(
             // 官方设置行尾箭头为 CouiIcons.Filled.Next（DemoPreferenceRows.kt:150），经 ItosIcons 统一入口。
             imageVector = ItosIcons.Next,
             contentDescription = null,
-            tint = CouiTheme.colorScheme.onSurfaceVariant,
+            tint = if (enabled) ItosTheme.colorScheme.labelSecondary else ItosTheme.colorScheme.disabledContent,
         )
     },
 ) {
     if (LocalCouiEngine.current == CouiEngine.CouiItos) {
         val edges = LocalItosListEdges.current
         val iconScale = LocalItosListIconScale.current
+        val titleColor = if (enabled) ItosTheme.colorScheme.labelPrimary else ItosTheme.colorScheme.disabledContent
+        val summaryColor = if (enabled) ItosTheme.colorScheme.labelSecondary else ItosTheme.colorScheme.disabledContent
         KitItem(
             modifier = edges.applyMinHeight(modifier),
             contentPadding = edges.contentPadding,
-            title = { KitText(text = title, kind = CouiTextKind.ItemTitle) },
-            summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary) } },
+            title = { KitText(text = title, kind = CouiTextKind.ItemTitle, color = titleColor) },
+            summary = summary?.let { { KitText(text = it, kind = CouiTextKind.ItemSummary, color = summaryColor) } },
             icon = icon?.let {
                 {
                     // 与 ItosEO CouiListItem 同口径：图标 contentDescription 用行标题；
@@ -84,6 +86,7 @@ fun AppSettingRow(
                         KitIcon(
                             imageVector = it,
                             contentDescription = title,
+                            tint = titleColor,
                             modifier = Modifier.size(24.dp),
                         )
                     }

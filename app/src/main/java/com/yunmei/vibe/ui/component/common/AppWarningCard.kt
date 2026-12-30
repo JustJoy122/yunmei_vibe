@@ -8,15 +8,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.itos.coui.shape.CouiShape
@@ -26,6 +25,7 @@ import com.yunmei.vibe.ui.component.WarningLevel
 import com.yunmei.vibe.ui.component.material.TonalCard
 import com.yunmei.vibe.ui.engine.CouiEngine
 import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
 import com.yunmei.vibe.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
@@ -77,6 +77,10 @@ fun AppWarningCard(
  *   可点重载是 `Card(onClick, interactionSource)`（M3 自带 indication），不再叠 Kit `couiButtonFeedback`。
  * Itos 的 `MaterialTheme.colorScheme` 由 `ItosTheme` 重映射（errorContainer = error 12% 叠在卡片色上、
  * onErrorContainer = error；tertiaryContainer = accentContainer、onTertiaryContainer = onSurface）。
+ *
+ * 四轮：Itos 分支不再读 `MaterialTheme.colorScheme` / `contentColorFor`，只取 `ItosTheme.colorScheme`
+ * 语义色并按上面同一公式推导（error 12% / accent 12% 叠 card、正文 error / onSurface）。`ItosColorScheme`
+ * 目前没有 warning 专用容器/内容槽，若后续新增 `warningContainer` / `warningContent` 应替换这里的推导。
  */
 @Composable
 private fun AppWarningCardItos(
@@ -87,11 +91,18 @@ private fun AppWarningCardItos(
     onClick: (() -> Unit)?,
     action: (@Composable () -> Unit)?,
 ) {
+    val scheme = ItosTheme.colorScheme
     val containerColor = color ?: when (level) {
-        WarningLevel.Error -> MaterialTheme.colorScheme.errorContainer
-        WarningLevel.Notice -> MaterialTheme.colorScheme.tertiaryContainer
+        // ItosTheme.toItosMaterialScheme: errorContainer = error 12% compositeOver(card)。
+        WarningLevel.Error -> scheme.error.copy(alpha = 0.12f).compositeOver(scheme.card)
+        // ItosTheme.toItosMaterialScheme: tertiaryContainer = accentContainer = accent 12% compositeOver(card)。
+        WarningLevel.Notice -> scheme.primary.copy(alpha = 0.12f).compositeOver(scheme.card)
     }
-    val contentColor = contentColorFor(containerColor)
+    // 与 ItosTheme 重映射的 onErrorContainer = error / onTertiaryContainer = onSurface 同值。
+    val contentColor = when (level) {
+        WarningLevel.Error -> scheme.error
+        WarningLevel.Notice -> scheme.onSurface
+    }
     val colors = CardDefaults.cardColors(
         containerColor = containerColor,
         contentColor = contentColor,
@@ -108,7 +119,7 @@ private fun AppWarningCardItos(
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (contentColor == Color.Unspecified) LocalContentColor.current else contentColor,
+                color = contentColor,
                 modifier = Modifier.weight(1f),
             )
             action?.invoke()

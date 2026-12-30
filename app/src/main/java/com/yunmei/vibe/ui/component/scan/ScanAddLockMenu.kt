@@ -133,8 +133,8 @@ fun ScanAddLockMenu(
             when (uiMode) {
                     UiMode.Material -> Icons.TwoTone.PhotoCamera
                     UiMode.Miuix -> Icons.Rounded.PhotoCamera
-                    // 相机项用相机字形（此前 ItosIcons.Photos 与相册同为相册字形，见 icon-map.md S3/I2）。
-                    UiMode.Coui -> if (couiItos) ItosIcons.Camera else COUIIcons.Photos
+                    // suqi8 的相机项用 COUIIcons.Photos；Itos 同用 Kit 官方 Photo。
+                    UiMode.Coui -> if (couiItos) ItosIcons.Photos else COUIIcons.Photos
                 },
             cameraLabel,
         ) {

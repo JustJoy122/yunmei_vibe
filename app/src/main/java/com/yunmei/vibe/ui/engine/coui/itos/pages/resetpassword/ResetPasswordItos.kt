@@ -102,9 +102,9 @@ fun ResetPasswordItos(
             // 有提示时是 AppWarningCard 的 bottom 8dp）之后补 13dp，对齐 ItosEO 顶层项间距。
             Spacer(modifier = Modifier.height(13.dp))
 
-            // 该卡内有带 24dp 行首图标的行（显示密码）：分隔线缩进按 ItosEO SettingsCoui.kt:46-47
-            // 取 16 + 24 + 16 = 56dp。
-            AppCard(dividerStartIndent = 56.dp) {
+            // tel / code / password 三行没有行首图标，只有「显示密码」带图标：分隔线保持 AppCard
+            // 默认缩进（与 suqi8 ResetPasswordCoui.kt:103 一致），不按图标行取 56dp。
+            AppCard {
                 item(key = "tel") {
                     ItosInputPreference(
                         value = state.tel,
@@ -171,8 +171,8 @@ fun ResetPasswordItos(
                 }
                 item(key = "show_password") {
                     AppSettingItem(
-                        // 显示密码用 Visibility 语义（与 suqi8 MiuixIcons.Show 对应）。
-                        icon = ItosIcons.Visibility,
+                        // 显示密码：本地化 suqi8 extended/Show.kt，与 suqi8 对应入口的 Show 语义一致。
+                        icon = ItosIcons.Show,
                         title = stringResource(R.string.reset_password_show),
                         checked = state.showPassword,
                         onCheckedChange = { actions.onToggleShowPassword() },

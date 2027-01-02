@@ -790,7 +790,7 @@ private fun QrDialogMaterial(
                 Text(
                     text = stringResource(R.string.lock_detail_share_qr_hint),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },

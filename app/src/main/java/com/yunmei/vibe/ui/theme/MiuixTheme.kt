@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
@@ -175,14 +176,14 @@ internal fun Colors.mappedFrom(colorScheme: ColorScheme): Colors = copy(
     surface = colorScheme.surface,
     onSurface = colorScheme.onSurface,
     surfaceVariant = colorScheme.surfaceVariant,
-    onSurfaceSecondary = colorScheme.onSurfaceVariant,
+    onSurfaceSecondary = colorScheme.onSurface.copy(alpha = 0.8f).compositeOver(colorScheme.surface),
     onSurfaceVariantSummary = colorScheme.onSurfaceVariant,
     onSurfaceVariantActions = colorScheme.onSurfaceVariant,
     surfaceContainer = colorScheme.surfaceContainer,
     onSurfaceContainer = colorScheme.onSurface,
     onSurfaceContainerVariant = colorScheme.onSurfaceVariant,
     surfaceContainerHigh = colorScheme.surfaceContainerHigh,
-    onSurfaceContainerHigh = colorScheme.onSurface,
+    onSurfaceContainerHigh = colorScheme.onSurface.copy(alpha = 0.8f).compositeOver(colorScheme.surfaceContainerHigh),
     surfaceContainerHighest = colorScheme.surfaceContainerHighest,
     onSurfaceContainerHighest = colorScheme.onSurface,
     outline = colorScheme.outline,

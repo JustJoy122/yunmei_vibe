@@ -391,7 +391,10 @@ private fun CouiThemePreview() {
             .width(150.dp)
             .aspectRatio(0.47f)
             .clip(shape)
-            .background(colors.background)
+            // 手机模型里摆着卡片：页面底色用「卡片页面的背景」backgroundWithCard
+            // （官方 CouiScreenTemplate / CouiScaffold 的 containerColor，浅色 #F0F1F2），
+            // 否则浅色下 background 与卡片同为白色，两张卡片会看不见。
+            .background(colors.backgroundWithCard)
             .border(Dp.Hairline, colors.divider, shape)
             .padding(horizontal = 10.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -407,21 +410,23 @@ private fun CouiThemePreview() {
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(colors.primary.copy(alpha = 0.18f)),
+                // 强调色块 = 官方「半透明主题容器」token（浅色 #260080FF / 深色 #401A8CFF），
+                // 不再用 primary 自加 0.18f 透明度。
+                .background(colors.containerThemeHalftone),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(26.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(colors.card),
+                .background(colors.cardBackground),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(26.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(colors.card),
+                .background(colors.cardBackground),
         )
         Spacer(modifier = Modifier.weight(1f))
         Row(

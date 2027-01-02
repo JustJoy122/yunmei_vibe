@@ -103,7 +103,7 @@ fun LocksPagerMaterial(
                         Text(
                             text = stringResource(R.string.locks_empty_hint),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

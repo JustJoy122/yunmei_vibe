@@ -11,9 +11,9 @@ name: 自动截图
 #         请把 "Use workflow from" 和 ref 选成同一个分支，例如 feat/coui-suqi8；
 #       * gh CLI：gh workflow run screenshots.yml --ref <branch> -f ref=<branch>；
 #       * ref=feat/coui-suqi8 等远程分支：构建该分支，截图提交回该分支，不会推到 main；
-#       * 被构建的代码若已包含 COUI（UiMode.Coui），测试额外产出
-#         coui_{light,dark}_{home,locks,settings,about}.png 与
-#         coui_itos_{light,dark}_{home,locks,settings,about}.png 共 16 张，缺任何一张即判失败。
+#       * 测试为四个引擎（miuix/material/coui/coui_itos）各产出浅/深两态的
+#         home、locks、lock_detail、unlock_records、settings 截图，COUI 两组再各加一张
+#         about；共 44 张，缺任何一张即判失败。
 #    注意：GitHub 只执行「Use workflow from」所选分支上的工作流文件；不会使用 inputs.ref 所在分支的工作流定义。
 on:
   workflow_dispatch:

@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text as MaterialText
@@ -182,7 +184,8 @@ fun HomePagerItos(
  * 包一个 Kit 官方 `Item` 行；语义与旧 Miuix Banner 一致：
  *   - 已设默认门锁：标题 home_status_ready_title，摘要 学校名，底部 门锁名（label/mac），点进门锁详情；
  *   - 无门锁 / 未设默认：标题对应状态，摘要为下一步动作文案，点进门锁页。
- * 图标对齐参考 HomeCoui.kt:181-185：就绪 `ItosIcons.Working`、无锁 `ItosIcons.Report`（Warning）、
+ * 图标对齐参考 HomeCoui.kt:181-185：就绪 `ItosIcons.Working`（EO `R.drawable.manager_coui_working`）、
+ * 无锁 `Icons.Rounded.Warning`（EO 同款 Material 告警图标，不再用附件里的 COUI Report 图标）、
  * 有锁但未设默认 `ItosIcons.Block`；参考状态卡不画尾部箭头，这里也不加 trailing。
  */
 @Composable
@@ -221,7 +224,7 @@ private fun ItosLockStatusCard(
             title = stringResource(R.string.home_status_empty_title)
             subtitle = stringResource(R.string.home_status_add_action)
             footer = null
-            icon = ItosIcons.Report
+            icon = Icons.Rounded.Warning
             onClick = actions.onOpenLocks
         }
 
@@ -568,19 +571,21 @@ private fun ItosCodeCard(
 /**
  * 打卡状态小徽章：参考 ItosEO `StatusTagCoui.kt:15-39` 的原样组合——
  * `CouiShape(6.dp)` 底 + `labelSmallEmphasized` + 内边距 4/2dp + 右外边距 4dp。
- * 已打卡走强调色底，未打卡走中性面。
+ * 颜色角色对齐 suqi8 `HomeCoui.kt:439-450` 的 `CouiBadge`：已打卡用 15% 强调色淡底配
+ * 强调色文字（`primary` 容器 / `primary` 内容，同一色对，不再用实心 `primary` 底 + `onPrimary`），
+ * 未打卡走中性面 `container` + `labelSecondary`，禁用时容器减半、文字降为 `labelTertiary`。
  */
 @Composable
 private fun ItosBadge(signed: Boolean, enabled: Boolean) {
     val scheme = ItosTheme.colorScheme
     val container = when {
         !enabled -> scheme.container.copy(alpha = 0.5f)
-        signed -> scheme.primary
+        signed -> scheme.primary.copy(alpha = 0.15f)
         else -> scheme.container
     }
     val content = when {
         !enabled -> scheme.labelTertiary
-        signed -> scheme.onPrimary
+        signed -> scheme.primary
         else -> scheme.labelSecondary
     }
     Box(

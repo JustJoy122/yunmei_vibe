@@ -39,6 +39,7 @@ import com.yunmei.vibe.ui.theme.LocalEnableFloatingBottomBarBlur
 import com.yunmei.vibe.ui.util.BlurredBar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.Text
@@ -74,13 +75,15 @@ fun BottomBarMiuix(
                 showDivider = false,
                 content = {
                     items.forEachIndexed { index, item ->
+                        val destination = BottomBarDestination.entries[index]
+                        val selected = mainState.selectedPage == index
                         NavigationBarItem(
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag(BottomBarDestination.entries[index].testTag),
-                            icon = item.icon,
+                                .testTag(destination.testTag),
+                            icon = if (selected) destination.selectedIcon else destination.unselectedIcon,
                             label = item.label,
-                            selected = mainState.selectedPage == index,
+                            selected = selected,
                             onClick = {
                                 mainState.animateToPage(index)
                             }
@@ -106,24 +109,32 @@ fun BottomBarMiuix(
             isBlurEnabled = enableFloatingBottomBarBlur,
         ) {
             items.forEachIndexed { index, item ->
+                val destination = BottomBarDestination.entries[index]
+                val selected = mainState.selectedPage == index
+                val unselectedColor = MiuixTheme.colorScheme.onSurfaceContainer
+                val contentColor = if (selected) {
+                    unselectedColor
+                } else {
+                    unselectedColor.copy(alpha = unselectedColor.alpha * NavigationBarDefaults.UnselectedAlpha)
+                }
                 FloatingBottomBarItem(
                     onClick = {
                         mainState.animateToPage(index)
                     },
                     modifier = Modifier
                         .defaultMinSize(minWidth = 76.dp)
-                        .testTag(BottomBarDestination.entries[index].testTag)
+                        .testTag(destination.testTag)
                 ) {
                     Icon(
-                        imageVector = item.icon,
+                        imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
                         contentDescription = item.label,
-                        tint = MiuixTheme.colorScheme.onSurface
+                        tint = contentColor
                     )
                     Text(
                         text = item.label,
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        color = contentColor,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Visible

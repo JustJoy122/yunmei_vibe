@@ -272,7 +272,7 @@ private fun CodeSection(
         summary = state.code ?: state.codeError
         ?: stringResource(R.string.unlock_code_hint),
         summaryColor = if (state.codeError != null) {
-            top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor(color = Color.Red)
+            top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor(color = colorScheme.error)
         } else {
             top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor()
         },

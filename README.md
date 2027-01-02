@@ -27,7 +27,7 @@
 
 ## 软件截图
 
-左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 同时展示 Miuix / Material 两列（共 12 张）与下方 COUI（实验性、可选）两组：COUI-suqi8（默认）与 COUI-ItosEO（基于 COUI-Kit 的独立实现）各 8 张，均覆盖首页、门锁、设置、关于页的浅色 / 深色截图。
+左：Miuix（未开启莫奈取色）；右：Material 3 Expressive（已开启莫奈取色）。深浅色随 GitHub 主题自动切换。README 同时展示 Miuix / Material 两列（共 12 张）与下方 COUI（实验性、可选）两组：COUI-suqi8（默认）与 COUI-ItosEO（基于 COUI-Kit 的独立实现）各 8 张，均覆盖首页、门锁、设置、关于页的浅色 / 深色截图。自动截图流程还会为四个引擎生成浅色 / 深色的门锁详情与开门记录（Material / Miuix 另含首页、门锁、设置），完整 44 张都在 `docs/screenshots/`。
 
 <p align="center"><i>以下截图由 GitHub Actions 自动生成，对应当前版本：<b><!--VER-->0.5.1-dev (75b8a66)<!--/VER--></b></i></p>
 <!-- 上面这一行的版本号由 .github/workflows/screenshots.yml 自动替换：

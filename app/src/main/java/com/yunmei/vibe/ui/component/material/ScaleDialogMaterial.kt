@@ -53,7 +53,7 @@ fun ScaleDialogMaterial(
                 Text(
                     text = "$minPercent% - $maxPercent%",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
                 OutlinedTextField(

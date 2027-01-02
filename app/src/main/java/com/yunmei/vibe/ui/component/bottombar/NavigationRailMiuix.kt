@@ -33,11 +33,13 @@ fun NavigationRailMiuix(
             color = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
         ) {
             Spacer(modifier = Modifier.weight(1f))
-            items.forEachIndexed { index, (label, icon) ->
+            items.forEachIndexed { index, (label, _) ->
+                val destination = BottomBarDestination.entries[index]
+                val selected = mainState.selectedPage == index
                 NavigationRailItem(
-                    icon = icon,
+                    icon = if (selected) destination.selectedIcon else destination.unselectedIcon,
                     label = label,
-                    selected = mainState.selectedPage == index,
+                    selected = selected,
                     onClick = {
                         mainState.animateToPage(index)
                     },

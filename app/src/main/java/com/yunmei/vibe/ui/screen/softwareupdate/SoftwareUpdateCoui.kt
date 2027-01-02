@@ -156,7 +156,10 @@ internal fun SoftwareUpdateCoui(
                             .fillMaxWidth()
                             .height(4.dp)
                             .clip(RoundedCornerShape(COUIRoundCorner.XS))
-                            .background(COUITheme.colorScheme.secondaryButton),
+                            // 线性进度条的轨道 = 官方 LinearProgressIndicator 默认的
+                            // progressIndicatorColors().backgroundColor（divider）；
+                            // 原来误用了次要按钮填充 secondaryButton（按钮专用 token）。
+                            .background(COUITheme.colorScheme.divider),
                     ) {
                         Box(
                             modifier = Modifier

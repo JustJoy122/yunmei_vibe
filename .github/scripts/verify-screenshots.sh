@@ -24,20 +24,26 @@ fi
 echo "本轮拉到 $(find build/screenshots -name '*.png' -type f | wc -l) 张"
 
 # Verification is based on this run's build/screenshots, not on possibly stale
-# images already in docs/. A ref with COUI must produce all 8 images this run.
+# images already in docs/. A ref with COUI must produce the complete 44-image set
+# (four engines × light/dark × home/locks/lock_detail/unlock_records/settings,
+# plus COUI's about page).
 if [ "${has_coui}" = "true" ]; then
   missing=""
-  for name in coui_light_home coui_light_locks coui_light_settings coui_light_about \
-              coui_dark_home coui_dark_locks coui_dark_settings coui_dark_about \
-              coui_itos_light_home coui_itos_light_locks coui_itos_light_settings coui_itos_light_about \
-              coui_itos_dark_home coui_itos_dark_locks coui_itos_dark_settings coui_itos_dark_about; do
-    [ -f "build/screenshots/${name}.png" ] || missing="${missing} ${name}.png"
+  for prefix in miuix_light miuix_dark material_light material_dark; do
+    for page in home locks lock_detail unlock_records settings; do
+      [ -f "build/screenshots/${prefix}_${page}.png" ] || missing="${missing} ${prefix}_${page}.png"
+    done
+  done
+  for prefix in coui_light coui_dark coui_itos_light coui_itos_dark; do
+    for page in home locks lock_detail unlock_records settings about; do
+      [ -f "build/screenshots/${prefix}_${page}.png" ] || missing="${missing} ${prefix}_${page}.png"
+    done
   done
   if [ -n "${missing}" ]; then
-    echo "::error::该 ref 已包含 COUI，但本轮缺少 COUI 截图:${missing}（见 instrumentation.log 与 artifact）"
+    echo "::error::该 ref 已包含 COUI，但本轮缺少截图:${missing}（见 instrumentation.log 与 artifact）"
     exit 1
   fi
-  echo "COUI 截图齐全：16 张（COUI-suqi8 与 COUI-ItosEO 各 8 张）"
+  echo "四引擎截图齐全：44 张（Material/Miuix 各 10 张，COUI-suqi8 与 COUI-ItosEO 各 12 张）"
 else
   echo "该 ref 不含 COUI（UiMode.kt 没有 Coui(\"coui\")），跳过 COUI 截图校验"
 fi

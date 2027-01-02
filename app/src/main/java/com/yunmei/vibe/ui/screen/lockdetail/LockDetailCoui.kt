@@ -323,7 +323,10 @@ private fun DestructiveRow(
         CouiIcon(
             imageVector = COUIIcons.ChevronForward,
             contentDescription = null,
-            tint = color.copy(alpha = 0.6f),
+            // 行尾箭头走官方箭头行的角色色 labelTertiary（ArrowPreferenceDefaults.endActionColors，
+            // 官方 ArrowPreference.kt:140-156），不再对 error 自加 0.6f 透明度；
+            // 红色只留给图标与文案来表达破坏性语义。
+            tint = COUITheme.colorScheme.labelTertiary,
             modifier = Modifier.size(18.dp),
         )
     }

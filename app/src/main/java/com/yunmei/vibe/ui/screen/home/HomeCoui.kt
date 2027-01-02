@@ -438,14 +438,20 @@ private fun CouiRow(
 @Composable
 private fun CouiBadge(signed: Boolean, enabled: Boolean) {
     val scheme = COUITheme.colorScheme
+    // 容器与文字都取官方语义 token，不再对 primary / containerSolid 自加 alpha：
+    // - 已打卡：containerThemeHalftone（COUI couiColorContainerThemeHalftone，浅色 15% / 深色 25%）
+    //   + labelTheme（主题色标签，官方「Theme-colored labels」）；
+    // - 未打卡：containerSolid（中性容器）+ labelSecondary（次级标签）；
+    // - 禁用：container8（官方 Chip 的 disabledContainerColor，半透明容器）+ disabledNeutral
+    //   （官方禁用中性内容色）。
     val container = when {
-        !enabled -> scheme.containerSolid.copy(alpha = 0.5f)
-        signed -> scheme.primary.copy(alpha = 0.15f)
+        !enabled -> scheme.container8
+        signed -> scheme.containerThemeHalftone
         else -> scheme.containerSolid
     }
     val content = when {
-        !enabled -> scheme.labelTertiary
-        signed -> scheme.primary
+        !enabled -> scheme.disabledNeutral
+        signed -> scheme.labelTheme
         else -> scheme.labelSecondary
     }
     Box(

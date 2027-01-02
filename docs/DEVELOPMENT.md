@@ -204,7 +204,7 @@ git push origin v0.4.3    # 只推单个 tag → 触发 Release 工作流
 | `build-debug.yml` | push `main`（忽略 `**.md`、`docs/**`）、PR 到 `main`、`workflow_dispatch` 手动 | `assembleDebug` + `lintDebug`；main push 成功发布 Pre-release `ci-YYYYMMDD-<run_number>`，PR 只校验不发布 |
 | `release.yml` | Tag `v*`、`workflow_dispatch` 手动 | Debug / Release APK + `SHA256SUMS.txt` → 正式 Release；不运行 lint |
 | `codeql.yml` | push / PR 到 `main`、每周定时（cron） | CodeQL 代码扫描（java-kotlin，手动构建模式） |
-| `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动（必须填写远程分支 `ref`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：`ref` 决定检出源码与截图回写目标（Tag 触发固定 `main`）；配置 `SCREENSHOTS_PAT` 时直接推回该分支，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到该分支；产物包含 Miuix / Material 截图；构建包含 COUI 时同时校验并提交 16 张 COUI 浅色 / 深色截图（COUI-suqi8 与 COUI-ItosEO 各 8 张） |
+| `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动（必须填写远程分支 `ref`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：`ref` 决定检出源码与截图回写目标（Tag 触发固定 `main`）；配置 `SCREENSHOTS_PAT` 时直接推回该分支，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到该分支；产物为四引擎浅色 / 深色共 44 张（Material / Miuix 各 10 张，COUI-suqi8 与 COUI-ItosEO 各 12 张，覆盖首页、门锁、门锁详情、开门记录、设置，COUI 另有关于页）；构建包含 COUI 时缺任何一张即失败 |
 | `dependabot-automerge.yml` | `pull_request`（Dependabot PR） | 按白名单规则自动 `gh pr merge --auto --squash`：白名单依赖的 minor / patch 更新，以及任何 patch 更新 |
 
 > 手动触发自动截图（`workflow_dispatch`）必须显式填写 `ref`，没有默认值；`ref` 同时决定检出的源码和截图回写目标。GitHub 的 “Use workflow from” 只决定执行哪条分支上的工作流文件，不会填写 `ref`：请两边选同一分支，或用 `gh workflow run screenshots.yml --ref <branch> -f ref=<branch>`。只有 `v*` Tag 触发才会自动固定为 `main`。
@@ -345,6 +345,14 @@ app/src/main/java/com/yunmei/vibe/
   6. 设置页四个分组小标题、门锁详情三组标题、授权/记录卡片标题与所有入口、文案逐项与 COUI-suqi8 等价；图标按 `handoff/itos-round4/closure.md` 与 `audit-*.md` 逐项核对（含底栏首页/门锁/设置、首页 Banner 三态、显示密码、复制/粘贴、分享、下载、上传、触感与错误/成功态）；suqi8 扩展矢量已在云莓本地化（Contacts、Notes、Unlock、Download、Split、Theme、Layers、ScreenCapture 等），保留的 ItosEO Material / Kit 来源与仍无来源的缺口均显式登记，不冒充已映射。
   7. 演示构建（`-Pdemo=true`）使用独立 `app/build-demo` 目录，输出 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`；普通 `assembleDebug` 的 `app/build/outputs/apk/debug/app-debug.apk` 不被清理或替换。演示包冷启动、切页、修改设置、增删示例门锁 / 账号并杀进程重启：真实账号、会话、设置与位置缓存不被写入或覆盖；普通 debug 与 release 不出现演示数据；普通 debug 启动时旧版演示遗留示例记录被保守清理，不匹配记录保留。
   8. 第四轮细节：底栏首页选中/未选为实心/线性成对图标，门锁为单态 Lock 加胶囊选中，设置成对；首页状态卡就绪/有锁未设默认/未就绪三态图标、形状与内容色对齐 ItosEO；门锁详情三组间距不重复、操作行使用 Kit Secondary 40dp 按钮、默认标签用 `labelSmallEmphasized` 与 onPrimary，AES 密钥弹窗为 Kit 输入弹窗；设置/登录/重置密码行标题、摘要、图标与箭头在正常/禁用态下角色正确，开关卡与输入卡分隔线起点分别为 16dp/56dp；刷新、信息、文件、主题/网格/图层、音量/列表/滑杆、单色更新图标按 suqi8 语义；解锁记录、成员、保存日志、账号入口与输入显示密码图标与 suqi8 一致；`AppCard` 裁剪组间距并为首末行补圆角安全间距；深色三档为 Kit 图标分段控件；滑块为标题/摘要/数值 + 滑轨卡片，支持独立卡片与 `embedded` 行内形态，不再弹数值输入框；全局提示多条消息不串色；破坏性确认文字取 Itos 语义 error，警告容器与正文取 Itos 语义色或同值 token 推导。
+- **四引擎颜色角色统一（2027-01-02，待真机）**：当前无连接设备，仅有本地构建、lint 与 CI 截图；以下场景需浅色、深色各验证一次：
+  1. 同卡片内标题用主文字色、摘要用次要文字色、图标/箭头用对应层级色、徽章/标签用正确容器与内容色；Miuix 固定底栏、悬浮底栏与侧栏按选中态切换实心/线性图标，悬浮底栏未选态按库默认降低亮度，颜色随主题、种子色与莫奈变化。
+  2. Material / Miuix / COUI 页面背景、卡片容器、卡片内层、次级浅色容器（secondaryContainer / primaryContainer / surfaceContainer 等）与主色强调（primary / onPrimary）层级可区分；次要与说明文字统一使用 `onSurfaceVariant` 等语义角色，不再混用 `outline`、纯白、纯黑或写死 RGB；Miuix 映射的 `onSurfaceSecondary` / `onSurfaceContainerHigh` 在 AMOLED 与深色档位下可读。
+  3. COUI 首页状态卡就绪 / 有锁未设默认 / 未就绪三态容器、内容色、图标（含未安装 Warning 图标）与 ItosEO 对齐，无多余尾箭头；已打卡徽章为 `primary@15%` 淡底 + `primary` 字，未打卡与禁用态正确；Material / Miuix 既有共享 Banner 不变。
+  4. 门锁卡片操作按钮保持第四轮的 COUI-Kit `CouiButtonStyle.Secondary` 40dp 圆形玻璃按钮，表面与轮廓光由 Kit 材质绘制；图标使用 suqi8 语义的 `labelPrimary`（详情 / 成员）与 `error`（删除），尺寸、圆角、点击热区与按压反馈正常；此形态与 suqi8 透明 `IconButton` 的差异作为既定取舍保留。
+  5. COUI 底栏三 tab：Home / Settings 选中与未选为实心/线性成对图标，Locks 为单态 Lock；API34+ 选中 `onSurface`、未选 `onSurfaceVariant` 且显示 Kit 选中胶囊；API31–33 fallback 同色、胶囊用 `onSurface` 深色 15% / 浅色 8%，两条路径观感一致（Kit 胶囊颜色不可配，需真机确认浅色对比度）。Material 与 Miuix 底栏图标配对、着色与选中态正常。
+  6. 解锁记录顶栏入口与条目图标按 suqi8 语义（入口 Notes，条目图标、上传与空态）核对，Itos 与 suqi8 均无多余或缺失图标；COUI 警告、错误与禁用色在设置、关于、更新、预览、门锁详情、开源许可与弹窗中一致；递归扫描无新增写死 RGB（装饰性高光/阴影与矢量占位除外）。
+  7. 自动截图 workflow 生成四引擎深浅共 44 张（含门锁详情与开门记录），`verify-screenshots.sh` 全部通过，README 展示的 32 张与完整 44 张口径一致。
 - **COUI 2.3.0 视觉与交互回归（已升级到 2.3.0，待真机）**：2.3.0 的字体、深色三档与面板模糊等行为需逐项确认；下列各项浅色、深色各验证一次（深色项在「增强 / 适中 / 柔和」三档下各看一次）：
 
 | 页面 | 操作 | 预期现象 |

@@ -281,7 +281,7 @@ private fun UnlockActionSection(
                     Text(
                         text = stringResource(R.string.unlock_open),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -296,7 +296,7 @@ private fun UnlockActionSection(
                 Text(
                     text = stringResource(R.string.unlock_battery) + "：$shownBattery%",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -323,7 +323,7 @@ private fun SignAskDialog(
                 Text(
                     text = stringResource(R.string.unlock_sign_ask_msg, ask.lastLocation.ifBlank { "—" }),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
                 SegmentedColumn(
@@ -379,7 +379,7 @@ private fun CodeActionItem(
                 color = if (state.codeError != null) {
                     MaterialTheme.colorScheme.error
                 } else {
-                    MaterialTheme.colorScheme.outline
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
         },

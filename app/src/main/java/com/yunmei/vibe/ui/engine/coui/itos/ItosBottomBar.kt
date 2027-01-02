@@ -52,6 +52,10 @@ import com.yunmei.vibe.ui.component.bottombar.BottomBarDestination
  * - 其余情况（API 31–33 或渲染器初始化失败）：参考文件同款回退——Kit 配色的胶囊 Row
  *   （`CouiCapsuleShape` + `colors.card` + `couiButtonFeedback` + `selectable` +
  *   `CouiTheme.typography.label`），**不再使用 M3 `NavigationBar`**。
+ *
+ * 两条路径共用同一套颜色角色（全部取自 [ItosTheme] 的 `colorScheme`，不落 Kit 默认的
+ * 固定白/黑）：选中图标与文字 `onSurface`、未选中 `onSurfaceVariant`、选中胶囊为叠在卡片上的
+ * 中性半透明层（见 [CouiNavigationCapsule] 与回退项里的说明）。
  */
 @Composable
 fun ItosBottomBar(
@@ -92,6 +96,7 @@ private fun CouiNavigationCapsule(
     onSelection: (Int) -> Unit,
 ) {
     val mainState = LocalMainPagerState.current
+    val colors = ItosTheme.colorScheme
     val items = BottomBarDestination.entries.map { destination ->
         CouiNavigationItem(
             title = stringResource(destination.label),
@@ -106,6 +111,14 @@ private fun CouiNavigationCapsule(
         items = items,
         selectedIndex = selectedIndex,
         showLabels = true,
+        // Kit 的默认选中/未选中色是固定白/黑（随深浅模式取 230/255、184/255 透明度），不随
+        // 种子色走；这里显式传主题角色，与 API31–33 回退路径同一口径（参考 EO BottomBarCoui.kt
+        // `withCouiColors()`：selected = onSurface、unselected = onSurface 降透明度）。
+        selectedColor = colors.onSurface,
+        unselectedColor = colors.onSurfaceVariant,
+        // 选中胶囊：Kit 默认不画；打开后由 Kit 画中性半透明胶囊（内部 drawNavigationMask：
+        // 深色白 15% / 浅色黑 8%，见 CouiStateFeedback.kt:85），回退路径用同一组透明度对齐。
+        showSelectionIndicator = true,
         // 参考 BottomBarCoui.kt:261-275：把 pager 交给 Kit，拖动胶囊时与页面联动预览。
         pagerState = mainState.pagerState,
         onSelection = onSelection,
@@ -123,7 +136,8 @@ private fun bottomBarIcon(destination: BottomBarDestination, selected: Boolean):
         // （参考 BottomBarCoui.kt:110-113 的成对图标）。
         BottomBarDestination.Home -> if (selected) ItosIcons.Home else ItosIcons.HomeOutline
         // ItosEO 没有门锁 tab；字形与 suqi8 底栏一致用单态 Lock，选中只靠胶囊底与官方
-        // 选中着色表达，不再用语义不符的 SquareLock（那是隐私应用锁图标）。
+        // 选中着色表达，不再用语义不符的 SquareLock（那是隐私应用锁图标）。本地 COUI 图标集
+        // （Kit Filled / suqi8 extended）没有线框版 Lock，故不成对。
         BottomBarDestination.Locks -> ItosIcons.Lock
         // N3：未选 Outlined.Setting，选中 Filled.Setting。
         BottomBarDestination.Settings -> if (selected) ItosIcons.SettingsFill else ItosIcons.Settings
@@ -156,12 +170,21 @@ private fun ItosBottomNavigationFallback(modifier: Modifier = Modifier) {
             val selected = mainState.selectedPage == index
             val source = remember { MutableInteractionSource() }
             val foreground = if (selected) colors.onSurface else colors.onSurfaceVariant
+            // 选中胶囊：与 API34+ Kit NavigationBar 的选中指示（showSelectionIndicator）对齐。
+            // Kit 的 drawNavigationMask（CouiStateFeedback.kt:85）固定画 深色白 15% / 浅色黑 8%
+            // 的中性胶囊且不暴露颜色参数，这里用同一组透明度叠 onSurface（深色为浅色、浅色为
+            // 深色），让两条路径的选中态一致。
+            val indicator = if (selected) {
+                colors.onSurface.copy(alpha = if (dark) 0.15f else 0.08f)
+            } else {
+                Color.Transparent
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clip(CouiCapsuleShape)
-                    .background(if (selected) colors.onSurface.copy(alpha = 0.10f) else Color.Transparent)
+                    .background(indicator)
                     .couiButtonFeedback(dark, source)
                     .selectable(selected, source, null, role = Role.Tab, onClick = { mainState.animateToPage(index) })
                     .testTag(destination.testTag),

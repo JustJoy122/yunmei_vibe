@@ -32,7 +32,8 @@ import java.io.FileOutputStream
  * 所以这里只用 UiAutomator 点按 + `UiDevice.takeScreenshot`，不碰 Espresso。
  *
  * 流程：写偏好 → 冷启 `MainActivity` → 依次点底栏三页 → 每页截一张（裁掉状态栏）；
- * COUI 的浅色 / 深色两态再多进「关于」页截一张。产物落在
+ * 在门锁页再进入「门锁详情」与「开门记录」各截一张；COUI 的浅色 / 深色两态再多进
+ * 「关于」页截一张。产物落在
  * `getExternalFilesDir(null)/screenshots/`，由 CI 用 `adb pull` 直接取走。
  *
  * 覆盖的状态（即产物文件名前缀）：
@@ -43,6 +44,7 @@ import java.io.FileOutputStream
  * - `coui_itos_light` / `coui_itos_dark`：COUI 的 Itos 实现库（coui_library=itos），
  *   同样每态额外产出 `*_about.png`。
  *
+ * 八个状态 × {home,locks,lock_detail,unlock_records,settings} 与 COUI 额外 about，共 44 张；
  * 前四态 × {home,locks,settings} 的文件名与旧流程逐字一致，不破坏 README 现有引用。
  *
  * **为什么不导出到 `/sdcard/Download/`**：CI 不走 UTP（`connectedDebugAndroidTest` 跑完会卸载
@@ -122,6 +124,12 @@ class ScreenshotTest {
                 // 账号头像走 OkHttp 异步下载，1.2s 的常规等待经常拍成姓名首字。
                 waitForAvatar()
                 capture(state, PAGE_LOCKS)
+                openLockDetailFromLocks()
+                capture(state, PAGE_LOCK_DETAIL)
+                returnToLocks()
+                openUnlockRecordsFromLocks()
+                capture(state, PAGE_UNLOCK_RECORDS)
+                returnToLocks()
                 clickBottomTab(tag = TAG_SETTINGS, label = TAB_SETTINGS, readyText = SETTINGS_READY_TEXT)
                 capture(state, PAGE_SETTINGS)
                 if (state.captureAbout) {
@@ -253,6 +261,75 @@ class ScreenshotTest {
     private fun findAboutEntry(): UiObject2? {
         if (!device.wait(Until.hasObject(By.text(ABOUT_ENTRY_LABEL)), TAB_TIMEOUT_MS)) return null
         return device.findObjects(By.text(ABOUT_ENTRY_LABEL)).maxByOrNull { it.visibleBounds.top }
+    }
+
+    /**
+     * 从门锁页进入示例门锁详情。
+     *
+     * 四个引擎的门锁卡片都把详情入口放在 `Info` 图标按钮上（contentDescription 为
+     * 「门锁」），标题本身不是点击入口；首页与门锁页又可能同时在组合树里，因此
+     * 只取 `isVisibleToUser` 的节点。
+     */
+    private fun openLockDetailFromLocks() {
+        val entry = waitForLockDetailEntry()
+        if (entry == null) {
+            dumpFailureArtifacts("lock_detail_entry")
+            error("门锁页找不到门锁详情入口「$LOCK_DETAIL_ENTRY_DESC」")
+        }
+        entry.click()
+        device.waitForIdle()
+        if (!waitForVisibleText(LOCK_DETAIL_READY_TEXT, TAB_TIMEOUT_MS)) {
+            dumpFailureArtifacts("lock_detail_page")
+            error("点击门锁详情入口后没有进入门锁详情（等不到「$LOCK_DETAIL_READY_TEXT」）")
+        }
+        Thread.sleep(SETTLE_MS)
+    }
+
+    /**
+     * 门锁卡的 Info 按钮与底栏「门锁」tab 的 contentDescription 相同。
+     *
+     * 只取位于内容区的可见节点（底栏在屏幕底部），并等门锁卡异步出现，避免
+     * 在卡片还没渲染时误点当前 tab。
+     */
+    private fun waitForLockDetailEntry(): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + TAB_TIMEOUT_MS
+        while (SystemClock.uptimeMillis() < deadline) {
+            val entry = device.findObjects(By.desc(LOCK_DETAIL_ENTRY_DESC))
+                .filter(::isVisibleToUser)
+                .filter { it.visibleBounds.top < device.displayHeight * 3 / 4 }
+                .minByOrNull { it.visibleBounds.top }
+            if (entry != null) return entry
+            SystemClock.sleep(200)
+        }
+        return null
+    }
+
+    /** 从门锁页顶部入口进入开门记录。 */
+    private fun openUnlockRecordsFromLocks() {
+        val entry = device.findObjects(By.desc(UNLOCK_RECORDS_ENTRY_DESC))
+            .firstOrNull(::isVisibleToUser)
+        if (entry == null) {
+            dumpFailureArtifacts("unlock_records_entry")
+            error("门锁页找不到开门记录入口「$UNLOCK_RECORDS_ENTRY_DESC」")
+        }
+        entry.click()
+        device.waitForIdle()
+        if (!waitForVisibleText(UNLOCK_RECORDS_READY_TEXT, TAB_TIMEOUT_MS)) {
+            dumpFailureArtifacts("unlock_records_page")
+            error("点击开门记录入口后没有进入记录页（等不到「$UNLOCK_RECORDS_READY_TEXT」）")
+        }
+        Thread.sleep(SETTLE_MS)
+    }
+
+    /** 从二级页返回门锁页，等门锁页的固定入口重新可见后再继续截图。 */
+    private fun returnToLocks() {
+        device.pressBack()
+        device.waitForIdle()
+        if (!waitForVisibleText(LOCKS_READY_TEXT, TAB_TIMEOUT_MS)) {
+            dumpFailureArtifacts("return_locks")
+            error("从二级页返回后没有回到门锁页（等不到「$LOCKS_READY_TEXT」）")
+        }
+        Thread.sleep(SETTLE_MS / 2)
     }
 
     private fun applyPrefs(uiMode: String, colorMode: Int, couiLibrary: String) {
@@ -402,6 +479,8 @@ class ScreenshotTest {
     private companion object {
         const val PAGE_HOME = "home"
         const val PAGE_LOCKS = "locks"
+        const val PAGE_LOCK_DETAIL = "lock_detail"
+        const val PAGE_UNLOCK_RECORDS = "unlock_records"
         const val PAGE_SETTINGS = "settings"
         const val PAGE_ABOUT = "about"
 
@@ -423,6 +502,11 @@ class ScreenshotTest {
 
         /** 各页独有的首屏文案，用来确认底栏点击已经真正切页，再落盘截图。 */
         const val LOCKS_READY_TEXT = "扫码添加门锁"
+        const val LOCK_DETAIL_ENTRY_DESC = "门锁"
+        /** 门锁详情第一组的第一项；demo 门锁不支持 AES，不能用「设置 AES 密钥」当就绪信号。 */
+        const val LOCK_DETAIL_READY_TEXT = "设为默认"
+        const val UNLOCK_RECORDS_ENTRY_DESC = "开门记录"
+        const val UNLOCK_RECORDS_READY_TEXT = "以下数据从单位服务获取"
         const val SETTINGS_READY_TEXT = "视觉与主题"
 
         /** 等一次重组 + 淡入动画落定；截图对时序很敏感。 */

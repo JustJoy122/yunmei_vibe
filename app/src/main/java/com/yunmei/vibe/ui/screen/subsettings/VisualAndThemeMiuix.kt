@@ -214,25 +214,23 @@ fun VisualAndThemeMiuix(
                                 }
                             )
 
-                            // 莫奈取色：系统动态取色只有 Android 12+ 才有，低版本直接隐藏这一项。
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                SwitchPreference(
-                                    title = stringResource(id = R.string.settings_monet),
-                                    startAction = {
-                                        Icon(
-                                            Icons.Rounded.Wallpaper,
-                                            modifier = Modifier.padding(end = 6.dp),
-                                            contentDescription = stringResource(id = R.string.settings_monet),
-                                            tint = colorScheme.onBackground
-                                        )
-                                    },
-                                    checked = uiState.miuixMonet,
-                                    onCheckedChange = {
+                            // 莫奈取色：最低支持版本为 Android 12，始终提供系统动态取色。
+                            SwitchPreference(
+                                title = stringResource(id = R.string.settings_monet),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Wallpaper,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(id = R.string.settings_monet),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                checked = uiState.miuixMonet,
+                                onCheckedChange = {
                                     AppHaptics.perform(context, HapticType.TOGGLE)
-                                        actions.onSetMiuixMonet(it)
-                                    }
-                                )
-                            }
+                                    actions.onSetMiuixMonet(it)
+                                }
+                            )
 
                             // 强调色：独立设置项，不再挂在「莫奈取色」之下——低版本没有莫奈也必须能选，
                             // 选中后作为种子色覆盖默认配色（见 MiuixTemplateTheme 的 keyColor 优先级）。

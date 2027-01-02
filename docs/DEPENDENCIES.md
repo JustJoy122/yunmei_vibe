@@ -6,9 +6,9 @@
 
 | 项目 | 版本 | 说明 |
 | --- | --- | --- |
-| [Android Gradle Plugin](https://developer.android.com/build) | 9.5.0 | `compileSdk` / `targetSdk` 37 |
-| [Kotlin Gradle Plugin](https://github.com/JetBrains/kotlin) | 2.4.10 | Compose Compiler、Serialization、Parcelize 插件同版本 |
-| Gradle | 9.9.3 | 构建要求 JDK 21，详见 [开发文档](DEVELOPMENT.md#构建说明) |
+| [Android Gradle Plugin](https://developer.android.com/build) | 9.5.0 | `compileSdk` 37.1（`compileSdk = 37` + `compileSdkMinor = 1`）/ `targetSdk` 37 |
+| [Kotlin Gradle Plugin](https://github.com/JetBrains/kotlin) | 2.4.20 | Compose Compiler、Serialization、Parcelize 插件同版本 |
+| Gradle | 9.9.4 | 构建要求 JDK 21，详见 [开发文档](DEVELOPMENT.md#构建说明) |
 
 ## UI 与主题
 
@@ -18,6 +18,7 @@
 | [Material 3](https://developer.android.com/develop/ui/compose/designsystems/material3) | 1.5.0-alpha26 | Material 3 Expressive 界面 |
 | [Miuix](https://github.com/compose-miuix-ui/miuix) | 0.9.4 | `miuix-ui` / `miuix-icons` / `miuix-blur` / `miuix-preference` / `miuix-nav`（GitHub Packages） |
 | COUI（`io.github.suqi8.coui.kmp`） | 2.3.0 | 实验性、可选；`coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference`。与 Compose / Kotlin 编译链强绑定，由人工同步升级并做真机视觉回归（见 [开发文档](DEVELOPMENT.md#人工升级清单)） |
+| [COUI-Kit](https://github.com/ItosEO/COUI-Kit)（`com.github.itoseo.coui-kit:coui`） | 17.0.2-alpha2 | 实验性、可选的第二套 COUI 实现 COUI-ItosEO 的组件库，仅在 COUI 主题选择「COUI-ItosEO」时生效；由 JitPack 解析，要求 API 31、AGP 9.1.0，最低系统版本因此提升至 Android 12（API 31）；由人工同步升级并做真机视觉回归 |
 | [materialKolor](https://github.com/jordond/materialkolor) | 6.1.0 | Monet 动态取色与配色方案生成；引入 `material-kolor-material3`（含 core），与 COUI 2.3.0 传递的 `material-color-utilities` 6.1.0 对齐；由人工同步升级（见 [开发文档](DEVELOPMENT.md#人工升级清单)） |
 
 ## 导航与架构组件

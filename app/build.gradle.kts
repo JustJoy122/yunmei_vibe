@@ -31,14 +31,25 @@ val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")
 val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
     ?: System.getenv("RELEASE_KEY_PASSWORD").orEmpty()
 
+// 演示模式开关：只有精确 `-Pdemo=true` 才开启（`-Pdemo` 无值 / `-Pdemo=false` / 其它值都不算）。
+// 它同时决定 debug 的 DEMO_MODE 与 APK 产物：普通构建使用 `app/build` 输出 `app-debug.apk`；
+// 演示构建使用独立的 `app/build-demo` 目录输出 `app-debug-demo.apk`，AGP 不会清理或覆盖普通包。
+val demoMode = project.findProperty("demo")?.toString() == "true"
+
+// AGP 会在同一输出目录切换 outputFileName 时清理另一产物；因此演示构建整体使用独立构建目录。
+// `layout.buildDirectory` 必须在插件配置输出路径之前生效（脚本顶层设置）。
+if (demoMode) {
+    layout.buildDirectory.set(layout.projectDirectory.dir("build-demo"))
+}
+
 android {
     namespace = "com.yunmei.vibe"
     compileSdk = 37
-    compileSdkMinor = 0
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.yunmei.vibe"
-        minSdk = 26
+        minSdk = 31
         targetSdk = 37
         versionCode = 34
         versionName = "0.5.1"
@@ -47,6 +58,10 @@ android {
         // App 内 Debug 更新检查据此与远端 ci-* 标签的 run_number 精确比较；
         // 本地构建（未传参）为 "0"，即任何 CI 产物都视为更新。见 .github/workflows/build-debug.yml。
         buildConfigField("String", "BUILD_STAMP", "\"${project.findProperty("buildStamp") ?: "0"}\"")
+
+        // 演示模式默认关闭：正常 debug / release 包都读写真实存储。
+        // 只有 debug 构建显式传入 `-Pdemo=true` 才会覆盖为 true（见 buildTypes.debug）。
+        buildConfigField("boolean", "DEMO_MODE", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -64,14 +79,15 @@ android {
 
     buildTypes {
         debug {
-            // 演示模式开关：仅 debug 包存在，DemoGate 用它决定是否灌演示数据 +
-            // 往 OkHttp 里塞 DemoMockInterceptor。release 变体没有这个字段，
-            // 主源集也不会引用它（只通过反射读 DemoGate）。
+            // 演示模式开关：仅 debug 变体可打开，DemoGate 用它决定是否灌演示数据 +
+            // 往 OkHttp 里塞 DemoMockInterceptor；主源集据此把 SecureStore / SettingsPrefs /
+            // AppPreferences(DataStore) 全部切到进程内内存沙盒。
             //
             // 默认关闭：`./gradlew :app:assembleDebug` 还是真实数据；
-            // 需要出 README 截图时才加 `-Pdemo`：
-            //   ./gradlew :app:assembleDebug -Pdemo
-            val demoMode = project.hasProperty("demo")
+            // 需要出 README 截图 / 本地演示时显式加 `-Pdemo=true`（`-Pdemo` 无值或其它值都不算开启）：
+            //   ./gradlew :app:assembleDebug -Pdemo=true
+            // 演示构建产物为 app/build-demo/outputs/apk/debug/app-debug-demo.apk，
+            // 使用独立构建目录，不会清理或覆盖普通构建的 app/build/outputs/apk/debug/app-debug.apk。
             buildConfigField("boolean", "DEMO_MODE", demoMode.toString())
         }
         release {
@@ -109,6 +125,19 @@ android {
     }
 }
 
+// APK 输出文件名（AGP 9.5 新 Variants API；旧式 applicationVariants 已移除）。
+// 只对 debug 变体改名：普通构建固定 app-debug.apk（app/build），`-Pdemo=true` 固定
+// app-debug-demo.apk（app/build-demo，独立目录）；androidTest 变体随所属构建目录输出。
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set(
+                if (demoMode) "app-debug-demo.apk" else "app-debug.apk"
+            )
+        }
+    }
+}
+
 // 开放源代码许可页的库清单由 AboutLibraries 在构建期自动生成（InstallerX Revived 同款）。
 // 额外库（非 Gradle 依赖的上游项目）通过 configPath 下的 libraries/*.json 注入。
 aboutLibraries {
@@ -142,6 +171,13 @@ dependencies {
     implementation(libs.coui.icons)
     implementation(libs.coui.preference)
     implementation(libs.coui.blur)
+    implementation(libs.coui.kit)
+    implementation(libs.coui.kit.icons)
+    implementation(libs.coui.kit.material3) {
+        // 项目固定使用 1.5.0-alpha26 的 Expressive API；coui-material3 只调用稳定的主题/排版 API，
+        // 排除其传递的 1.5.0 稳定版，避免把项目既有的 material3 版本拉低。
+        exclude(group = "androidx.compose.material3", module = "material3")
+    }
     // Custom Tabs：服务协议 / 隐私政策页面
     implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime.ktx)

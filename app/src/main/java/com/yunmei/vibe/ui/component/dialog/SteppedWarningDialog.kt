@@ -21,9 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +38,15 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.basic.Text as CouiText
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
+import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
+import com.yunmei.vibe.ui.engine.coui.itos.ItosText
+import com.yunmei.vibe.ui.engine.coui.itos.KitDismissFinishedEffect
+import com.yunmei.vibe.ui.engine.coui.itos.ItosTheme
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
@@ -102,7 +113,51 @@ fun SteppedWarningDialog(
             )
         }
 
-        UiMode.Coui -> {
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            // Itos 引擎：文案缓存与退场期间的禁用语义与 suqi8 分支一致；窗口、材质和按钮条
+            // 交给 COUI-Kit 的 Dialog，通过 ItosAlertDialog 统一封装，绝不触碰 suqi8 组件。
+            val lastStep = remember { mutableIntStateOf(step.coerceAtLeast(1)) }
+            if (step > 0) lastStep.intValue = step
+            val displayStep = if (step > 0) step else lastStep.intValue
+            val lastConfirmText = remember { mutableStateOf(confirmText) }
+            val lastDismissText = remember { mutableStateOf(dismissText) }
+            if (step > 0) {
+                lastConfirmText.value = confirmText
+                lastDismissText.value = dismissText
+            }
+            val displayConfirmText = if (step > 0) confirmText else lastConfirmText.value
+            val displayDismissText = if (step > 0) dismissText else lastDismissText.value
+            // 退场完成回调统一走 ItosDialogs 的共用实现（Kit 弹窗没有退场完成回调）。
+            KitDismissFinishedEffect(show, onDismissFinished)
+            ItosAlertDialog(
+                show = show,
+                title = null,
+                onDismissRequest = { if (show) onDismiss() },
+                actions = listOf(
+                    CouiDialogAction(
+                        text = displayDismissText,
+                        onClick = { if (show) onDismiss() },
+                        enabled = show,
+                    ),
+                    CouiDialogAction(
+                        text = displayConfirmText,
+                        onClick = { if (show) onConfirm() },
+                        enabled = show,
+                        style = CouiButtonStyle.Primary,
+                    ),
+                ),
+                customContent = {
+                    SteppedWarningTextItos(
+                        step = displayStep,
+                        texts = texts,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = ItosDialogDefaults.insideMargin.height)
+                            .padding(horizontal = ItosDialogDefaults.insideMargin.width),
+                    )
+                },
+            )
+        } else {
             // 退场期间 step 可能已经归 0：COUI 分支保留最近一次的正式级数，
             // 避免退场的一帧文案突然闪回第一级（Miuix/Material 仍直接用 step）。
             val lastStep = remember { mutableIntStateOf(step.coerceAtLeast(1)) }
@@ -292,3 +347,48 @@ data class WarningStepText(
 
 /** 一级 → 下一级的过渡时长。 */
 internal const val STEP_TRANSITION_MS = 180
+
+
+/** Itos 版标题 + 正文：标题 headlineS、正文 bodyS，强警告级正文用 error 色。 */
+@Composable
+private fun SteppedWarningTextItos(
+    step: Int,
+    texts: (Int) -> WarningStepText,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedContent(
+        targetState = step,
+        modifier = modifier,
+        transitionSpec = {
+            val spec = tween<Float>(durationMillis = STEP_TRANSITION_MS)
+            (
+                fadeIn(animationSpec = spec) +
+                    slideInVertically(animationSpec = tween(durationMillis = STEP_TRANSITION_MS)) { it / 4 }
+                ).togetherWith(fadeOut(animationSpec = spec))
+        },
+        label = "warningStepItos",
+    ) { current ->
+        val stepText = texts(current)
+        Column {
+            ItosText(
+                text = stepText.title,
+                style = ItosTheme.textStyles.headlineS,
+                color = ItosTheme.colorScheme.labelPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ItosText(
+                text = stepText.message,
+                style = ItosTheme.textStyles.bodyS,
+                color = if (stepText.isStrong) {
+                    ItosTheme.colorScheme.error
+                } else {
+                    ItosTheme.colorScheme.labelSecondary
+                },
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}

@@ -191,6 +191,5 @@ class ResetPasswordViewModel : ViewModel() {
 
     override fun onCleared() {
         countdownJob?.cancel()
-        super.onCleared()
     }
 }

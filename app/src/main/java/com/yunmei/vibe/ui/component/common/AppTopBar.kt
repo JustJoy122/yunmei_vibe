@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -77,6 +79,7 @@ sealed interface AppTopBarState {
         /** COUI 17 设置首页的大标题样式：116dp 高、40sp 标题、24dp 侧边距。18dp 底边距。 */
         val settingsHome: Boolean = false,
     ) : AppTopBarState
+
 }
 
 /** 按当前界面模式创建对应的顶栏状态。 */
@@ -87,7 +90,16 @@ fun rememberAppTopBarState(settingsHome: Boolean = false): AppTopBarState {
             TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
         )
 
-        UiMode.Coui -> AppTopBarState.Coui(COUIScrollBehavior(), settingsHome = settingsHome)
+        // Itos 引擎的页面顶栏由 ItosScreenTemplate 自己用 Kit 的 LargeTopAppBar 绘制，
+        // 模板接收 `topBar` 仅为兼容旧调用且不消费它。这里返回一个未被使用的占位状态，
+        // 仅为保持对外返回类型（非空）与 Material/COUI/Miuix 调用方兼容。
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            AppTopBarState.Material(
+                TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+            )
+        } else {
+            AppTopBarState.Coui(COUIScrollBehavior(), settingsHome = settingsHome)
+        }
 
         else -> AppTopBarState.Miuix(MiuixScrollBehavior())
     }

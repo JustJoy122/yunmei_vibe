@@ -15,8 +15,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.shape.CouiShape
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import androidx.compose.material3.Text as MaterialText
 
@@ -38,9 +41,40 @@ fun AppStatusTag(
     modifier: Modifier = Modifier,
 ) {
     when (LocalUiMode.current) {
-        UiMode.Coui -> AppStatusTagCoui(label, backgroundColor, contentColor, modifier)
+        // 当前唯一调用方 HomeMaterial 只在 Material 下渲染，COUI/Itos 分支为兼容保留。
+        // Itos 单独走 EO StatusTagCoui 的语义组合，不再与 suqi8 COUI 共用同一份。
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            AppStatusTagItos(label, backgroundColor, contentColor, modifier)
+        } else {
+            AppStatusTagCoui(label, backgroundColor, contentColor, modifier)
+        }
         UiMode.Material -> AppStatusTagMaterial(label, backgroundColor, contentColor, modifier)
         else -> AppStatusTagMiuix(label, backgroundColor, contentColor, modifier)
+    }
+}
+
+/**
+ * Itos：对齐 ItosEO `component/statustag/StatusTagCoui.kt:15-39` 的原样组合——
+ * `CouiShape(6.dp)` 底 + `labelSmallEmphasized` + 内边距 4/2dp + 右外边距 4dp。
+ */
+@Composable
+private fun AppStatusTagItos(
+    label: String,
+    backgroundColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .padding(end = 4.dp)
+            .background(color = backgroundColor, shape = CouiShape(6.dp))
+    ) {
+        MaterialText(
+            text = label,
+            modifier = Modifier.padding(vertical = 2.dp, horizontal = 4.dp),
+            style = MaterialTheme.typography.labelSmallEmphasized,
+            color = contentColor,
+        )
     }
 }
 

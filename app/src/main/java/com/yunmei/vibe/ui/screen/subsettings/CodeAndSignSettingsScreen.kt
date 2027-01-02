@@ -9,6 +9,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.settings.CodeAndSignSettingsItos
 import com.yunmei.vibe.ui.navigation.LocalNavigator
 import com.yunmei.vibe.ui.viewmodel.SettingsViewModel
 
@@ -43,7 +46,11 @@ fun CodeAndSignSettingsScreen() {
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> CodeAndSignSettingsMiuix(state, actions)
-        UiMode.Coui -> CodeAndSignSettingsCoui(state, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            CodeAndSignSettingsItos(state, actions)
+        } else {
+            CodeAndSignSettingsCoui(state, actions)
+        }
         else -> CodeAndSignSettingsMaterial(state, actions)
     }
 }

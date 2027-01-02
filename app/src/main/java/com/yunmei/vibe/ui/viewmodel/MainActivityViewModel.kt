@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yunmei.vibe.YunMeiApp
 import com.yunmei.vibe.data.repository.SettingsRepository
+import com.yunmei.vibe.ui.CouiLibrary
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.theme.ThemeController
 import com.yunmei.vibe.R
@@ -68,7 +69,6 @@ class MainActivityViewModel(
 
     override fun onCleared() {
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
-        super.onCleared()
     }
 
     fun setSelectedMainPage(page: Int) {
@@ -193,6 +193,7 @@ class MainActivityViewModel(
             enableFloatingBottomBar = settingRepo.enableFloatingBottomBar,
             enableFloatingBottomBarBlur = settingRepo.enableFloatingBottomBarBlur,
             uiMode = UiMode.fromValue(settingRepo.uiMode),
+            couiLibrary = CouiLibrary.fromValue(settingRepo.couiLibrary),
             predictiveBackEnabled = settingRepo.enablePredictiveBack,
             predictiveBackAnimation = settingRepo.predictiveBackAnimation,
             predictiveBackExitDirection = settingRepo.predictiveBackExitDirection,
@@ -216,6 +217,7 @@ class MainActivityViewModel(
             SettingsPrefs.PREDICTIVE_BACK_EXIT_DIRECTION,
             SettingsPrefs.PAGE_SCALE,
             SettingsPrefs.UI_MODE,
+                SettingsPrefs.COUI_LIBRARY,
         )
     }
 }
@@ -246,4 +248,3 @@ object MainPagerConfig {
 
     fun coercePage(page: Int): Int = page.coerceIn(0, LAST_PAGE_INDEX)
 }
-

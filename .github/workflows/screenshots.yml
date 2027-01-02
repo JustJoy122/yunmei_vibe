@@ -1,6 +1,8 @@
 name: 自动截图
 
-# 用于生成 README 里的界面截图：在模拟器里跑 -Pdemo（假数据 + Mock 网络），
+# 用于生成 README 里的界面截图：在模拟器里跑 -Pdemo=true（假数据 + Mock 网络 + 全内存存储），
+# 演示模式下 SecureStore / SettingsPrefs / AppPreferences(DataStore) 只写进程内存，不落盘；
+# 构建后先校验生成的 BuildConfig.DEMO_MODE=true 才安装运行，ScreenshotTest 也会拒绝非演示构建。
 # 把主题状态 × 页面的截图拿回来并提交到 docs/screenshots/。
 # 触发方式：
 #   - 打 tag（v*）时自动跑：截图内容取 main 最新代码，标注的版本号就是 tag 名；
@@ -10,7 +12,8 @@ name: 自动截图
 #       * gh CLI：gh workflow run screenshots.yml --ref <branch> -f ref=<branch>；
 #       * ref=feat/coui-suqi8 等远程分支：构建该分支，截图提交回该分支，不会推到 main；
 #       * 被构建的代码若已包含 COUI（UiMode.Coui），测试额外产出
-#         coui_{light,dark}_{home,locks,settings,about}.png 共 8 张，缺任何一张即判失败。
+#         coui_{light,dark}_{home,locks,settings,about}.png 与
+#         coui_itos_{light,dark}_{home,locks,settings,about}.png 共 16 张，缺任何一张即判失败。
 #    注意：GitHub 只执行「Use workflow from」所选分支上的工作流文件；不会使用 inputs.ref 所在分支的工作流定义。
 on:
   workflow_dispatch:
@@ -35,7 +38,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ANDROID_PLATFORM: "platforms;android-37.0"
+  ANDROID_PLATFORM: "platforms;android-37.1"
   ANDROID_BUILD_TOOLS: "build-tools;36.0.0"
   # GitHub Packages 存取凭据（settings.gradle.kts 里读 GITHUB_ACTOR / GITHUB_TOKEN）
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -169,9 +172,13 @@ jobs:
             # 所以不能在这里写跨行的 for/if，也不能依赖上一行设置的 shell 变量。
             # 多行逻辑放到 .github/scripts/verify-screenshots.sh，并显式传入 has_coui。
             chmod +x gradlew
-            ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo 2>&1 | tee gradle-screenshots.log
-            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true 2>&1 | tee gradle-screenshots.log
+            grep -q "DEMO_MODE = true" app/build-demo/generated/source/buildConfig/debug/com/yunmei/vibe/BuildConfig.java || { echo "::error::截图构建未开启 DEMO_MODE，拒绝安装以避免污染真实数据"; exit 1; }
+            test -f app/build-demo/outputs/apk/debug/app-debug-demo.apk || { echo "::error::演示 APK 未按预期生成 app/build-demo/outputs/apk/debug/app-debug-demo.apk"; exit 1; }
+            adb install -r -t app/build-demo/outputs/apk/debug/app-debug-demo.apk
+            adb install -r -t app/build-demo/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            # 演示包只写内存；仍先清空应用数据，保证从干净状态启动（也清掉旧版演示包可能遗留的真实存储）。
+            adb shell pm clear "$PACKAGE_NAME"
             adb shell input keyevent 224
             adb shell wm dismiss-keyguard
             adb shell wm size 1440x3200
@@ -180,6 +187,11 @@ jobs:
             # 冷启模拟器偶尔会弹 Pixel Launcher 无响应（系统后台 ANR），盖住底栏导致截图测试找不到标签。
             # 隐藏系统错误对话框，避免系统 Launcher 的 ANR 覆盖被测应用；应用自身崩溃仍会让测试失败。
             adb shell settings put global hide_error_dialogs 1
+            # 设置只压住之后出现的系统错误框；冷启时已经弹出的 Pixel Launcher ANR 仍会盖住底栏，先关掉并等启动器恢复。
+            adb shell input keyevent KEYCODE_BACK
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            adb shell input keyevent KEYCODE_HOME
+            adb shell sleep 5
             adb logcat -c
             adb shell am instrument -w -e class com.yunmei.vibe.ScreenshotTest com.yunmei.vibe.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee instrumentation.log || echo "am instrument 非零退出（细节见 instrumentation.log）"
             adb logcat -d -s ScreenshotTest | tail -100
@@ -197,7 +209,7 @@ jobs:
             build/screenshots
             gradle-screenshots.log
             instrumentation.log
-            app/build/reports
+            app/build-demo/reports
           if-no-files-found: warn
           retention-days: 14
 

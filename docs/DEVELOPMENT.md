@@ -6,11 +6,12 @@
 
 | 类别 | 技术 | 版本 |
 | --- | --- | --- |
-| 语言 | Kotlin | 2.4.10 |
+| 语言 | Kotlin | 2.4.20 |
 | UI | Jetpack Compose (BOM) | 2026.08.00 |
 | UI | Material 3 | 1.5.0-alpha26 |
 | UI | Miuix（`top.yukonga.miuix.kmp`） | 0.9.4 |
 | UI | COUI（`io.github.suqi8.coui.kmp`；模块 `coui-core` / `coui-ui` / `coui-icons` / `coui-blur` / `coui-preference`；实验性、可选） | 2.3.0 |
+| UI（可选 COUI 实现） | [COUI-ItosEO](https://github.com/ItosEO/COUI-Kit)（基于 COUI-Kit，`com.github.itoseo.coui-kit:coui` / `coui-icons` / `coui-material3`；通过 JitPack 解析的 alpha 版） | 17.0.2-alpha2 |
 | 取色 | materialKolor（Monet 动态取色，`material-kolor-material3`） | 6.1.0 |
 | 导航 | miuix-nav（`top.yukonga.miuix.kmp:miuix-nav-android`） / NavigationEvent | 0.9.4 / 1.2.0 |
 | 架构组件 | AndroidX Lifecycle / Activity Compose / Core KTX | 2.11.1 / 1.13.1 / 1.20.0 |
@@ -32,7 +33,7 @@
 
 | 项目 | 版本 |
 | --- | --- |
-| Gradle | 9.9.3 |
+| Gradle | 9.9.4 |
 | Android Gradle Plugin (AGP) | 9.5.0 |
 | JDK | 21（构建要求） |
 
@@ -48,7 +49,7 @@
 
 | 项目 | 值 | 说明 |
 | --- | --- | --- |
-| 最低系统版本（`minSdk`） | **API 26（Android 8.0）** | 低于该版本无法安装 |
+| 最低系统版本（`minSdk`） | **API 31（Android 12）** | COUI-ItosEO 使用的 COUI-Kit 最低要求 API 31，低于该版本无法安装 |
 | 目标系统版本（`targetSdk`） | **API 37** | 应用以该版本的行为运行 |
 | 编译版本（`compileSdk`） | **API 37** | 构建时使用的 SDK 版本 |
 
@@ -64,7 +65,7 @@
 | 权限 | 用途 |
 | --- | --- |
 | 网络（`INTERNET` / `ACCESS_NETWORK_STATE`） | 登录、拉取门锁、取码、打卡 |
-| 定位（`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`） | BLE 扫描（Android 11 及以下）、定位打卡 |
+| 定位（`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`） | BLE 扫描、定位打卡 |
 | 蓝牙（`BLUETOOTH_SCAN` / `BLUETOOTH_CONNECT`） | Android 12+ 运行时蓝牙授权 |
 | 相机（`CAMERA`） | 扫码添加门锁 |
 
@@ -73,7 +74,7 @@
 ### 环境准备
 
 - **JDK 21**：构建要求（`app/build.gradle.kts` 的 `compileOptions` / `jvmTarget` 为 Java 21，CI 工作流使用 JDK 21）。
-- **Android SDK 37**（平台包 `platforms;android-37.0`；`compileSdk = 37` 且 `compileSdkMinor = 0`，工作流安装同名平台包）。
+- **Android SDK 37.1**（平台包 `platforms;android-37.1`；`compileSdk = 37` 且 `compileSdkMinor = 1`，工作流安装同名平台包）。
 
 > [!NOTE]
 > **JDK 工具链说明**：本机 Android Studio 自带 JBR 为 OpenJDK 25.0.4，且 `gradle/gradle-daemon-jvm.properties` 声明 `toolchainVersion=25`；CI 使用 setup-java 21。两处口径的差异尚未统一。本机构建需把 `JAVA_HOME` 指向可用 JDK（例如 Android Studio 的 JBR，见下方命令）。
@@ -98,11 +99,21 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 > 提交前建议先跑 `./gradlew lintDebug assembleDebug` 校验。
 
+### 演示构建与数据隔离
+
+- 演示构建只用于界面截图 / 本地演示，必须显式传 `-Pdemo=true`（仅 debug 变体生效）：
+  `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pdemo=true`。
+  演示包产物为 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`，演示构建使用独立的 `app/build-demo` 目录（BuildConfig 与 androidTest APK 也在其中），不会清理或覆盖普通 `app/build` 下的 `app/build/outputs/apk/debug/app-debug.apk`。
+- `DEMO_MODE=true` 时，`SecureStore`、`SessionStore`、`AccountStore`、`LockStore`、`SettingsPrefs` 与 `AppPreferences`（DataStore）全部改用进程内存实现：不初始化 Tink，不读写设备上的真实账号、门锁、会话、设置与位置缓存。演示数据来自 debug 源集的 `DemoGate`，Mock 网络拦截器只在 `DEBUG && DEMO_MODE` 时挂载。
+- 普通 debug / release 构建不启用演示数据。CI 的 build-debug / codeql / release 显式传 `-Pdemo=false` 并校验生成的 `BuildConfig`；screenshots 工作流显式传 `-Pdemo=true`、校验 `app/build-demo` 中生成的 `DEMO_MODE = true`，安装 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`，并在安装后执行 `pm clear`。
+- `ScreenshotTest` 在非演示构建会直接校验失败，不会改动真实设置。
+- 旧版演示包可能把示例记录写进真实加密存储。普通 debug 包启动时运行 `DemoDataCleaner`，只清理完全匹配旧示例标记的账号、会话、学校、门锁与档案；字段不完全匹配的记录保持原样并记入日志。release 包不自动清理。
+
 ### 版本基线说明
 
-版本基线：**AGP 9.5.0 / Kotlin 2.4.10 / compileSdk 37 / minSdk 26**。
+版本基线：**AGP 9.5.0 / Kotlin 2.4.20 / compileSdk 37.1 / minSdk 31**。
 
-> lint 基线条目数：`app/lint-baseline.xml` 当前共 **29 条** `<issue>`（2026-12-19 按该文件计数）；最近 lint 报告以构建产物 `app/build/reports/lint-results-debug.*` 为准，本文档不声明构建结果。
+> lint 基线条目数：`app/lint-baseline.xml` 当前共 **24 条** `<issue>`（2026-12-20 按该文件计数）；最近 lint 报告以构建产物 `app/build/reports/lint-results-debug.*` 为准，本文档不声明构建结果。
 
 UI 依赖组合（compose-bom 2026.08.00 → Compose 1.12.0 稳定版、material3 1.5.0-alpha26、
 miuix 0.9.4 正式版、COUI 2.3.0（实验性、可选）、materialKolor 6.1.0、NavigationEvent 1.2.0）以 `gradle/libs.versions.toml` 为准；
@@ -193,12 +204,12 @@ git push origin v0.4.3    # 只推单个 tag → 触发 Release 工作流
 | `build-debug.yml` | push `main`（忽略 `**.md`、`docs/**`）、PR 到 `main`、`workflow_dispatch` 手动 | `assembleDebug` + `lintDebug`；main push 成功发布 Pre-release `ci-YYYYMMDD-<run_number>`，PR 只校验不发布 |
 | `release.yml` | Tag `v*`、`workflow_dispatch` 手动 | Debug / Release APK + `SHA256SUMS.txt` → 正式 Release；不运行 lint |
 | `codeql.yml` | push / PR 到 `main`、每周定时（cron） | CodeQL 代码扫描（java-kotlin，手动构建模式） |
-| `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动（必须填写远程分支 `ref`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：`ref` 决定检出源码与截图回写目标（Tag 触发固定 `main`）；配置 `SCREENSHOTS_PAT` 时直接推回该分支，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到该分支；产物包含 Miuix / Material 截图；构建包含 COUI 时同时校验并提交 8 张 COUI 浅色 / 深色截图 |
+| `screenshots.yml` | Tag `v*`、`workflow_dispatch` 手动（必须填写远程分支 `ref`） | 模拟器运行截图测试，自动更新 `docs/screenshots` 与 `README.md`：`ref` 决定检出源码与截图回写目标（Tag 触发固定 `main`）；配置 `SCREENSHOTS_PAT` 时直接推回该分支，否则推 `chore/screenshots-<run_number>` 分支并开 PR 到该分支；产物包含 Miuix / Material 截图；构建包含 COUI 时同时校验并提交 16 张 COUI 浅色 / 深色截图（COUI-suqi8 与 COUI-ItosEO 各 8 张） |
 | `dependabot-automerge.yml` | `pull_request`（Dependabot PR） | 按白名单规则自动 `gh pr merge --auto --squash`：白名单依赖的 minor / patch 更新，以及任何 patch 更新 |
 
 > 手动触发自动截图（`workflow_dispatch`）必须显式填写 `ref`，没有默认值；`ref` 同时决定检出的源码和截图回写目标。GitHub 的 “Use workflow from” 只决定执行哪条分支上的工作流文件，不会填写 `ref`：请两边选同一分支，或用 `gh workflow run screenshots.yml --ref <branch> -f ref=<branch>`。只有 `v*` Tag 触发才会自动固定为 `main`。
 
-> `.github/dependabot.yml` 是依赖升级配置文件（不是工作流）：每周检查 Gradle 依赖；其中 Miuix、COUI、materialKolor、Compose BOM / material3、Kotlin、AGP 被列为**人工升级**，其余依赖照常由 Dependabot 跟进；FastBle 是本地 AAR，不在 Dependabot 检查范围，同样由人升级。构建工具链的传递依赖（buildscript / 插件 classpath，不入包）被 ignore 以减少版本更新 PR 噪音；ignore 只影响版本更新 PR，不消除安全告警本身。
+> `.github/dependabot.yml` 是依赖升级配置文件（不是工作流）：每周检查 Gradle 依赖；其中 Miuix、COUI、COUI-Kit、materialKolor、Compose BOM / material3、Kotlin、AGP 被列为**人工升级**，其余依赖照常由 Dependabot 跟进；FastBle 是本地 AAR，不在 Dependabot 检查范围，同样由人升级。构建工具链的传递依赖（buildscript / 插件 classpath，不入包）被 ignore 以减少版本更新 PR 噪音；ignore 只影响版本更新 PR，不消除安全告警本身。
 
 ## 项目结构
 
@@ -222,6 +233,7 @@ app/src/main/java/com/yunmei/vibe/
 └── ui/
     ├── MainActivity.kt      # 主导航容器（miuix-nav 返回栈 + tab Pager + 预测性返回过渡）
     ├── theme/               # TemplateTheme 与 UiMode（Miuix / Material / COUI 实验性）、主题实现（MiuixTheme / MaterialTheme / CouiTheme）、语义色
+    ├── engine/              # CouiEngine 四渲染引擎路由（Material / Miuix / CouiSuqi8 / CouiItos）；coui/itos/ 为基于 COUI-Kit 的独立 COUI 实现
     ├── component/           # 组件（common/ 统一外壳、coui/ COUI 中间件、dialog/、material/、miuix/、liquid/、bottombar/、backup/ 等）
     ├── navigation/          # Route 定义（@Serializable）与 Navigator，构建在 miuix-nav 之上
     ├── animation/           # 预测性返回过渡
@@ -244,7 +256,7 @@ app/src/main/java/com/yunmei/vibe/
 ## 架构
 
 - **导航**：使用 `miuix-nav`（`top.yukonga.miuix.kmp:miuix-nav-android`）提供返回栈与预测性返回过渡；路由是 `@Serializable` 的类型安全定义（`ui/navigation/Routes.kt`）。Activity 重建后由 `PendingRouteHolder` 恢复所在页面。
-- **主题**：`UiMode`（Miuix / Material / COUI 实验性、可选，默认 Miuix）经 `LocalUiMode` 与 `TemplateTheme` 分派；Miuix 与 COUI 共用同一个「莫奈取色」开关（`miuix_monet`）。切换主题会重建 `content` 子树，因此导航器由 `MainActivity` 持有，位于主题之外。COUI 的深色模式档位由设置项控制（自动 / 增强 / 适中 / 柔和，见「COUI 深色三档」），仅深色模式下生效，选择持久化保存。
+- **主题**：`UiMode`（Miuix / Material / COUI 实验性、可选，默认 Miuix）经 `LocalUiMode` 与 `TemplateTheme` 分派；Miuix 与 COUI 共用同一个「莫奈取色」开关（`miuix_monet`）。切换主题会重建 `content` 子树，因此导航器由 `MainActivity` 持有，位于主题之外。COUI 的深色模式档位由设置项控制（自动 / 增强 / 适中 / 柔和，见「COUI 深色三档」），仅深色模式下生效，选择持久化保存。COUI 下「外观与主题」额外提供实验性「COUI 开源库」选择：`COUI-suqi8`（默认）或 `COUI-ItosEO`，由 `SettingsPrefs.COUI_LIBRARY` / `CouiLibrary` 持久化，仅 `UiMode.Coui` 生效；`Material` 与 `Miuix` 页面及其图标不受此选择影响。`CouiEngine` 将当前主题与开源库解析为 `Material` / `Miuix` / `CouiSuqi8` / `CouiItos` 四个渲染引擎；`COUI-ItosEO` 使用基于 COUI-Kit 的独立实现（`ui/engine/coui/itos/`），页面、弹层、顶栏、底栏、图标、配色、更新弹窗与全局提示均由 Itos 引擎渲染，不调用 suqi8 的组件、token、弹层或消息宿主。旧的实验值 `coui_kit` 读取时回退为 `suqi8`。
 - **弹窗**：弹层与选项行按主题分派；`ui/component/common/` 提供跨主题的统一弹层 / 列表外壳，`ui/component/coui/` 集中 COUI 的弹层中间件（`CouiDialog` / `CouiActionSheet` 等，部分弹层常驻挂载并显式传入显示状态）。旧式选项行 `NavigationItemWidget`（`ui/component/setting/NavigationItemWidget.kt`）仍用于 `AboutMaterial` 与打卡定位弹窗等；打卡定位弹窗是 Compose 原生 `Dialog`（无默认宽度约束）+ 全屏 Box 底部对齐 + 顶部视觉把手。COUI 主题下该弹窗沿用 Material/else 皮肤，未接入 COUI 官方底部弹层。
 - **通知**：开门与打卡各持固定通知 ID（1001 / 1002）与独立渠道；进行中、失败与结束状态统一使用实况渠道；实况短文本用 `setShortCriticalText`，小米超级岛用 `MiIslandNotification.extras(...)` 的短文本槽位。
 - **快捷方式与跳板**：动态快捷方式（开门 / 打卡）与通知动作都经带令牌校验的透明跳板 Activity 启动前台服务，跳板在前台调用 `startForegroundService`。
@@ -307,16 +319,12 @@ app/src/main/java/com/yunmei/vibe/
 | materialKolor（`com.materialkolor:material-kolor-material3`） | 6.1.0 | 与 COUI 传递依赖的 `material-color-utilities` 6.1.0 对齐；使用 `material3` 坐标、`PaletteStyle` 非枚举 API 与默认 SPEC_2025 口径；Material 主题使用 6.1.0 全部风格与标准，Miuix/COUI 仅暴露双方支持的共同子集并自动归一化共享偏好，人工升级需完整构建与真机回归 |
 | Compose BOM（`androidx.compose:compose-bom`） | 2026.08.00 | 需先升 compileSdk 37.1 并迁移 Material3 废弃 API（见「技术债」），暂不自动追随 |
 | Material 3（`androidx.compose.material3:*`） | 1.5.0-alpha26 | 与 Compose BOM、Compose 编译器绑定，随 BOM 人工评估 |
-| Kotlin（`org.jetbrains.kotlin:*`） | 2.4.10 | 与 Compose 编译器插件（同版本）及 AGP 强绑定 |
+| Kotlin（`org.jetbrains.kotlin:*`） | 2.4.20 | 与 Compose 编译器插件（同版本）及 AGP 强绑定 |
 | AGP（`com.android.tools.build:gradle`） | 9.5.0 | 与 Gradle、Kotlin、compileSdk 强绑定 |
 | FastBle（FastBleLib 本地 AAR） | 2.3.4 | 本地 AAR 不在 Maven 仓库、Dependabot 不跟踪；仅 `data/ble/UnlockManager.kt` 使用，2.4.0 评估见「技术债」 |
 
 ### 未在真机验证
 
-- **Android 10（API 29）启动稳定性**：结论为已修复并在 Android 10 真机验证过启动；验证信息（日期 / 机型 / commit / 验证人）待作者补充；本条位于「未在真机验证」小节、与结论存在矛盾，待确认。两处根因分别是
-  `ui/component/miuix/animation/InteractiveHighlight.kt` 无条件构造 API 33 才有的 `RuntimeShader`
-  （采用懒加载 + 纯色叠加降级），以及 `ui/theme/DynamicColorCompat.kt` 对 `android.R.color.system_accent*`
-  低版本缺失的防护；`ui/component/liquid/{InnerShadow,Lens}.kt` 的 `RenderEffect`/`miuix-blur` 守卫继续保留。
 - **小米超级岛**：`ui/unlock/MiIslandNotification.kt` 的整条路径（设备判定、`miui.focus.param` 渲染、短文本槽位）未在小米机型上验证；打卡侧的超级岛 extras 已接入（`ui/sign/SignNotifications.kt` 的 progress 分支复用同一套 `MiIslandNotification.extras`），同样待真机验证。
 - **通知实况结束态**：见下方「已知问题」，结束状态仍会回落为普通通知。
 - **开门通知的「重试」**：在部分 ROM 上"通知动作启动 Activity"可能被拦截；「完成」按钮行为正常。
@@ -328,6 +336,15 @@ app/src/main/java/com/yunmei/vibe/
   5. 设置页底部留白，以及列表不因弹层开关而下沉；
   6. 首页 Banner：当前为 Miuix 样式、16dp 边距；配色设计仍待定。
   按仓库 `AGENTS.md` 约定，UI 改动需浅色、深色各验证一次；待有真机后补齐。
+- **COUI-ItosEO 独立引擎（2026-12-30 第四轮全量对照与收口后，待真机）**：当前无连接设备，仅有本地构建、lint 与 CI 截图；以下场景需浅色、深色各验证一次：
+  1. 四个渲染引擎 Material / Miuix / COUI-suqi8 / COUI-ItosEO 的首页、门锁列表、门锁详情、设置及二级页、关于、个人资料、登录 / 换绑 / 重置密码、群组成员、开门记录、软件更新、开源许可均正常渲染；Material 与 Miuix 页面及其图标不受「COUI 开源库」选择影响。
+  2. COUI 主题下「外观与主题」才显示「COUI 开源库」选择器；默认 COUI-suqi8；切换 suqi8 ↔ Itos 立即生效，杀进程重启保持；旧值 `coui_kit` 升级后回退 COUI-suqi8；切回 suqi8 无回归。
+  3. Itos 下确认 / 删除 / 注销三级警告 / 更新 / 开源许可 / 备份还原 / 扫码与粘贴菜单 / 头像选择 / 发送日志面板 / 单位与门锁弹窗 / 群组电话菜单 / 输入与下拉 / 底栏 / 全局提示：材质、文字位置、退场动画与单次执行正常，不卡死。
+  4. API 31–33 与 API 34+ 各一台：底栏降级路径、浮动底栏、模糊 / 毛玻璃回退、系统手势条间距。
+  5. Itos 下深色三档、AMOLED、Monet、种子色、色彩风格与页面缩放，以及与其它主题来回切换后的持久化。
+  6. 设置页四个分组小标题、门锁详情三组标题、授权/记录卡片标题与所有入口、文案逐项与 COUI-suqi8 等价；图标按 `handoff/itos-round4/closure.md` 与 `audit-*.md` 逐项核对（含底栏首页/门锁/设置、首页 Banner 三态、显示密码、复制/粘贴、分享、下载、上传、触感与错误/成功态）；suqi8 扩展矢量已在云莓本地化（Contacts、Notes、Unlock、Download、Split、Theme、Layers、ScreenCapture 等），保留的 ItosEO Material / Kit 来源与仍无来源的缺口均显式登记，不冒充已映射。
+  7. 演示构建（`-Pdemo=true`）使用独立 `app/build-demo` 目录，输出 `app/build-demo/outputs/apk/debug/app-debug-demo.apk`；普通 `assembleDebug` 的 `app/build/outputs/apk/debug/app-debug.apk` 不被清理或替换。演示包冷启动、切页、修改设置、增删示例门锁 / 账号并杀进程重启：真实账号、会话、设置与位置缓存不被写入或覆盖；普通 debug 与 release 不出现演示数据；普通 debug 启动时旧版演示遗留示例记录被保守清理，不匹配记录保留。
+  8. 第四轮细节：底栏首页选中/未选为实心/线性成对图标，门锁为单态 Lock 加胶囊选中，设置成对；首页状态卡就绪/有锁未设默认/未就绪三态图标、形状与内容色对齐 ItosEO；门锁详情三组间距不重复、操作行使用 Kit Secondary 40dp 按钮、默认标签用 `labelSmallEmphasized` 与 onPrimary，AES 密钥弹窗为 Kit 输入弹窗；设置/登录/重置密码行标题、摘要、图标与箭头在正常/禁用态下角色正确，开关卡与输入卡分隔线起点分别为 16dp/56dp；刷新、信息、文件、主题/网格/图层、音量/列表/滑杆、单色更新图标按 suqi8 语义；解锁记录、成员、保存日志、账号入口与输入显示密码图标与 suqi8 一致；`AppCard` 裁剪组间距并为首末行补圆角安全间距；深色三档为 Kit 图标分段控件；滑块为标题/摘要/数值 + 滑轨卡片，支持独立卡片与 `embedded` 行内形态，不再弹数值输入框；全局提示多条消息不串色；破坏性确认文字取 Itos 语义 error，警告容器与正文取 Itos 语义色或同值 token 推导。
 - **COUI 2.3.0 视觉与交互回归（已升级到 2.3.0，待真机）**：2.3.0 的字体、深色三档与面板模糊等行为需逐项确认；下列各项浅色、深色各验证一次（深色项在「增强 / 适中 / 柔和」三档下各看一次）：
 
 | 页面 | 操作 | 预期现象 |
@@ -363,7 +380,7 @@ app/src/main/java/com/yunmei/vibe/
 - **占位通知**：`ui/sign/SignService` 与 `ui/unlock/UnlockService` 共用 `ui/util/ForegroundNotification.kt` 的 `ForegroundPlaceholder.startThenRemove(...)`（占位通知 → startForeground → 移除前台通知；`stopSelf` 仍在调用方，时序不变）。
 - **备份格式版本**：备份与还原在三主题设置页均经 `BackupRestoreEntry()` 提供入口；`BackupEnvelope.CURRENT_SCHEMA_VERSION` 为 2。旧版（schemaVersion 1）备份仍可读取，缺失字段按默认值补齐；当前仅拒绝 `schemaVersion` 高于当前版本的备份文件，**尚无版本迁移逻辑，迁移策略待定**。
 - **孤儿偏好键**：旧版本写入的 `record_object` 键可能仍残留在 DataStore 中（代码已无引用），无害但未清理。
-- **Compose BOM 升级待办（已评估，暂不升级）**：当前 `gradle/libs.versions.toml` 的 `composeBom = "2026.08.00"`；`2026.11.01+`（含 `2026.12.00`）暂缓升级，升级到 `2026.11.01+` 的前置条件有两条——①`app/build.gradle.kts` 的 `compileSdk` 需从 37（`compileSdkMinor = 0`）升到 37.1，否则 `:app:checkDebugAarMetadata` 会因 compose 1.13.0 系列（`foundation` / `animation` / `foundation-layout` / `ui` / `ui-tooling*(-data)` 六个库）报 `requires ... compile against version 37.1 or later` 而失败；②Material3 从 `1.5.0-alpha26` 升到 `1.5.0` 后 `DropdownMenuItem` 的 `selected` / `shapes` 参数移入新组件 `SelectableDropdownMenuItem`，需改 `ui/component/material/SegmentedList.kt`（import + 调用处，共 2 行）；同时会出现一批 `TextField` / `Slider` 的废弃 API 警告（`VisualTransformation`、`BasicTextField(value=…)`、`Slider(value=…)`），分布在 `SegmentedList.kt`、`ui/component/miuix/EditText.kt`、`ui/screen/login/{LoginMaterial,LoginMiuix}.kt`、`ui/screen/resetpassword/{ResetPasswordMaterial,ResetPasswordMiuix}.kt`、`ui/screen/subsettings/VisualAndThemeMaterial.kt` 等 8 个文件，可另行迁移。
+- **Compose BOM 升级待办（已评估，暂不升级）**：当前 `gradle/libs.versions.toml` 的 `composeBom = "2026.08.00"`；`2026.11.01+`（含 `2026.12.00`）暂缓升级，升级到 `2026.11.01+` 的前置条件有两条——①`app/build.gradle.kts` 的 `compileSdk` 需为 37.1（当前 `compileSdk = 37`、`compileSdkMinor = 1`，已满足），否则 `:app:checkDebugAarMetadata` 会因 compose 1.13.0 系列（`foundation` / `animation` / `foundation-layout` / `ui` / `ui-tooling*(-data)` 六个库）报 `requires ... compile against version 37.1 or later` 而失败；②Material3 从 `1.5.0-alpha26` 升到 `1.5.0` 后 `DropdownMenuItem` 的 `selected` / `shapes` 参数移入新组件 `SelectableDropdownMenuItem`，需改 `ui/component/material/SegmentedList.kt`（import + 调用处，共 2 行）；同时会出现一批 `TextField` / `Slider` 的废弃 API 警告（`VisualTransformation`、`BasicTextField(value=…)`、`Slider(value=…)`），分布在 `SegmentedList.kt`、`ui/component/miuix/EditText.kt`、`ui/screen/login/{LoginMaterial,LoginMiuix}.kt`、`ui/screen/resetpassword/{ResetPasswordMaterial,ResetPasswordMiuix}.kt`、`ui/screen/subsettings/VisualAndThemeMaterial.kt` 等 8 个文件，可另行迁移。
 - **依赖升级评估与暂缓（当前结论）**：
   - **FastBle 2.4.0（评估项，当前不升级）**：2.4.0 仅发布于 JitPack，项目自 2021 年后无更新；当前只有 `data/ble/UnlockManager.kt` 使用 FastBle（2.3.4，本地 AAR）。2.4.0 与 2.3.4 的差异及 CVE 情况待评估，评估完成前不升级。
   - **可评估但不执行的 patch 升级**：Kotlin 2.4.21、AGP 9.5.3、Gradle 9.9.4 均为 patch 版本，需人工同步并完整构建 + 真机验证；本期不执行。
@@ -381,3 +398,4 @@ app/src/main/java/com/yunmei/vibe/
 
 - [yunmei_UI重构路线图.md](architecture/yunmei_UI重构路线图.md) —— 多主题重构的分阶段执行步骤（阶段 0～5、各阶段工作量与验收口径）。
 - [多主题架构技术调研报告.md](architecture/多主题架构技术调研报告.md) —— 四个参考项目的范式对比、云莓现状量化、候选方案（Token 与契约注入）以及成本估算，是选型依据。
+- [COUI-ItosEO独立引擎适配方案.md](architecture/COUI-ItosEO独立引擎适配方案.md) —— 第二套 COUI 实现（COUI-Kit）的路由、主题、组件缺口与页面覆盖的设计记录；当前实现口径以本文档与源码为准。

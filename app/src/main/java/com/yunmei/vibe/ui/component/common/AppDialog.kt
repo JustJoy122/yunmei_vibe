@@ -1,13 +1,21 @@
 package com.yunmei.vibe.ui.component.common
 
 import com.yunmei.vibe.ui.component.coui.CouiAlertDialog
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogDefaults
+import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
+import com.yunmei.vibe.ui.engine.coui.itos.KitDismissFinishedEffect
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -57,6 +65,10 @@ fun AppConfirmDialog(
     /** 仅 COUI：OverlayDialog 退场动画播放完毕回调；其它主题忽略。 */
     onDismissFinished: (() -> Unit)? = null,
 ) {
+    if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+        AppConfirmDialogKit(visuals, confirm, dismiss, showDialog, onDismissFinished)
+        return
+    }
     when (LocalUiMode.current) {
         UiMode.Material -> AppConfirmDialogMaterial(visuals, confirm, dismiss, showDialog)
         UiMode.Coui -> AppConfirmDialogCoui(
@@ -69,6 +81,70 @@ fun AppConfirmDialog(
 
         else -> AppConfirmDialogMiuix(visuals, confirm, dismiss, showDialog)
     }
+}
+
+@Composable
+private fun AppConfirmDialogKit(
+    visuals: ConfirmDialogVisuals,
+    confirm: () -> Unit,
+    dismiss: () -> Unit,
+    showDialog: MutableState<Boolean>,
+    onDismissFinished: (() -> Unit)? = null,
+) {
+    // Kit 弹窗没有退场完成回调：关闭后等退场窗口过去再补发一次 onDismissFinished，
+    // 与 ItosUpdateDialog / SteppedWarningDialog / BackupRestoreSection 共用同一实现。
+    KitDismissFinishedEffect(show = showDialog.value, onFinished = onDismissFinished)
+    val cancelText = visuals.dismiss ?: stringResource(id = android.R.string.cancel)
+    val confirmText = visuals.confirm ?: stringResource(id = android.R.string.ok)
+    val onCancel: () -> Unit = {
+        if (showDialog.value) {
+            dismiss()
+            showDialog.value = false
+        }
+    }
+    val onConfirm: () -> Unit = {
+        if (showDialog.value) {
+            confirm()
+            showDialog.value = false
+        }
+    }
+    val content = visuals.content
+    // Markdown/HTML 不进纯文本摘要槽，改走 content 槽渲染（与 Material/Miuix 的内容处理对齐）。
+    val richText = !content.isNullOrEmpty() && (visuals.isMarkdown || visuals.isHtml)
+    ItosAlertDialog(
+        show = showDialog.value,
+        title = visuals.title,
+        summary = if (richText) null else content,
+        onDismissRequest = onCancel,
+        actions = listOf(
+            CouiDialogAction(text = cancelText, onClick = onCancel, enabled = showDialog.value),
+            CouiDialogAction(text = confirmText, onClick = onConfirm, enabled = showDialog.value),
+        ),
+        destructive = visuals.destructive,
+        customContent = if (richText) {
+            {
+                // Kit Dialog 的 content 槽在滚动 Column 内、没有水平内边距：补上正文的左右内边距
+                // 与底部间距（CouiDialogDefaults.contentPadding / messageBottom）。
+                // 正文复用项目统一的 MarkdownContent 入口；它当前是纯文本实现（见该类 KDoc），
+                // 只在 Material/Miuix 弹窗里自己滚动。Kit 的 content 槽已在 verticalScroll 内，
+                // 这里关闭内层滚动，让 Kit 外层统一处理长正文，避免双层滚动和无限高度约束。
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = CouiDialogDefaults.contentPadding)
+                        .padding(bottom = CouiDialogDefaults.messageBottom),
+                ) {
+                    MarkdownContent(
+                        content = content.orEmpty(),
+                        isMarkdown = !visuals.isHtml,
+                        scrollable = false,
+                    )
+                }
+            }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable

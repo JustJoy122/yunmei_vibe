@@ -28,6 +28,9 @@ import com.yunmei.vibe.ui.LocalSelectMainPage
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.SignLocationMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.home.HomePagerItos
 import com.yunmei.vibe.ui.navigation.Navigator
 import com.yunmei.vibe.ui.navigation.Route
 import com.yunmei.vibe.ui.util.BLE_PERMISSIONS
@@ -160,11 +163,19 @@ fun HomePager(
             bottomInnerPadding = bottomInnerPadding,
         )
 
-        UiMode.Coui -> HomePagerCoui(
-            state = uiState,
-            actions = actions,
-            bottomInnerPadding = bottomInnerPadding,
-        )
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            HomePagerItos(
+                state = uiState,
+                actions = actions,
+                bottomInnerPadding = bottomInnerPadding,
+            )
+        } else {
+            HomePagerCoui(
+                state = uiState,
+                actions = actions,
+                bottomInnerPadding = bottomInnerPadding,
+            )
+        }
 
         else -> HomePagerMaterial(
             state = uiState,

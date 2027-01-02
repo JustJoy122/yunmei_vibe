@@ -6,7 +6,6 @@ package com.yunmei.vibe.ui.util
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.os.Build
 import android.view.RoundedCorner
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -46,17 +45,13 @@ fun rememberDeviceCornerRadius(defaultRadius: Dp = 0.dp): Dp {
 }
 
 private fun getDeviceCornerRadiusPx(context: Context, view: View): Int {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val publicRadius = getRoundedCornerRadiusPx(view)
-        if (publicRadius > 0) return publicRadius
-    }
+    val publicRadius = getRoundedCornerRadiusPx(view)
+    if (publicRadius > 0) return publicRadius
 
     return getCornerRadiusBottom(context)
 }
 
 private fun getRoundedCornerRadiusPx(view: View): Int {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0
-
     val insets = view.rootWindowInsets ?: return 0
 
     val corner = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)

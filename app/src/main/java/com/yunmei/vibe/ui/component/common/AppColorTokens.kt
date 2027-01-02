@@ -3,8 +3,11 @@ package com.yunmei.vibe.ui.component.common
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.itos.coui.theme.CouiTheme
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 /**
@@ -18,8 +21,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  * `surfaceContainerHigh`）不要往这里加，加了就是在掩盖真实差异。
  */
 @Composable
-fun appOnBackground(): Color = when (LocalUiMode.current) {
-    UiMode.Material -> MaterialTheme.colorScheme.onBackground
+fun appOnBackground(): Color = when {
+    LocalUiMode.current == UiMode.Material -> MaterialTheme.colorScheme.onBackground
+    // Itos 引擎：前景色直接取 Kit 方案的 onSurface（ItosTemplateTheme 以云莓取色写入 CouiTheme）。
+    LocalUiMode.current == UiMode.Coui && LocalCouiEngine.current == CouiEngine.CouiItos ->
+        CouiTheme.colorScheme.onSurface
     else -> colorScheme.onBackground
 }
 

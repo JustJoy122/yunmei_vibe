@@ -93,9 +93,17 @@ import com.yunmei.vibe.data.model.Lock
 import com.yunmei.vibe.data.model.UnitCodes
 import com.yunmei.vibe.data.qrcode.QrCode
 import com.yunmei.vibe.ui.component.coui.CouiInputDialog
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.yunmei.vibe.ui.engine.coui.itos.ItosAlertDialog
+import com.yunmei.vibe.ui.engine.coui.itos.ItosDialogDefaults
+import com.yunmei.vibe.ui.engine.coui.itos.ItosInputPreference
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction as CouiDialogButtonBarAction
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
+import com.yunmei.vibe.ui.engine.coui.itos.pages.lockdetail.LockDetailScreenItos
 import com.yunmei.vibe.ui.component.dialog.ConfirmResult
 import com.yunmei.vibe.ui.component.dialog.rememberConfirmDialog
 import com.yunmei.vibe.ui.component.material.SegmentedColumn
@@ -199,7 +207,11 @@ fun LockDetailScreen(label: String) {
 
     when (uiMode) {
         UiMode.Miuix -> LockDetailScreenMiuix(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
-        UiMode.Coui -> LockDetailScreenCoui(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            LockDetailScreenItos(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
+        } else {
+            LockDetailScreenCoui(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, onBack = { navigator.pop() }, actions)
+        }
         else -> LockDetailScreenMaterial(current, uiState.isDefault, uiState.accountSaved, showQr, onToggleQr = { showQr = !showQr }, actions)
     }
 
@@ -913,7 +925,17 @@ internal fun AesKeyDialog(
             },
         )
 
-        UiMode.Coui -> {
+        UiMode.Coui -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            ItosAesKeyInputDialog(
+                show = show,
+                value = value,
+                onValueChange = { value = it },
+                title = title,
+                hint = hint,
+                onDismiss = onDismiss,
+                onConfirm = { onConfirm(value.trim()) },
+            )
+        } else {
             // 统一走 [CouiInputDialog]（官方 OverlayInputDialog 封装）：材质、模糊、描边、
             // 圆角、边距与按钮条全部来自中间件，不再单独拼装模糊底色与按钮条。
             CouiInputDialog(
@@ -959,4 +981,56 @@ internal fun AesKeyDialog(
             },
         )
     }
+}
+
+/**
+ * COUI Itos 的 AES 密钥输入弹窗：COUI-Kit 的 [ItosAlertDialog]（材质、圆角、按钮条来自 Kit）
+ * + 官方输入组件 [ItosInputPreference]（Kit `UnderlinedTextField`，标题 / 聚焦下划线 / 清除按钮）。
+ *
+ * - 不再提前 `if (!show) return`：由 `visible = show` 驱动显隐，让 Kit 保留退场窗口
+ *   （调用方 AesKeyDialog 在 COUI 下常驻挂载，关闭后节点仍在组合中）。
+ * - 参数与校验语义不变：`title` 是弹窗标题，`hint` 是输入框标题（原 OutlinedTextField 的 label），
+ *   输入值经 `onValueChange` 回写调用方的 `value`，确认/取消回调由调用方传入（trim 在调用方做）。
+ */
+@Composable
+private fun ItosAesKeyInputDialog(
+    show: Boolean,
+    value: String,
+    onValueChange: (String) -> Unit,
+    title: String,
+    hint: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    ItosAlertDialog(
+        show = show,
+        title = title,
+        onDismissRequest = onDismiss,
+        actions = listOf(
+            CouiDialogAction(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+                enabled = show,
+            ),
+            CouiDialogAction(
+                text = stringResource(R.string.confirm),
+                onClick = onConfirm,
+                enabled = show,
+                style = CouiButtonStyle.Primary,
+            ),
+        ),
+        customContent = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ItosDialogDefaults.insideMargin.width),
+            ) {
+                ItosInputPreference(
+                    value = value,
+                    onValueChange = onValueChange,
+                    title = hint,
+                )
+            }
+        },
+    )
 }

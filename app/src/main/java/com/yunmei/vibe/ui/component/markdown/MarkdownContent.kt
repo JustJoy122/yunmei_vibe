@@ -19,14 +19,20 @@ import com.yunmei.vibe.ui.UiMode
 fun MarkdownContent(
     content: String,
     isMarkdown: Boolean,
+    scrollable: Boolean = true,
 ) {
+    val scrollModifier = if (scrollable) {
+        Modifier.verticalScroll(rememberScrollState())
+    } else {
+        Modifier
+    }
     when (LocalUiMode.current) {
         UiMode.Miuix -> top.yukonga.miuix.kmp.basic.Text(
             text = content,
             color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .then(scrollModifier),
         )
 
         else -> Text(
@@ -34,7 +40,7 @@ fun MarkdownContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .then(scrollModifier),
         )
     }
 }

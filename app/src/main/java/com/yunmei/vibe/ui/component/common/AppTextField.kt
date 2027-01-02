@@ -5,10 +5,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.VisualTransformation
+import com.itos.coui.textfield.TextField as KitTextField
 import com.yunmei.vibe.ui.LocalUiMode
 import com.yunmei.vibe.ui.UiMode
 import com.yunmei.vibe.ui.component.material.SegmentedTextField
 import com.yunmei.vibe.ui.component.miuix.EditText
+import com.yunmei.vibe.ui.engine.CouiEngine
+import com.yunmei.vibe.ui.engine.LocalCouiEngine
 import io.github.suqi8.coui.kmp.basic.TextField as CouiTextField
 
 /**
@@ -72,20 +75,39 @@ fun AppTextField(
             isError = isError,
         )
 
-        else -> CouiTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier,
-            label = label,
-            // COUI 没有独立的 placeholder 参数，靠「标签在空态时下沉成占位符」实现，
-            // 所以这里的 placeholder 只在标签为空时才用得上。
-            useLabelAsPlaceholder = true,
-            enabled = enabled,
-            readOnly = readOnly,
-            isError = isError,
-            singleLine = singleLine,
-            keyboardOptions = keyboardOptions,
-            visualTransformation = visualTransformation,
-        )
+        else -> if (LocalCouiEngine.current == CouiEngine.CouiItos) {
+            // Itos 引擎：Kit 官方 TextField（标题在左/上、下划线提示，材质与配色来自 CouiTheme）。
+            // Kit TextField 没有 isError 参数（只有错误计数用色），保留参数兼容调用方，错误态由
+            // 调用方在文案/外部提示里表达（登记为 Kit 缺口）。
+            KitTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = modifier,
+                enabled = enabled,
+                readOnly = readOnly,
+                minLines = 1,
+                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                keyboardOptions = keyboardOptions,
+                visualTransformation = visualTransformation,
+                title = label.ifEmpty { null },
+                placeholder = placeholder.ifEmpty { null },
+            )
+        } else {
+            CouiTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = modifier,
+                label = label,
+                // COUI 没有独立的 placeholder 参数，靠「标签在空态时下沉成占位符」实现，
+                // 所以这里的 placeholder 只在标签为空时才用得上。
+                useLabelAsPlaceholder = true,
+                enabled = enabled,
+                readOnly = readOnly,
+                isError = isError,
+                singleLine = singleLine,
+                keyboardOptions = keyboardOptions,
+                visualTransformation = visualTransformation,
+            )
+        }
     }
 }

@@ -55,13 +55,14 @@ jobs:
     - name: 安装所需的 Android SDK 组件
       run: |
         "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-          "platforms;android-37.0" \
+          "platforms;android-37.1" \
           "build-tools;36.0.0" > /dev/null
 
     - name: 构建 Debug 安装包（供 CodeQL 扫描）
       run: |
         chmod +x gradlew
-        ./gradlew --no-daemon assembleDebug
+        ./gradlew --no-daemon assembleDebug -Pdemo=false
+        grep -q "DEMO_MODE = false" app/build/generated/source/buildConfig/debug/com/yunmei/vibe/BuildConfig.java || { echo "::error::debug 构建意外开启了 DEMO_MODE"; exit 1; }
 
     - name: 执行 CodeQL 分析并生成报告
       uses: github/codeql-action/analyze@v4

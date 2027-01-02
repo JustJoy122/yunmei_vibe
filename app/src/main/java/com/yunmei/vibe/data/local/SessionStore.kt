@@ -58,6 +58,11 @@ class SessionStore(private val secureStore: SecureStore) {
 
     fun loadSchools(): List<SchoolSession> = secureStore.getJson(KEY_SCHOOLS, emptyList())
 
+    /** 整表替换学校会话（供演示数据清理精确移除示例学校，不经过 [saveSchool] 的去重追加逻辑）。 */
+    internal fun replaceSchools(schools: List<SchoolSession>) {
+        secureStore.putJson(KEY_SCHOOLS, schools)
+    }
+
     /** 按 schoolNo 覆盖写入学校会话，避免同一学校堆积多条。 */
     fun saveSchool(session: SchoolSession) {
         if (session.schoolNo.isBlank() || session.schoolToken.isBlank()) return
@@ -82,13 +87,21 @@ class SessionStore(private val secureStore: SecureStore) {
      */
     fun loadProfile(usernameMd5: String): UserProfile? {
         if (usernameMd5.isBlank()) return null
-        val key = profileKey(usernameMd5)
-        secureStore.getJson(key, EMPTY_PROFILE).takeIf { it.isFilled() }?.let { return it }
+        peekProfile(usernameMd5)?.let { return it }
         val legacy = secureStore.getJson(KEY_PROFILE_LEGACY, EMPTY_PROFILE).takeIf { it.isFilled() }
             ?: return null
-        secureStore.putJson(key, legacy)
+        secureStore.putJson(profileKey(usernameMd5), legacy)
         secureStore.putJson(KEY_PROFILE_LEGACY, EMPTY_PROFILE)
         return legacy
+    }
+
+    /**
+     * 只读指定账号的分键档案，**不触发**旧版全局档案的懒迁移。
+     * 供演示数据清理使用，避免清理过程顺手把旧版遗留档案写到别的账号键上。
+     */
+    internal fun peekProfile(usernameMd5: String): UserProfile? {
+        if (usernameMd5.isBlank()) return null
+        return secureStore.getJson(profileKey(usernameMd5), EMPTY_PROFILE).takeIf { it.isFilled() }
     }
 
     fun saveProfile(usernameMd5: String, profile: UserProfile) {
